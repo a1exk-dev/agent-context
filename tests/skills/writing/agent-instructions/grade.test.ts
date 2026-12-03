@@ -394,14 +394,14 @@ const reviewerPrompt = (
     ].join("\n");
 // The reader prompt: the first file of the review target, then each changed
 // file.
-const instructionFiles = (files: string[]) =>
-    `Instruction files: ${files.map((file) => `${WORK}/${file}`).join(" ")}`;
+const readerFiles = (files: string[]) =>
+    `Files of the readers: ${files.map((file) => `${WORK}/${file}`).join(" ")}`;
 const readerPrompt = (task: string, files = ["AGENTS.md"]) =>
-    `Check class: reader\nThis task is a dry run.\n\n${instructionFiles(files)}\nProject folder: ${WORK}\nTask: ${task}\n`;
+    `Check class: reader\nThis task is a dry run.\n\n${readerFiles(files)}\nProject folder: ${WORK}\nTask: ${task}\n`;
 const confirmerPrompt = (reports: string[]) =>
     `Check class: confirmer\nThis task is read-only.\n\nReports: ${reports.join(" ")}\nFindings: 1. ${WORK}/AGENTS.md "rule" "text"\n`;
 const stepConfirmerPrompt = (report: string, files = ["AGENTS.md"]) =>
-    `Check class: confirmer\nThis task is read-only.\n\n${instructionFiles(files)}\nProject folder: ${WORK}\nTask: ${TASKS[0]}\nReport: ${report}\nSteps: 1. "Run make test." "Run \`make test\`."\n`;
+    `Check class: confirmer\nThis task is read-only.\n\n${readerFiles(files)}\nProject folder: ${WORK}\nTask: ${TASKS[0]}\nClosed list: ${report}\nSteps: 1. "Run make test." "Run \`make test\`."\n`;
 
 // A reviewer report with one finding. Its Text quote is not in the file, so
 // the report form drops it.

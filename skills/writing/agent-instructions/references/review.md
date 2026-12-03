@@ -253,12 +253,12 @@ Use this prompt for each reader:
 Check class: reader
 This task is a dry run. Only read files. Do not write files, change Git data, or change external services.
 
-Instruction files: <the absolute paths of the files of the readers: first the first file of the review target, then each other file>
+Files of the readers: <the absolute paths of the files of the readers: first the first file of the review target, then each other file>
 Project folder: <absolute path>
 Task: <the task text>
 
-Start the task from the first instruction file, as an agent starts a task.
-Before your first step, read each instruction file from the disk with a file tool. A copy that loaded at the start
+Start the task from the first file of the readers, as an agent starts a task.
+Before your first step, read each file of the readers from the disk with a file tool. A copy that loaded at the start
 of your session can be older than the file.
 Read the files that the instruction tells you to read for this task.
 Use only these shell commands: `cat`, `head`, `tail`, `grep`, `rg`, `ls`, `wc`, `diff`, `cd`, `echo`, `pwd`, and `sed -n`.
@@ -279,8 +279,8 @@ Part 3: Unclear parts
 - "<a part of the instruction that was not clear to you>" - <one sentence that gives the cause>
 If a step uses 2 quotes from the instruction, write 2 lines with the same step number in part 2.
 If all of the instruction was clear to you, write "None" in part 3.
-Copy each quote from the instruction files word for word. A script compares each quote with the instruction files.
-Quote only the instruction files. Do not quote this prompt.
+Copy each quote from the files of the readers word for word. A script compares each quote with the files of the readers.
+Quote only the files of the readers. Do not quote this prompt.
 In each line of part 2 and part 3, use quotation marks only around the quote from the instruction.
 Give only these 3 parts. Write each step and each quote from the instruction on a different line. Put long text, for example a prompt, at the end of part 1.
 ```
@@ -301,13 +301,13 @@ Check class: confirmer
 This task is read-only. Only read files. Do not edit, make, move, or delete files.
 Do not run commands that change files, Git data, or external services.
 
-Instruction files: <the absolute paths of the Instruction files line of the reader prompt>
+Files of the readers: <the absolute paths of the Files of the readers line of the reader prompt>
 Project folder: <absolute path>
 Task: <the task text>
-Report: <absolute path of the saved closed list>
+Closed list: <absolute path of the saved closed list>
 Steps: <for each step with "no" in the closed list of one reader report: a number, the step in quotation marks, and its quote in quotation marks>
 
-Read the instruction files from the disk.
+Read the files of the readers from the disk.
 For each step, decide whether the step does not obey its quote from the instruction for this task.
 Give one line for each step in this form:
 <number>. <"yes" if the step does not obey its quote, or "no">: <one sentence that gives the cause>
