@@ -19,57 +19,97 @@ If `SKILL.md` of this skill is not in your context window, read it before you us
 
 Always replace these words. This list gives no replacement words, because a table of replacements is a part of the dictionary.
 
-- "should", "may", "might", "would", "shall", "could" (for a possibility) (script check)
+- "should", "may", "might", "would", "shall", "could" (script check)
 - "ensure". ASD-STE100 does not approve this word. (script check)
 
 ## When you select a technical noun
 
-- When you select a technical noun, use a noun from the glossary or the base list in `technical-terms.md` (rule 1.8). (advisory)
+- When you write a technical noun, use a noun from the glossary or from the base list in `technical-terms.md` (rule 1.8). (advisory)
+  - Pass: `Open the pull request.`
+  - Fail: `Open the merge request.`
 - When the glossary and the base list have no noun for an item, do the steps in "When a technical noun is not in the base list or in the glossary" in `technical-terms.md`.
-- Use one technical noun for each item, and one item for each technical noun (rule 1.11). Use the same term for the same item each time (rule 6.2). (blocking)
+- When you select a term for an item, select a term that names no other item in the file (rule 1.11). (blocking)
+  - Pass: `Read the requirement. Add the Rule to AGENTS.md.`
+  - Fail: `Read the rule. Add the rule to AGENTS.md.`
+- When you name an item again, use the term that you used the first time (rule 6.2). (blocking)
+  - Pass: `Read the file. Then close the file.`
+  - Fail: `Read the file. Then close the document.`
 - When the glossary has a term for the item, use that term, not a different word with the same meaning.
 - Write a term in bold only when the glossary or the base list in `technical-terms.md` has it (rule 1.8). (script check)
 - Do not use a word that the glossary gives after `_Avoid_` (rule 1.11).
 
 ## When you write a multi-word noun
 
-- Write a multi-word noun of a maximum of 3 words (rule 2.1). (advisory)
-- When a technical noun has more than 3 words, write it in full the first time (rule 2.2). After that, you can use a shorter form or an abbreviation. (advisory)
+- When you write a multi-word noun that is not a technical noun, use a maximum of 3 words (rule 2.1). (advisory)
+  - Pass: `the review round limit`
+  - Fail: `the reader test round limit`
+- When a technical noun has more than 3 words, write all its words the first time in each file (rule 2.2). (advisory)
+  - Pass: `the reader test vote prompt` first, then `the vote prompt`
+  - Fail: `the vote prompt` first
+- After the first time, you can use a shorter form or an abbreviation.
 - Do not connect more than 3 words with hyphens to make one noun (rule 2.2). (script check)
 
 ## When you write a verb
 
 - A past participle after "be", "become", or "stay" is an adjective (rule 3.3). It is not the passive voice. An example is "The file is closed."
 - Do not write "can", "must", or "will" together with "be" and a past participle (rule 3.4). (script check)
-- Use the active voice (rule 3.6). You can use the passive voice only when you do not know the actor. "You" or "we" can be the subject. (advisory)
+- When you know the actor of an action, write the actor as the subject (rule 3.6). (advisory)
+  - Pass: `The script deletes the file.`
+  - Fail: `The file is deleted by the script.`
+- When you do not know the actor, you can use the passive voice. "You" or "we" can be the subject.
 - The only modal verbs are CAN, CANNOT, MUST, and WILL. CAN also shows that the reader is permitted to do an action. Change a "should" or a "may" to MUST, CAN, or a condition that you write in the sentence. (script check)
 - Do not use RFC 2119 "SHOULD" or "MAY". They add a second system of meanings, and agents read that system differently. Also, a self-check cannot know which "should" is from RFC 2119 and which "should" to replace. (script check)
 
 ## When you write a sentence
 
-- Write short and clear sentences (rule 4.1). Give the action or the fact, not a general statement. (advisory)
+- When a sentence gives a general statement, write the action or the fact in its place (rule 4.1). (advisory)
+  - Pass: `Run the check before each commit.`
+  - Fail: `Quality is important for each commit.`
 - Write a maximum of 25 words in each sentence. This limit is applicable to all text. (script check)
-- Do not omit words when the omission changes the meaning of the sentence (rule 4.2). (blocking)
-- Use the same terms and the same words for the same type of step (rule 9.4). (advisory)
+- When a sentence without a word has 2 meanings, write that word (rule 4.2). (blocking)
+  - Pass: `Give the findings to 2 confirmers. Then give the split findings to the third confirmer.`
+  - Fail: `Give the findings to 2 confirmers, then the third.`
+- When 2 steps do the same type of action, start the 2 steps with the same verb (rule 9.4). (advisory)
+  - Pass: `1. Run the check. 2. Run the tests.`
+  - Fail: `1. Run the check. 2. Execute the tests.`
 - Write each glossary term in the same case as the glossary (rule 6.2). A capital letter at the start of a sentence is permitted. A word in your text can have the letters of a glossary term but a different meaning. Then do not write that word in a different case to show the different meaning. Write a different word, because the agent reads the glossary meaning in each case of the word. A multi-word noun with a glossary term, for example "<Term> branch", is a different technical noun. For each multi-word noun with a glossary term, obey "When a technical noun is not in the base list or in the glossary" in `technical-terms.md`. When the glossary term alone names the item, write only the glossary term. Exception: you can write the base-list term "rule" in lowercase with its base-list meaning, also when the glossary has the term "Rule". When you write "rule" in lowercase, read "When you write the word rule" in `technical-terms.md` for the two meanings.
 - When "with" can have two meanings in a sentence, write a different sentence (GR-2). (blocking)
-- Make sure that each pronoun, for example "it", "they", or "this", refers to one item only (GR-3 and GR-4). If it can refer to two items, write the noun again. (blocking)
+  - Pass: `Start the agent. Give the file to the agent.`
+  - Fail: `Start the agent with the file.`
+- When a pronoun, for example "it", "they", or "this", can refer to 2 or more items, write the noun in place of the pronoun (GR-3 and GR-4). (blocking)
+  - Pass: `Copy the file to the folder. Then open the file.`
+  - Fail: `Copy the file to the folder. Then open it.`
 
 ## When you write a procedure or a rule
 
-- Write each instruction in the imperative (rule 5.3). Do not write "must" before an imperative. Use "must" only for a condition or for a safety instruction. (blocking)
-- Write one instruction in each sentence (rule 5.2). When 2 actions occur at the same time, you can write them in one sentence. (blocking)
+- When a sentence tells the reader to do an action, write the sentence in the imperative (rule 5.3). (blocking)
+  - Pass: `Run the check.`
+  - Fail: `You run the check.`
+- When you write "must", write it only in a condition or in a safety instruction (rule 5.3). (blocking)
+  - Pass: `If the file must stay, stop.`
+  - Fail: `You must run the check.`
+- When a sentence gives 2 instructions that do not occur at the same time, write 2 sentences (rule 5.2). (blocking)
+  - Pass: `Open the file. Then delete the first line.`
+  - Fail: `Open the file and delete the first line.`
 - A step can have a second sentence that gives the result of its action or a limit (rule 5.2).
 
 ## When you write a note
 
-- A note gives only information (rule 5.5). Put each instruction, requirement, and limit in a step or a rule, not in a note. An agent does not always obey a note. Make sure that the procedure is correct without its notes. To examine a note, read the procedure without the note. (blocking)
-- Put information that prevents damage in a CAUTION, not in a note. (blocking)
-- When the user tells you to write a "note" that gives an instruction, write a rule. Give this change in the Summary part. (advisory)
+- A note gives only information (rule 5.5). An agent does not always obey a note.
+- When a note gives an instruction, a requirement, or a limit, move that text into a step or a rule (rule 5.5). (blocking)
+  - Pass: `Note: The script runs for 2 minutes.`
+  - Fail: `Note: Run the script as root.`
+- To examine a note, read the procedure without the note.
+- When a note gives information that prevents damage, move that information into a CAUTION. (blocking)
+  - Pass: `CAUTION: Do not push with --force. The push deletes commits.`
+  - Fail: `Note: A push with --force deletes commits.`
+- When the user tells you to write a "note" that gives an instruction, write a rule. Give this change in the Summary part.
 
 ## When you write a safety list
 
 - In a safety list, write "do not" in each item that tells the reader not to do an action (rule 4.3). (advisory)
+  - Pass: `- Do not push with --force.`
+  - Fail: `- No push with --force.`
 
 ## When you count words
 
@@ -110,13 +150,26 @@ This table gives examples. In each example, the sentence and its word count obey
 
 - A step has a risk when it can cause data loss or makes a change that you cannot undo. Examples are a step that pushes with `--force` and a step that deletes a branch.
 - A rule bullet with a risk is also a step for this section.
-- A step that other persons can see, but that you can undo, has no risk of this type. Examples are a step that opens a pull request and a step that pushes a tag. Write a condition at the start of that step, for example "When the user gives approval, ...". Also write it when a heading above the step gives a condition. (blocking)
-- Put a safety instruction directly before each step with a risk (rule 7.1). In a list, the safety instruction is a different item. (blocking)
-- A CAUTION does not replace a condition. A task or a project file can make approval of the user necessary for a step. Then start that step with the condition. (blocking)
-- Start the safety instruction with the signal word CAUTION. A CAUTION is for a risk of damage. (advisory)
+- A step that other persons can see, but that you can undo, has no risk of this type. Examples are a step that opens a pull request and a step that pushes a tag.
+- When a step makes a visible change that you can undo, start the step with a condition, also when the heading gives a condition. (blocking)
+  - Pass: `When the user gives approval, open the pull request.`
+  - Fail: `Open the pull request.`
+- When a step has a risk, put a safety instruction directly before the step, as a different list item (rule 7.1). (blocking)
+  - Pass: `- CAUTION: Make a backup. The next step deletes the data.` before `- Delete the database.`
+  - Fail: `- Delete the database. CAUTION: You cannot undo this step.`
+- When a task or a project file makes approval necessary for a step, start the step with that condition, also after a CAUTION. (blocking)
+  - Pass: `When the user gives approval, delete the branch.`
+  - Fail: `Delete the branch.` after a CAUTION
+- When a safety instruction is for a risk of damage, start it with the signal word CAUTION. (advisory)
+  - Pass: `CAUTION: Do not push with --force.`
+  - Fail: `Be careful: do not push with --force.`
 - Do not use the signal word WARNING. It is for a risk of injury to persons. A warning in the end-of-run report is a different item. (script check)
 - After CAUTION, write the instruction or the condition first (rule 7.2). (advisory)
-- Then tell the risk or the possible result in a second sentence (rule 7.3). (advisory)
+  - Pass: `CAUTION: Do not push with --force. The push deletes commits.`
+  - Fail: `CAUTION: The push deletes commits. Do not push with --force.`
+- When you write a CAUTION, give the risk or the possible result in its second sentence (rule 7.3). (advisory)
+  - Pass: `CAUTION: Do not push with --force. The push deletes commits.`
+  - Fail: `CAUTION: Do not push with --force.`
 
 ## When you write a word in capital letters
 
