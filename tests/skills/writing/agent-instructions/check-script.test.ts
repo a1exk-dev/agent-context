@@ -1206,7 +1206,8 @@ const finding = (fields: {
         .filter((line, i, lines) => line !== "" || i === lines.length - 1)
         .join("\n");
 
-const imperative = '5.3 "Write each instruction in the imperative (rule 5.3)."';
+const imperative =
+    '5.3 "When a sentence tells the reader to do an action, write the sentence in the imperative (rule 5.3)."';
 
 describe("check script, report form", () => {
     it("drops a finding whose Text quote is not in the file", () => {
@@ -1283,7 +1284,7 @@ describe("check script, report form", () => {
                     correction: "The agent reads the file.",
                 }),
                 finding({
-                    rule: '4.1 "Write short and clear sentences (rule 4.1). Give the action or the fact, not a general statement."',
+                    rule: '4.1 "When a sentence gives a general statement, write the action or the fact in its place (rule 4.1)."',
                     text: "Work well.",
                     problem: "The sentence is a general statement.",
                     correction: "Run the tests.",
@@ -1331,7 +1332,7 @@ describe("check script, report form", () => {
             }),
             finding({ rule: imperative, text: "The file is written by it." }),
             finding({
-                rule: '4.1 "Write short and clear sentences (rule 4.1). Give the action or the fact, not a general statement."',
+                rule: '4.1 "When a sentence gives a general statement, write the action or the fact in its place (rule 4.1)."',
                 text: "Work well.",
             }),
             [
@@ -1362,7 +1363,7 @@ describe("check script, report form", () => {
     it("gives an empty confirm list when no report has blocking findings", () => {
         const result = checkReports("Work well.\n", [
             finding({
-                rule: '4.1 "Write short and clear sentences (rule 4.1). Give the action or the fact, not a general statement."',
+                rule: '4.1 "When a sentence gives a general statement, write the action or the fact in its place (rule 4.1)."',
                 text: "Work well.",
             }),
         ]);
@@ -1371,14 +1372,17 @@ describe("check script, report form", () => {
 
     // #261: 20 Blocking rules stay. Each other judgment rule is advisory.
     it.each([
-        ['3.6 "Use the active voice (rule 3.6)."', "advisory"],
         [
-            '9.4 "Use the same terms and the same words for the same type of step (rule 9.4)."',
+            '3.6 "When you know the actor of an action, write the actor as the subject (rule 3.6)."',
+            "advisory",
+        ],
+        [
+            '9.4 "When 2 steps do the same type of action, start the 2 steps with the same verb (rule 9.4)."',
             "advisory",
         ],
         ['"Use a neutral and direct tone."', "advisory"],
         [
-            '1.11 "Use one technical noun for each item, and one item for each technical noun"',
+            '1.11 "When you select a term for an item, select a term that names no other item in the file"',
             "blocking",
         ],
         ['"Write each pointer as a sentence"', "blocking"],
