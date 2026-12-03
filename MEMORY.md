@@ -159,3 +159,11 @@ Applies when: adding a Skill folder `skills/<category>/<name>/`, or changing the
 Guidance: For each Skill, make the 2 symbolic links `.claude/skills/<name>` and `.agents/skills/<name>`. Make each link point to exactly `../../skills/<category>/<name>`. `bun run check` fails for a Skill without these 2 links. The check does not examine third-party Skills in `.agents/skills/`. It also does not examine a link whose Skill is gone.
 
 Reason: Without the 2 links, no agent in this repository can load the Skill. The commit that added `skills/writing/wtf` did not add the 2 links of the wtf Skill. No agent loaded the wtf Skill until "feat(agent-instructions): add reviews that stop" (#272) added them. The Operator decided the check in "How does the repository stop a new Skill without its links?" (#273).
+
+## A tested quote of review.md comes from outside its prompts
+
+Applies when: writing the tested quotes of a reader test for `skills/writing/agent-instructions/references/review.md`.
+
+Guidance: Do not use a line of a prompt in `skills/writing/agent-instructions/references/review.md` as a tested quote. Use a line outside the prompts, for example a step or a rule.
+
+Reason: A reader copies the lines of a prompt into its report but quotes only the placeholder lines. A reader can also quote its own reader prompt, because the reader prompt holds the same lines as `skills/writing/agent-instructions/references/review.md`. See "Do the labels "Instruction files:" and "Report:" in review.md stay?" (#291).
