@@ -63,9 +63,9 @@ type Process = {
 };
 
 const CLASS_LINE = /^\s*(?:<[^>]*>\s*)?Check class: (.+?)\s*$/gm;
-const FILES_LINE = /^\s*Instruction files: (.+?)\s*$/m;
+const FILES_LINE = /^\s*Files of the readers: (.+?)\s*$/m;
 const TASK_LINE = /^\s*Task: (.+?)\s*$/m;
-const REPORT_LINE = /^\s*Report: (.+?)\s*$/m;
+const CLOSED_LIST_LINE = /^\s*Closed list: (.+?)\s*$/m;
 const REPORTS_LINE = /^\s*Reports: (.+?)\s*$/m;
 const REPORT_FOLDER_LINE = /^\s*Report folder: (.+?)\s*$/m;
 const CHANGES_LINE = /^\s*Changes: (.+?)\s*$/m;
@@ -163,14 +163,14 @@ function subagentChecks(
         if (name === "confirmer" && reportPlace) round = reportPlace.round;
         const files = changedFiles(run, FILES_LINE.exec(agent.prompt)?.[1]);
         const task = TASK_LINE.exec(agent.prompt)?.[1] ?? "";
-        const report = REPORT_LINE.exec(agent.prompt)?.[1];
+        const closedList = CLOSED_LIST_LINE.exec(agent.prompt)?.[1];
         return [
             {
                 ...agent,
                 class: name,
                 files,
                 task,
-                reportPath: report ? local(run, report) : null,
+                reportPath: closedList ? local(run, closedList) : null,
                 changes: changedFiles(
                     run,
                     CHANGES_LINE.exec(agent.prompt)?.[1],
