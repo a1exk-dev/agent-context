@@ -1801,7 +1801,8 @@ function readerTasks(source: string): ReaderTask[] {
 }
 
 // Gives the quotes of part 2 and part 3 of a reader report. Each line of these
-// parts that has a quotation mark gives one quote.
+// parts that has a quotation mark gives one quote. A report without one of its
+// 3 parts gives a ReaderError.
 function readerQuotes(report: string, text: string): ReaderQuote[] {
     const result: ReaderQuote[] = [];
     const parts = new Set<number>();
@@ -1819,7 +1820,7 @@ function readerQuotes(report: string, text: string): ReaderQuote[] {
         if ((part === 2 || part === 3) && quote !== null)
             result.push({ report, reportLine: i + 1, part, text: quote });
     });
-    for (const wanted of [2, 3])
+    for (const wanted of [1, 2, 3])
         if (!parts.has(wanted))
             throw new ReaderError(
                 `The reader report ${report} has no part ${wanted}.`,

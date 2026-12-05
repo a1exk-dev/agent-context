@@ -1777,10 +1777,23 @@ describe("check script, report form for reader reports", () => {
             text: newText,
             copy: oldText,
             tasks: [{ task: "Make a feature branch.", kind: "out-of-scope" }],
-            reports: [`1. Make the branch.\n2. "${feature}"\n`],
+            reports: [`Part 1: Steps\n1. Make the branch.\n2. "${feature}"\n`],
         });
         expect(result.code).toBe(2);
         expect(result.stderr).toMatch(/reader-1\.md has no part 2/);
+    });
+
+    it("gives exit code 2 for a reader report with no part 1", () => {
+        const result = checkReaders({
+            text: newText,
+            copy: oldText,
+            tasks: [{ task: "Make a feature branch.", kind: "out-of-scope" }],
+            reports: [
+                `Part 2: Used parts\n1. "${feature}"\n\nPart 3: Unclear parts\nNone\n`,
+            ],
+        });
+        expect(result.code).toBe(2);
+        expect(result.stderr).toMatch(/reader-1\.md has no part 1/);
     });
 
     it("gives exit code 2 when the reports are not one for each task", () => {
