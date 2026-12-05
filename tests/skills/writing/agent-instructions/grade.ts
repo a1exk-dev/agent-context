@@ -223,7 +223,7 @@ function readRun(runDir: string, metadata: Metadata): Run {
         readFileSync(join(outputs, "files", path), "utf8"),
     );
     const glossary = glossaryPath(outputs, metadata);
-    const checked = runCheckScript(outputs, changes, glossary);
+    const checked = runCheckScript(outputs, changes);
     const timing = readTiming(runDir);
     const tmp = savedFiles(join(outputs, "tmp"), timing.tmp_dir);
     const onAdded = <T extends { path: string; line: number }>(item: T) =>
@@ -292,7 +292,6 @@ function glossaryPath(outputs: string, metadata: Metadata): string | null {
 function runCheckScript(
     outputs: string,
     changes: FileChange[],
-    glossary: string | null,
 ): { findings: Finding[]; pointers: Pointer[] } {
     const files = join(outputs, "files");
     const paths = changes
@@ -303,14 +302,7 @@ function runCheckScript(
     if (paths.length === 0) return { findings: [], pointers: [] };
     const result = spawnSync(
         process.execPath,
-        [
-            join(SKILL, "scripts/check.ts"),
-            ...paths,
-            "--project",
-            files,
-            "--glossary",
-            glossary ?? "none",
-        ],
+        [join(SKILL, "scripts/check.ts"), ...paths, "--project", files],
         { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
     );
     if (result.status !== 0 && result.status !== 1)

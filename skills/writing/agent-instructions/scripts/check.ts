@@ -15,7 +15,7 @@ import {
 } from "node:path";
 import { parseArgs } from "node:util";
 
-const usage = `Usage: node check.ts <file>... --project <folder> --glossary <path|none>
+const usage = `Usage: node check.ts <file>... --project <folder>
        node check.ts --reports --file <file under review> <report>...
        node check.ts --reports --file <file> --copy <copy|none>
            [--file <file> --copy <copy|none>]... --tasks <tasks file> <report>...
@@ -24,9 +24,7 @@ File form: checks each file for the rules that end with "(script check)" in
 the rule files of the agent-instructions Skill. Writes JSON to stdout:
 { "findings": [ { reviewer, rule, ruleFile, heading, text, path, line, problem } ],
   "pointers": [ { path, line, heading, text, targets } ] }
-The pointers list gives each sentence that names a file path. The glossary
-and the base list of technical terms in references/technical-terms.md of the
-Skill give the terms that a bold word can have.
+The pointers list gives each sentence that names a file path.
 
 Report form: checks the findings (Rule, Text, Problem, Correction) of the
 3 reviewer reports of one file under review. Writes JSON to stdout:
@@ -112,11 +110,6 @@ const skillFields = [
 // word and matches no word pattern.
 const placeholder = "";
 
-const technicalTerms = join(
-    import.meta.dirname,
-    "../references/technical-terms.md",
-);
-
 class UsageError extends Error {}
 
 function main(argv: string[]): number {
@@ -132,19 +125,6 @@ function main(argv: string[]): number {
         process.stdout.write(`${usage}\n`);
         return 0;
     }
-    let rules: WordRule[];
-    try {
-        const glossary = args.glossary
-            ? readGlossary(readFileSync(args.glossary, "utf8"))
-            : { terms: [] };
-        const base = readBaseList(readFileSync(technicalTerms, "utf8"));
-        rules = [...wordRules, boldTermRule(glossary, base)];
-    } catch (error) {
-        process.stderr.write(
-            `Cannot read the glossary or the base list: ${error}\n`,
-        );
-        return 2;
-    }
     const findings: Finding[] = [];
     const pointers: Pointer[] = [];
     for (const path of args.files) {
@@ -155,7 +135,7 @@ function main(argv: string[]): number {
             process.stderr.write(`Cannot read ${path}: ${error}\n`);
             return 2;
         }
-        findings.push(...checkText(path, source, rules));
+        findings.push(...checkText(path, source, wordRules));
         findings.push(...checkLoading(path, source, args.project));
         findings.push(...checkSkill(path, source));
         findings.push(...checkPlatformFile(path, source));
@@ -175,7 +155,6 @@ function parseArguments(argv: string[]) {
         allowPositionals: true,
         options: {
             project: { type: "string" },
-            glossary: { type: "string" },
             help: { type: "boolean" },
         },
     });
@@ -183,16 +162,11 @@ function parseArguments(argv: string[]) {
     if (positionals.length === 0) throw new UsageError("No file to check.");
     if (values.project === undefined)
         throw new UsageError("Missing --project <folder>.");
-    if (values.glossary === undefined)
-        throw new UsageError("Missing --glossary <path|none>.");
     if (!isFolder(values.project))
         throw new UsageError(`Project folder not found: ${values.project}`);
-    if (values.glossary !== "none" && !isFile(values.glossary))
-        throw new UsageError(`Glossary not found: ${values.glossary}`);
     return {
         files: positionals,
         project: values.project,
-        glossary: values.glossary === "none" ? null : values.glossary,
     };
 }
 
@@ -301,55 +275,6 @@ function isParticiple(word: string) {
     return (
         lower.length > 3 && lower.endsWith("ed") && !notParticiples.has(lower)
     );
-}
-
-// Gives the rule for bold terms. The glossary and the base list of
-// technical-terms.md only permit a bold term: the glossary gives no finding.
-function boldTermRule(glossary: Glossary, base: string[]): WordRule {
-    const known = new Set(
-        [...base, ...glossary.terms].map((term) => term.toLowerCase()),
-    );
-    return {
-        rule: "1.8",
-        heading: "When you select a technical noun",
-        pattern: /\*\*([^*\n]+?)\*\*/g,
-        problem: (bold) => {
-            const term = bold
-                .slice(2, -2)
-                .replace(/[:.]$/, "")
-                .replace(/\s+/g, " ")
-                .trim();
-            const lower = term.toLowerCase();
-            if ([lower, lower.replace(/e?s$/, "")].some((t) => known.has(t)))
-                return null;
-            return `The bold term "${term}" is not in the glossary or in the base list of technical-terms.md.`;
-        },
-    };
-}
-
-type Glossary = { terms: string[] };
-
-// Reads the terms (`**Term**:`) of a glossary.
-function readGlossary(source: string): Glossary {
-    const terms = [...source.matchAll(/^\*\*([^*]+)\*\*:/gm)].map((match) =>
-        match[1].trim(),
-    );
-    return { terms };
-}
-
-// Reads the terms of the base list in technical-terms.md: the first cell of
-// each table row and each list item after the heading "Base list".
-function readBaseList(source: string): string[] {
-    const terms: string[] = [];
-    const start = source.indexOf("\n## Base list");
-    for (const line of source.slice(start).split(/\r?\n/)) {
-        const cell = /^\|\s*([^|]+?)\s*\|/.exec(line);
-        if (cell && cell[1] !== "Term" && !/^[\s:-]+$/.test(cell[1]))
-            terms.push(cell[1]);
-        const item = /^-\s+(.+?)\s*$/.exec(line);
-        if (item) terms.push(item[1]);
-    }
-    return terms;
 }
 
 function checkText(path: string, source: string, rules: WordRule[]): Finding[] {

@@ -618,7 +618,7 @@ export const scriptStatements: Record<string, (run: Run) => Verdict> = {
 const escapeRegExp = (text: string) =>
     text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-// The terms of a glossary: each `**Term**:` line, as the check script reads them.
+// The terms of a glossary: each `**Term**:` line.
 function glossaryTerms(glossary: string): string[] {
     return [...glossary.matchAll(/^\*\*([^*]+)\*\*:/gm)].map((match) =>
         match[1].trim(),

@@ -434,29 +434,26 @@ describe("checkInstructions", () => {
         ]);
     });
 
-    it("checks repo files with GLOSSARY.md and shipped files with no glossary", () => {
-        const ask = "Ask the **Operator** for the branch.\n";
+    it("checks the repo files and the shipped files, but not third-party Skills", () => {
+        const ask = "You should ask for the branch.\n";
         const root = project({
-            "GLOSSARY.md": "**Operator**:\nThe Operator is a human.\n",
             "AGENTS.md": ask,
-            "CLAUDE.md": ask,
-            "MEMORY.md": ask,
             "docs/agents/domain.md": ask,
             "skills/writing/foo/SKILL.md": `---\nname: foo\ndescription: When you foo, use this skill.\n---\n${ask}`,
             "skills/writing/foo/agents/openai.yaml":
                 "policy:\n  allow_implicit_invocation: true\n",
-            "skills/writing/foo/references/bar.md": ask,
             "rules/writing/baz.md": ask,
-            ".claude/skills/other/SKILL.md": "You should run it.\n",
+            ".claude/skills/other/SKILL.md": ask,
         });
-        const bold = (path: string) => ({
+        const should = (path: string) => ({
             level: "error",
-            message: `${path}:${path.endsWith("SKILL.md") ? 5 : 1}: The bold term "Operator" is not in the glossary or in the base list of technical-terms.md. [1.8] "Ask the **Operator** for the branch."`,
+            message: `${path}:${path.endsWith("SKILL.md") ? 5 : 1}: The sentence has the non-approved word "should". [When you select a word] "You should ask for the branch."`,
         });
         expect(checkInstructions(root, [])).toEqual([
-            bold("skills/writing/foo/SKILL.md"),
-            bold("skills/writing/foo/references/bar.md"),
-            bold("rules/writing/baz.md"),
+            should("AGENTS.md"),
+            should("docs/agents/domain.md"),
+            should("skills/writing/foo/SKILL.md"),
+            should("rules/writing/baz.md"),
         ]);
     });
 

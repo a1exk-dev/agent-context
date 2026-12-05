@@ -35,7 +35,7 @@ Always replace these words. This list gives no replacement words, because a tabl
   - Pass: `Read the file. Then close the file.`
   - Fail: `Read the file. Then close the document.`
 - When the glossary has a term for the item, use that term, not a different word with the same meaning.
-- Write a term in bold only when the glossary or the base list in `technical-terms.md` has it (rule 1.8). (script check)
+- Write a term in bold only in the sentence that defines the term.
 - Do not use a word that the glossary gives after `_Avoid_` (rule 1.11).
 
 ## When you write a multi-word noun

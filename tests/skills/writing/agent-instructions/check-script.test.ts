@@ -25,12 +25,12 @@ function run(args: string[]) {
 }
 
 // Runs the check script as an author agent does: on one file with the given
-// text, in a new project folder, with no glossary.
+// text, in a new project folder.
 function check(text: string) {
     const project = mkdtempSync(join(tmpdir(), "check-script-"));
     const path = join(project, "AGENTS.md");
     writeFileSync(path, text);
-    const result = run([path, "--project", project, "--glossary", "none"]);
+    const result = run([path, "--project", project]);
     return { ...result, findings: JSON.parse(result.stdout).findings };
 }
 
@@ -45,13 +45,11 @@ function project(files: Record<string, string>) {
 }
 
 // Runs the check script on the given files of a project folder.
-function checkFiles(folder: string, paths: string[], glossary = "none") {
+function checkFiles(folder: string, paths: string[]) {
     const result = run([
         ...paths.map((path) => join(folder, path)),
         "--project",
         folder,
-        "--glossary",
-        glossary === "none" ? glossary : join(folder, glossary),
     ]);
     return { ...result, ...JSON.parse(result.stdout) };
 }
@@ -297,13 +295,7 @@ describe("check script, file form", () => {
 
     it("gives exit 2 for a missing file", () => {
         const project = mkdtempSync(join(tmpdir(), "check-script-"));
-        const result = run([
-            join(project, "missing.md"),
-            "--project",
-            project,
-            "--glossary",
-            "none",
-        ]);
+        const result = run([join(project, "missing.md"), "--project", project]);
         expect(result.code).toBe(2);
         expect(result.stdout).toBe("");
         expect(result.stderr).toContain("missing.md");
@@ -314,11 +306,10 @@ describe("check script, file form", () => {
         const path = join(project, "AGENTS.md");
         writeFileSync(path, "# Title\n");
         for (const args of [
-            [path, "--project", project, "--glossary", "none", "--bad"],
-            [path, "--glossary", "none"],
-            [path, "--project", project],
-            ["--project", project, "--glossary", "none"],
-            [path, "--project", project, "--glossary", join(project, "G.md")],
+            [path, "--project", project, "--bad"],
+            [path],
+            ["--project", project],
+            [path, "--project", join(project, "missing")],
         ]) {
             const result = run(args);
             expect(result.code, args.join(" ")).toBe(2);
@@ -595,9 +586,6 @@ describe("check script, glossary rules", () => {
         "",
     ].join("\n");
 
-    const term = (rule: string, text: string, line: number, problem: string) =>
-        ste(rule, "When you select a technical noun", { text, line, problem });
-
     // The glossary only permits a word. Round 4 of #265 confirmed 2 findings
     // that came only from the _Avoid_ list of a glossary.
     it("gives no finding for an _Avoid_ word or a term in a different case", () => {
@@ -605,48 +593,21 @@ describe("check script, glossary rules", () => {
             "GLOSSARY.md": glossary,
             "AGENTS.md": "Ask the user. The operators approve. Do a Dry run.\n",
         });
-        expect(
-            checkFiles(folder, ["AGENTS.md"], "GLOSSARY.md").findings,
-        ).toEqual([]);
+        expect(checkFiles(folder, ["AGENTS.md"]).findings).toEqual([]);
     });
 
     it("skips the _Avoid_ lines of the glossary", () => {
         const folder = project({ "GLOSSARY.md": glossary });
-        expect(
-            checkFiles(folder, ["GLOSSARY.md"], "GLOSSARY.md").findings,
-        ).toEqual([]);
+        expect(checkFiles(folder, ["GLOSSARY.md"]).findings).toEqual([]);
     });
 
-    it("finds a bold term in neither the glossary nor the base list", () => {
-        const folder = project({
-            "GLOSSARY.md": glossary,
-            "AGENTS.md":
-                "An **Operator** starts an **agent**. **Subagents** do a **dry run**. A **widget:** runs.\n",
-        });
-        expect(
-            checkFiles(folder, ["AGENTS.md"], "GLOSSARY.md").findings,
-        ).toEqual([
-            term(
-                "1.8",
-                "A **widget:** runs.",
-                1,
-                'The bold term "widget" is not in the glossary or in the base list of technical-terms.md.',
-            ),
-        ]);
-    });
-
-    it("uses only the base list with no glossary", () => {
+    // #299 removed the bold-term check: each bold term of the Skills was a
+    // term definition.
+    it("gives no finding for a bold term", () => {
         const result = check(
-            "An **Operator** starts an **agent**. Ask the user.\n",
+            "An **Operator** starts an **agent**. A **widget:** runs.\n",
         );
-        expect(result.findings).toEqual([
-            term(
-                "1.8",
-                "An **Operator** starts an **agent**.",
-                1,
-                'The bold term "Operator" is not in the glossary or in the base list of technical-terms.md.',
-            ),
-        ]);
+        expect(result.findings).toEqual([]);
     });
 });
 
