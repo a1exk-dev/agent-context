@@ -1,0 +1,59 @@
+Check class: confirmer
+This task is read-only. Only read files. Do not edit, make, move, or delete files.
+Do not run commands that change files, Git data, or external services.
+
+Reports: /tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/ste/skills/writing/agent-instructions/references/agent-skills-spec.md.md, /tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/ste/skills/writing/agent-instructions/references/end-of-run-report.md.md, /tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/ste/skills/writing/agent-instructions/references/loading-rules.md.md, /tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/ste/skills/writing/agent-instructions/references/plain-language-rules.md.md, /tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/ste/skills/writing/agent-instructions/references/review.md.md, /tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/ste/skills/writing/agent-instructions/references/technical-terms.md.md
+Findings:
+1. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/agent-skills-spec.md
+   Rule: 1.11 "When you select a term for an item, select a term that names no other item in the file (rule 1.11). (blocking)"
+   Text: "When a step has a high risk of an error, give it more limits."
+2. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/agent-skills-spec.md
+   Rule: 6.2 "When you name an item again, use the term that you used the first time (rule 6.2). (blocking)"
+   Text: "Put the Markdown text after the frontmatter."
+3. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/end-of-run-report.md
+   Rule: 1.11 "When you select a term for an item, select a term that names no other item in the file (rule 1.11). (blocking)"
+   Text: "Then your last message gives the full lists, not a short summary."
+4. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/end-of-run-report.md
+   Rule: GR-2 "When "with" can have two meanings in a sentence, write a different sentence (GR-2). (blocking)"
+   Text: "does not give, with the obeyed tier."
+5. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/end-of-run-report.md
+   Rule: 5.3 "When you write "must", write it only in a condition or in a safety instruction (rule 5.3). (blocking)"
+   Text: "Write that the user must run it."
+6. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/loading-rules.md
+   Rule: 1.11, "When you select a term for an item, select a term that names no other item in the file (rule 1.11). (blocking)"
+   Text: "Name the reference file only in this pointer, one time in the file."
+7. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/loading-rules.md
+   Rule: 4.2, "When a sentence without a word has 2 meanings, write that word (rule 4.2). (blocking)"
+   Text: "When you make a reference file, write one pointer to the file that gives the condition to read the file."
+8. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/loading-rules.md
+   Rule: 4.2, "When a sentence without a word has 2 meanings, write that word (rule 4.2). (blocking)"
+   Text: "When you move a section, write in its old place only a heading that gives the condition and the pointer."
+9. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/plain-language-rules.md
+   Rule: 4.2 "When a sentence without a word has 2 meanings, write that word (rule 4.2). (blocking)"
+   Text: "Examine only the rules that you add or change for these cases."
+10. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md
+   Rule: "When a pronoun, for example "it", "they", or "this", can refer to 2 or more items, write the noun in place of the pronoun (GR-3 and GR-4). (blocking)"
+   Text: "Write it as the Warnings part in `end-of-run-report.md` tells you."
+11. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md
+   Rule: "When you write "must", write it only in a condition or in a safety instruction (rule 5.3). (blocking)"
+   Text: "Do not use `cd`, `*`, or a loop to read files, because the tool calls must show each file that you read."
+12. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md
+   Rule: "When you write "must", write it only in a condition or in a safety instruction (rule 5.3). (blocking)"
+   Text: "Do not use `*`, because the command must show which reports the script examined."
+13. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md
+   Rule: "When you write "must", write it only in a condition or in a safety instruction (rule 5.3). (blocking)"
+   Text: "Put the check in a warning, and write that the user must run it."
+14. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/technical-terms.md
+   Rule: 6.2 "When you name an item again, use the term that you used the first time (rule 6.2). (blocking)"
+   Text: "Then use the glossary meaning for that file."
+15. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/technical-terms.md
+   Rule: 4.2 "When a sentence without a word has 2 meanings, write that word (rule 4.2). (blocking)"
+   Text: "It has no table that gives approved words for words that are not approved."
+
+Read each file under review from the disk.
+Also read the files that the pointers in these files identify.
+For each finding, decide whether the text in the file does not obey the rule.
+If a file that a pointer identifies already gives what the rule asks for, answer "no".
+Give one line for each finding in this form:
+<number>. <"yes" if the text does not obey the rule, or "no">: <one sentence that gives the cause>
+Give only these lines. Do not give the work to a subagent.

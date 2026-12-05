@@ -1,0 +1,2 @@
+5. yes: The condition "for these cases" comes after the action "Examine only the rules that you add or change", so the condition is not before the action.
+20. yes: The pointer only says what the "When you count words" section of `ste-rules.md` contains, and it gives no condition to read it, such as "When you must know if a colon stops a sentence, read …"; the target section cannot supply a condition that the pointer must give.

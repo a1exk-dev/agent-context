@@ -1,0 +1,123 @@
+{
+    "blocking": [
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "6.2",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you select a technical noun",
+            "text": "Then use the glossary meaning for that file.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/technical-terms.md",
+            "line": 25,
+            "problem": "In skills/writing/agent-instructions/references/technical-terms.md, line 25, the previous sentence names the item \"a type of file\", but this sentence names it again as \"that file\", so the reader cannot know if the glossary meaning is for the type of file or for one file, and the sentence does not name the word that gets the glossary meaning.",
+            "correction": "\"When the word Rule names that type of file, use the glossary meaning.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/ste/skills/writing/agent-instructions/references/technical-terms.md.md",
+            "reportLine": 22
+        },
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "4.2",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you write a sentence",
+            "text": "It has no table that gives approved words for words that are not approved.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/technical-terms.md",
+            "line": 13,
+            "problem": "In skills/writing/agent-instructions/references/technical-terms.md, line 13, the sentence does not tell who approves the words, so it can mean that the base list has no \"Do not use\" column, which lines 20 and 21 and each table of the base list give, or that the base list contains no replacement table of the ASD-STE100 dictionary.",
+            "correction": "\"It has no table from the ASD-STE100 dictionary that gives approved words for the words that ASD-STE100 does not approve.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/ste/skills/writing/agent-instructions/references/technical-terms.md.md",
+            "reportLine": 27
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "Do not write the term or the glossary entry until the user gives approval.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/technical-terms.md",
+            "line": 37,
+            "problem": "In skills/writing/agent-instructions/references/technical-terms.md, line 37, step 3 gives the condition \"until the user gives approval\" after the action.",
+            "correction": "\"Before the user gives approval, do not write the term or the glossary entry.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/technical-terms.md.md",
+            "reportLine": 20
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "To find the text of a rule from its rule number, read `ste-rules.md`.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/technical-terms.md",
+            "line": 12,
+            "problem": "In skills/writing/agent-instructions/references/technical-terms.md, line 12, the pointer is under the heading \"When you find the sources of technical words\", which does not give the condition \"find the text of a rule from its rule number\".",
+            "correction": "Put the pointer in a new section \"## When you find the text of a rule from its rule number\" with the sentence \"When you find the text of a rule from its rule number, read `ste-rules.md`.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/technical-terms.md.md",
+            "reportLine": 25
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "\\\"When you count words\\\" in `ste-rules.md` tells when a colon stops a sentence",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/technical-terms.md",
+            "line": 97,
+            "problem": "In skills/writing/agent-instructions/references/technical-terms.md, line 97, the pointer is in a table cell under the topic heading \"Terms for text\", which gives no condition.",
+            "correction": "Remove the pointer from the table cell. Add a section \"## When you count the words of a sentence with a colon\" with the sentence \"When you count the words of a sentence with a colon, read \\\"When you count words\\\" in `ste-rules.md`.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/technical-terms.md.md",
+            "reportLine": 30
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "\\\"When you count words\\\" in `ste-rules.md` tells when a colon stops a sentence",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/technical-terms.md",
+            "line": 97,
+            "problem": "In skills/writing/agent-instructions/references/technical-terms.md, line 97, the pointer gives the subject of the target section but no condition for when to read it.",
+            "correction": "\"When you count the words of a sentence with a colon, read \\\"When you count words\\\" in `ste-rules.md`.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/technical-terms.md.md",
+            "reportLine": 35
+        }
+    ],
+    "advisory": [
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "When the glossary gives a base-list term a different meaning, use the glossary meaning.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/technical-terms.md",
+            "line": 29,
+            "problem": "In skills/writing/agent-instructions/references/technical-terms.md, line 29, the rule gives again the condition of its heading \"When the glossary gives a different meaning\".",
+            "correction": "\"Use the glossary meaning.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/technical-terms.md.md",
+            "reportLine": 40
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "When a technical noun is not in the base list and not in the glossary, add a warning.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/technical-terms.md",
+            "line": 33,
+            "problem": "In skills/writing/agent-instructions/references/technical-terms.md, line 33, the rule gives again the condition of its heading \"When a technical noun is not in the base list or in the glossary\".",
+            "correction": "\"Add a warning.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/technical-terms.md.md",
+            "reportLine": 45
+        }
+    ],
+    "dropped": [],
+    "confirm": [
+        {
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/ste/skills/writing/agent-instructions/references/technical-terms.md.md",
+            "blocking": 2,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        },
+        {
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/technical-terms.md.md",
+            "blocking": 4,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        }
+    ]
+}

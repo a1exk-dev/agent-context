@@ -1,0 +1,162 @@
+{
+    "blocking": [
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "1.11",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you select a technical noun",
+            "text": "Name the reference file only in this pointer, one time in the file.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/loading-rules.md",
+            "line": 115,
+            "problem": "In skills/writing/agent-instructions/references/loading-rules.md, line 111 uses \"the file\" for the reference file (\"to read the file\"), but line 115 uses \"the file\" for the file that contains the pointer, so one term names 2 items.",
+            "correction": "Name the reference file only in this pointer, one time in the file that contains the pointer.",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/ste/skills/writing/agent-instructions/references/loading-rules.md.md",
+            "reportLine": 21
+        },
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "4.2",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you write a sentence",
+            "text": "When you make a reference file, write one pointer to the file that gives the condition to read the file.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/loading-rules.md",
+            "line": 111,
+            "problem": "In skills/writing/agent-instructions/references/loading-rules.md, line 111, the clause \"that gives the condition\" can refer to the pointer or to the file, so the sentence has 2 meanings.",
+            "correction": "When you make a reference file, write one pointer to the file. In that pointer, give the condition to read the reference file.",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/ste/skills/writing/agent-instructions/references/loading-rules.md.md",
+            "reportLine": 26
+        },
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "4.2",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you write a sentence",
+            "text": "When you move a section, write in its old place only a heading that gives the condition and the pointer.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/loading-rules.md",
+            "line": 150,
+            "problem": "In skills/writing/agent-instructions/references/loading-rules.md, line 150, the sentence can mean that the heading gives the condition and the pointer, or that the old place has a heading and a pointer, so the sentence has 2 meanings.",
+            "correction": "When you move a section, write only 2 items in its old place: a heading that gives the condition, and the pointer.",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/ste/skills/writing/agent-instructions/references/loading-rules.md.md",
+            "reportLine": 31
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "In the write job, use \"When the write job makes a SKILL.md or entry-file text\" for a file size that is more than the limit.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/loading-rules.md",
+            "line": 59,
+            "problem": "In skills/writing/agent-instructions/references/loading-rules.md line 59, the condition \"for a file size that is more than the limit\" comes after the action \"use\".",
+            "correction": "When the file size is more than the limit in the write job, use \"When the write job makes a SKILL.md or entry-file text\". When the file size is more than the limit in the edit job, use \"When the edit job changes a SKILL.md or an entry file\".",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/loading-rules.md.md",
+            "reportLine": 12
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "Move this text only when a file-size rule in this file or the user tells you to move it.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/loading-rules.md",
+            "line": 79,
+            "problem": "In skills/writing/agent-instructions/references/loading-rules.md line 79 (item 2 of \"When the write job makes a SKILL.md or entry-file text\"), the condition \"only when a file-size rule in this file or the user tells you to move it\" comes after the action \"Move this text\".",
+            "correction": "When a file-size rule in this file or the user tells you to move this text, move it. In the other cases, keep it.",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/loading-rules.md.md",
+            "reportLine": 17
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "Move an extraction candidate only after the user gives approval.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/loading-rules.md",
+            "line": 168,
+            "problem": "In skills/writing/agent-instructions/references/loading-rules.md line 168 (step 4 of \"When you recommend text to move\"), the condition \"only after the user gives approval\" comes after the action \"Move an extraction candidate\".",
+            "correction": "After the user gives approval for an extraction candidate, move that extraction candidate. Before the approval, do not move it.",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/loading-rules.md.md",
+            "reportLine": 22
+        }
+    ],
+    "advisory": [
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "1.8",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you select a technical noun",
+            "text": "If the entry-file layout gives no copy of the text to a target platform, add a warning.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/loading-rules.md",
+            "line": 44,
+            "problem": "In skills/writing/agent-instructions/references/loading-rules.md, line 44, the technical noun \"entry-file layout\" is not in the glossary or in the base list, and no text in the file defines it.",
+            "correction": "If no entry file that a target platform loads gives the text, add a warning.",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/ste/skills/writing/agent-instructions/references/loading-rules.md.md",
+            "reportLine": 36
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "When you find the target platforms, examine the project files for these signals:",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/loading-rules.md",
+            "line": 11,
+            "problem": "In skills/writing/agent-instructions/references/loading-rules.md line 11, the rule gives again the condition of its heading \"When you find the target platforms\" on line 9.",
+            "correction": "Examine the project files for these signals:",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/loading-rules.md.md",
+            "reportLine": 29
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "After you move the text, examine the file size:",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/loading-rules.md",
+            "line": 117,
+            "problem": "In skills/writing/agent-instructions/references/loading-rules.md lines 117 to 123, the items \"move that section\", \"Move the largest section first. When the file is not more than each limit, stop.\", and \"If the file is still more than a limit, add a warning.\" are steps in a sequence, but they are bullets.",
+            "correction": "Write the 3 items after \"After you move the text, examine the file size:\" as a numbered list 1 to 3, and keep the Pass and Fail lines under item 1.",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/loading-rules.md.md",
+            "reportLine": 34
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you select the text",
+            "text": "When the write job has Claude Code and Codex or OpenCode as target platforms, put the text for all target platforms in `AGENTS.md`.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/loading-rules.md",
+            "line": 35,
+            "problem": "In skills/writing/agent-instructions/references/loading-rules.md line 35, the rule changes where an agent usually writes text for Claude Code, but the rule and its pointer targets give no cause.",
+            "correction": "When the write job has Claude Code and Codex or OpenCode as target platforms, put the text for all target platforms in `AGENTS.md`, because Codex and OpenCode read `AGENTS.md`, and Claude Code reads it through the `@AGENTS.md` line in `CLAUDE.md`.",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/loading-rules.md.md",
+            "reportLine": 39
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you select the text",
+            "text": "The Agent Skills specification is not applicable to a Rule.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/loading-rules.md",
+            "line": 177,
+            "problem": "In skills/writing/agent-instructions/references/loading-rules.md line 177, the sentence gives a fact that the pointer target skills/writing/agent-instructions/SKILL.md line 70 also gives: \"For an Agent instruction that is not a Skill, the Agent Skills specification is not applicable.\"",
+            "correction": "Remove the sentence \"The Agent Skills specification is not applicable to a Rule.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/loading-rules.md.md",
+            "reportLine": 44
+        }
+    ],
+    "dropped": [],
+    "confirm": [
+        {
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/ste/skills/writing/agent-instructions/references/loading-rules.md.md",
+            "blocking": 3,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        },
+        {
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/loading-rules.md.md",
+            "blocking": 3,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        }
+    ]
+}

@@ -1,0 +1,79 @@
+{
+    "blocking": [
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "4.2",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you write a sentence",
+            "text": "Examine only the rules that you add or change for these cases.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/plain-language-rules.md",
+            "line": 49,
+            "problem": "In skills/writing/agent-instructions/references/plain-language-rules.md line 49, \"these cases\" can mean only the 2 rules about one short cause on lines 43 to 48, or all rules of the section \"When you select the text\", so the agent does not know which rules this limit is for.",
+            "correction": "\"For the 2 rules about one short cause, examine only the rules that you add or change.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25a/ste/skills/writing/agent-instructions/references/plain-language-rules.md.md",
+            "reportLine": 25
+        }
+    ],
+    "advisory": [
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you select the text",
+            "text": "Examine only the rules that you add or change for these cases.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/plain-language-rules.md",
+            "line": 49,
+            "problem": "In skills/writing/agent-instructions/references/plain-language-rules.md line 49, the condition \"for these cases\" is at the end of the rule, and the rule does not start with its condition.",
+            "correction": "\"For the 2 rules about a cause, examine only the rules that you add or change.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25a/iso/skills/writing/agent-instructions/references/plain-language-rules.md.md",
+            "reportLine": 29
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you select the text",
+            "text": "During the write job or the edit job, the self-check examines the text.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/plain-language-rules.md",
+            "line": 143,
+            "problem": "In skills/writing/agent-instructions/references/plain-language-rules.md line 143, the sentence gives a fact that the pointer target SKILL.md also gives in step 8 of \"Steps of the write job and the edit job\" (line 103).",
+            "correction": "Remove the sentence. Keep the pointer \"When you do the self-check or the reader test, read `review.md`.\" on line 142.",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25a/iso/skills/writing/agent-instructions/references/plain-language-rules.md.md",
+            "reportLine": 34
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you select the text",
+            "text": "After the self-check, new reader subagents examine the text in the reader test.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/plain-language-rules.md",
+            "line": 144,
+            "problem": "In skills/writing/agent-instructions/references/plain-language-rules.md line 144, the sentence gives a fact that the pointer target review.md also gives in \"After the self-check: the reader test\" (line 208) and that SKILL.md gives on line 35.",
+            "correction": "Remove the sentence. Keep the pointer \"When you do the self-check or the reader test, read `review.md`.\" on line 142.",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25a/iso/skills/writing/agent-instructions/references/plain-language-rules.md.md",
+            "reportLine": 39
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you select the text",
+            "text": "When the user tells you that an agent did not obey an instruction, make one typical task of the reader test from that problem.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/plain-language-rules.md",
+            "line": 145,
+            "problem": "In skills/writing/agent-instructions/references/plain-language-rules.md line 145, the sentence gives the instruction that the pointer target review.md also gives on line 215: \"If the user told you that an agent did not obey an instruction, make one task from that problem.\"",
+            "correction": "Remove the sentence. Keep \"After agents use the file, the edit job examines the text again.\" on line 145.",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25a/iso/skills/writing/agent-instructions/references/plain-language-rules.md.md",
+            "reportLine": 44
+        }
+    ],
+    "dropped": [],
+    "confirm": [
+        {
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25a/ste/skills/writing/agent-instructions/references/plain-language-rules.md.md",
+            "blocking": 1,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        }
+    ]
+}

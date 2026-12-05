@@ -1,0 +1,23 @@
+// usage: node analyze.mjs <round>  -> writes reports-*.json, prints counts, writes confirm-<class>.txt
+import fs from "node:fs"; import cp from "node:child_process";
+const R="/tmp/claude-1000/s/135686249378/scratchpad/review.r297", S="/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions";
+const n=process.argv[2], RD=`${R}/round-${n}`;
+const files=["SKILL.md","references/agent-skills-spec.md","references/end-of-run-report.md","references/loading-rules.md","references/plain-language-rules.md","references/review.md","references/ste-rules.md","references/technical-terms.md"];
+const conf={loading:[],ste:[],iso:[]}; let adv=0, drop=0, blk={loading:0,ste:0,iso:0}; const all=[];
+for(const f of files){
+  const args=[`${S}/scripts/check.ts`,"--reports","--file",`${S}/${f}`];
+  for(const c of ["loading","ste","iso"]){const p=`${RD}/${c}/skills/writing/agent-instructions/${f}.md`; if(fs.existsSync(p)) args.push(p); else console.log("MISSING",c,f);}
+  const r=cp.spawnSync("node",args,{encoding:"utf8"});
+  if(r.status===2){console.log("EXIT2",f,r.stderr);continue;}
+  fs.writeFileSync(`${RD}/reports-${f.replace(/\//g,"_")}.json`,r.stdout);
+  const j=JSON.parse(r.stdout); adv+=j.advisory.length; drop+=j.dropped.length;
+  for(const b of j.blocking){ const c=["loading","ste","iso"].find(c=>(b.report||"").includes(`/${c}/`)); blk[c]++; conf[c].push({file:`${S}/${f}`,...b}); all.push({c,f,...b}); }
+}
+fs.writeFileSync(`${RD}/blocking.json`,JSON.stringify(all,null,1));
+console.log("blocking",blk,"advisory",adv,"dropped",drop);
+for(const c of Object.keys(conf)){ if(!conf[c].length) continue;
+  const reps=[...new Set(conf[c].map(b=>b.report))];
+  let t=`Reports: ${reps.join(", ")}\nFindings:\n`;
+  conf[c].forEach((b,i)=>{ const rl=fs.readFileSync(b.report,"utf8").split("\n")[b.reportLine-1].replace(/^- Rule: /,""); t+=`${i+1}. File: ${b.file}\n   Rule: ${rl}\n   Text: "${b.text}"\n`; });
+  fs.writeFileSync(`${RD}/confirm-${c}.txt`,t);
+}

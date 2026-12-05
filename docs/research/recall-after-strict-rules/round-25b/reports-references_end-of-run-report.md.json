@@ -1,0 +1,92 @@
+{
+    "blocking": [
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "1.11",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you select a technical noun",
+            "text": "Then your last message gives the full lists, not a short summary.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/end-of-run-report.md",
+            "line": 11,
+            "problem": "In skills/writing/agent-instructions/references/end-of-run-report.md line 11, the word \"summary\" names a shorter form of the report, but the same file uses \"Summary\" for the Summary part of the report (lines 15, 32, 60), so one term names 2 items.",
+            "correction": "\"Then your last message gives the full lists, not a shorter text.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/ste/skills/writing/agent-instructions/references/end-of-run-report.md.md",
+            "reportLine": 21
+        },
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "GR-2",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you write a sentence",
+            "text": "does not give, with the obeyed tier.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/end-of-run-report.md",
+            "line": 48,
+            "problem": "In skills/writing/agent-instructions/references/end-of-run-report.md line 48, \"with the obeyed tier\" can attach to the warning item or to \"the table ... does not give\", so the reader can read that the table does not give the case together with a tier.",
+            "correction": "\"Each case where two sources do not agree and that the table in \"When two sources do not agree\" in `SKILL.md` does not give. Give the tier that you obeyed.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/ste/skills/writing/agent-instructions/references/end-of-run-report.md.md",
+            "reportLine": 26
+        },
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "5.3",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you write a procedure or a rule",
+            "text": "Write that the user must run it.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/end-of-run-report.md",
+            "line": 42,
+            "problem": "In skills/writing/agent-instructions/references/end-of-run-report.md line 42, \"must\" is in neither a condition nor a safety instruction.",
+            "correction": "\"Tell the user to run it.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/ste/skills/writing/agent-instructions/references/end-of-run-report.md.md",
+            "reportLine": 31
+        }
+    ],
+    "advisory": [
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "When you write the report, compare it with each reviewer report.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/end-of-run-report.md",
+            "line": 9,
+            "problem": "In skills/writing/agent-instructions/references/end-of-run-report.md, line 9 (step 3) starts with \"When you write the report\", which only gives again the condition of the heading \"When you write the end-of-run report\" on line 3, and the sentence is not a pointer.",
+            "correction": "\"Compare the report with each reviewer report.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/end-of-run-report.md.md",
+            "reportLine": 32
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you select the text",
+            "text": "Save the full report to a file in a temporary folder that is not in the project.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/end-of-run-report.md",
+            "line": 10,
+            "problem": "In skills/writing/agent-instructions/references/end-of-run-report.md, line 10 (step 4) tells the agent to save the report to a temporary folder outside the project, which an agent does not usually do, but no sentence gives the cause for the folder outside the project.",
+            "correction": "\"Save the full report to a file in a temporary folder that is not in the project, because the report is not a file of the project.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/end-of-run-report.md.md",
+            "reportLine": 37
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you select the words and the tone",
+            "text": "Each finding that a review round tells you to put in a warning.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/end-of-run-report.md",
+            "line": 38,
+            "problem": "In skills/writing/agent-instructions/references/end-of-run-report.md, line 38 tells the agent to find these findings only in item 5 of \"During and after a review round\", but item 4 of that section in skills/writing/agent-instructions/references/review.md (line 157) also tells the agent to put each script finding about text that it cannot edit in a warning.",
+            "correction": "\"Each finding that a review round tells you to put in a warning. When you write this item, find these findings in items 4 and 5 of \"During and after a review round\" in `references/review.md`.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/end-of-run-report.md.md",
+            "reportLine": 42
+        }
+    ],
+    "dropped": [],
+    "confirm": [
+        {
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/ste/skills/writing/agent-instructions/references/end-of-run-report.md.md",
+            "blocking": 3,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        }
+    ]
+}

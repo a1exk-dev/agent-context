@@ -1,0 +1,13 @@
+1. yes: The sentence is a definition, which is neither a condition nor a safety instruction, so "must" is not permitted in it.
+2. yes: Here "error" names a mistake by the agent, but the same file uses "error" for the `skills-ref validate` error (lines 21 and 23) and for script error messages (line 109).
+3. no: "body", "task", "condition", and "description" have the same meanings in this sentence as in the rest of the section, and the examples keep these terms.
+4. yes: "the file" can name the reference file or the file that holds the pointer, and the section uses "the file" for both.
+5. yes: "Claude Code and Codex or OpenCode" can be read as "(Claude Code and Codex) or OpenCode" or as "Claude Code and (Codex or OpenCode)", and no word tells which.
+6. yes: The sentence can mean a heading that contains both the condition and the pointer, or a heading plus a separate pointer sentence, and only the example shows the second meaning.
+7. yes: The sentence tells the reader what to write in the warning, but it is in the indicative and not in the imperative.
+8. yes: The sentence does not say what to examine the rules for, and "these cases" can refer to the two rules before it or to all of the list, so it has more than one meaning.
+9. yes: The sentence can mean "read the full files, but use the text outside the sections under review only for context", or "read the full text only when you need context".
+10. yes: "The main agent obeys this section" tells the main agent to obey the section, but it is in the indicative and not in the imperative.
+11. yes: "must" is in a cause clause, which is neither a condition nor a safety instruction.
+12. yes: "must" is in a cause clause, which is neither a condition nor a safety instruction.
+13. yes: The item is first named "a type of file" and then "that file", and "the glossary meaning" refers to a glossary that the first sentence does not name.

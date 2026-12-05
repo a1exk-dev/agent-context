@@ -1,0 +1,35 @@
+import fs from "node:fs";
+const R="/tmp/claude-1000/s/135686249378/scratchpad/review.r297";
+function load(n){
+  const out=[];
+  for(const c of ["ste","iso"]){
+    const f=`${R}/round-${n}/confirm-${c}.txt`; if(!fs.existsSync(f)) continue;
+    const items=fs.readFileSync(f,"utf8").split("Findings:\n")[1].split(/^(?=\d+\. File:)/m).filter(x=>x.trim());
+    const votes={};
+    for(const v of [1,2,3]){const p=`${R}/round-${n}/votes-${c}-${v}.txt`; if(!fs.existsSync(p)) continue;
+      for(const l of fs.readFileSync(p,"utf8").split("\n")){const m=l.match(/^(\d+)\. (yes|no)/); if(m)(votes[m[1]]??=[]).push(m[2]);}}
+    for(const it of items){const num=it.split(".")[0]; const file=it.match(/File: .*agent-instructions\/(.*)/)[1]; const rule=it.match(/Rule: (.*)/)[1]; const text=it.match(/Text: "(.*)"\n?$/m)[1];
+      const v=votes[num]||[]; out.push({c,num,file,rule,text,votes:v.join(","),confirmed:v.filter(x=>x==="yes").length>=2});}
+  }
+  return out;
+}
+const A=load("25a"),B=load("25b"); const key=x=>x.file+"|"+x.text;
+const kb=new Map(B.map(x=>[key(x),x])), ka=new Map(A.map(x=>[key(x),x]));
+const both=A.filter(x=>kb.has(key(x)));
+const ca=A.filter(x=>x.confirmed), cb=B.filter(x=>x.confirmed);
+const cboth=ca.filter(x=>kb.has(key(x))&&kb.get(key(x)).confirmed);
+const union=new Set([...ca,...cb].map(key));
+console.log(`raised A ${A.length} (ste ${A.filter(x=>x.c=="ste").length}, iso ${A.filter(x=>x.c=="iso").length}); B ${B.length} (ste ${B.filter(x=>x.c=="ste").length}, iso ${B.filter(x=>x.c=="iso").length}); both ${both.length}`);
+console.log(`confirmed A ${ca.length}, B ${cb.length}, both ${cboth.length}, union ${union.size}`);
+console.log(`raised in both but confirmed in only one: ${both.filter(x=>x.confirmed!==kb.get(key(x)).confirmed).length}`);
+const LP=(a,b,m)=>m?(a*b/m).toFixed(1):"inf"; console.log(`LP raw ${LP(A.length,B.length,both.length)}, confirmed ${LP(ca.length,cb.length,cboth.length)}`);
+let md="| Class | File | Text | A votes | B votes | Confirmed |\n|---|---|---|---|---|---|\n";
+const all=[...A.map(x=>({...x,s:"A"})),...B.filter(x=>!ka.has(key(x))).map(x=>({...x,s:"B"}))];
+for(const x of all){const a=ka.get(key(x)), b=kb.get(key(x)); md+=`| ${x.c} | ${x.file} | ${x.text.replace(/\|/g,"\\|")} | ${a?a.votes:"-"} | ${b?b.votes:"-"} | ${[a?.confirmed?"A":"",b?.confirmed?"B":""].filter(Boolean).join("+")||"no"} |\n`;}
+fs.writeFileSync(`${R}/findings-table.md`,md);
+const rk=x=>x.rule.replace(/^[\d.GR\- ,and]*(?=")/,"").slice(0,70);
+const byRule={};
+for(const [s,L] of [["A",A],["B",B]]) for(const x of L){const r=(byRule[rk(x)]??={A:0,B:0,cA:0,cB:0}); r[s]++; if(x.confirmed) r["c"+s]++;}
+console.table(byRule);
+const cu=[...new Map([...ca,...cb].map(x=>[key(x),x])).values()];
+console.log("confirmed union by rule:"); const u={}; for(const x of cu) u[rk(x)]=(u[rk(x)]||0)+1; console.log(u);

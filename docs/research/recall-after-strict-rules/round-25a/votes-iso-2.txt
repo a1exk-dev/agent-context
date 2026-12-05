@@ -1,0 +1,21 @@
+1. yes: The pointer is under "Terms in this skill", which is a topic heading and gives no condition.
+2. yes: The condition "for a file size that is more than the limit" comes after the action "use ...".
+3. yes: The condition "only when a file-size rule in this file or the user tells you to move it" comes after the action "Move this text".
+4. yes: The condition "only after the user gives approval" comes after the action "Move an extraction candidate".
+5. yes: The condition "only after its last message" comes after the action, and the heading "When you do a round" does not give this condition.
+6. yes: The condition "when its report is in the report folder of that reviewer" comes after the action "Do not review a file again".
+7. no: The heading "After the self-check: the reader test" comes before the sentence and already gives the condition "after the self-check".
+8. yes: The condition "while a review round continues" comes after the action "Do not start a reader subagent".
+9. yes: The condition "only when a correction changes its text" comes after the action "Change a tested quote".
+10. yes: The condition "when it has a problem of the script" comes after the action "write a closed list for the out-of-scope report".
+11. yes: The condition "when the step obeys its quote for the task" comes after the action "Write "yes"".
+12. yes: The condition "until all readers and confirmers of the round give their reports" comes after the action "Do not change a file of the readers".
+13. yes: The heading "After the reader test" does not give the condition "a reader-test round passes", and the sentence puts that condition after the action.
+14. yes: The condition "for a list file" comes after the action "Select no output test, no load test, and no manual check", but step 10 in SKILL.md writes it first: "For a list file, do no output test".
+15. yes: The condition "only when the change edits the `description` of a Skill" comes after the action "Run the load test".
+16. yes: The condition "when it passed" comes after the action "Do not run a test again".
+17. no: The sentence is a general instruction in the confirmer prompt template about pointers that change with each run, so it is not a pointer to one fixed target and no path can be written.
+18. yes: The rule is about a step without risk, but it is under the heading "Before a step with a risk", and line 153 says that such a step has no risk, so the heading does not give its condition.
+19. no: The rule is under the condition heading "When you write a word in capital letters", and the rest of the bullet limits it to words in capital letters.
+20. yes: The condition "only when most projects use the term in Agent instructions" comes after the action "add a term to the base list".
+21. yes: The condition "until the user gives approval" comes after the action "Do not write the term or the glossary entry".

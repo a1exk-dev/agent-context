@@ -1,0 +1,240 @@
+{
+    "blocking": [
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "GR-3 and GR-4",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you write a sentence",
+            "text": "Write it as the Warnings part in `end-of-run-report.md` tells you.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md",
+            "line": 435,
+            "problem": "In skills/writing/agent-instructions/references/review.md line 435, \"it\" can refer to \"the end-of-run report\" or to \"the warning about the checks that you did yourself\" in the previous sentence.",
+            "correction": "Write the warning as the Warnings part in `end-of-run-report.md` tells you.",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/ste/skills/writing/agent-instructions/references/review.md.md",
+            "reportLine": 23
+        },
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "5.3",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you write a procedure or a rule",
+            "text": "Do not use `cd`, `*`, or a loop to read files, because the tool calls must show each file that you read.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md",
+            "line": 105,
+            "problem": "In skills/writing/agent-instructions/references/review.md line 105 (reviewer prompt), \"must\" is in a cause clause, not in a condition or in a safety instruction.",
+            "correction": "Do not use `cd`, `*`, or a loop to read files, because then the tool calls do not show each file that you read.",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/ste/skills/writing/agent-instructions/references/review.md.md",
+            "reportLine": 28
+        },
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "5.3",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you write a procedure or a rule",
+            "text": "Do not use `*`, because the command must show which reports the script examined.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md",
+            "line": 155,
+            "problem": "In skills/writing/agent-instructions/references/review.md line 155, \"must\" is in a cause clause, not in a condition or in a safety instruction.",
+            "correction": "Do not use `*`, because then the command does not show which reports the script examined.",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/ste/skills/writing/agent-instructions/references/review.md.md",
+            "reportLine": 33
+        },
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "5.3",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you write a procedure or a rule",
+            "text": "Put the check in a warning, and write that the user must run it.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md",
+            "line": 346,
+            "problem": "In skills/writing/agent-instructions/references/review.md line 346, \"must\" gives a requirement to the user, not a condition or a safety instruction.",
+            "correction": "Put the check in a warning. In the warning, tell the user to run the check.",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/ste/skills/writing/agent-instructions/references/review.md.md",
+            "reportLine": 38
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "Examine the report folder of a reviewer only after its last message.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md",
+            "line": 42,
+            "problem": "In skills/writing/agent-instructions/references/review.md line 42, the condition \"after its last message\" comes after the action \"Examine the report folder\".",
+            "correction": "\"After the last message of a reviewer, examine the report folder of that reviewer. Before that message, do not examine the folder.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/review.md.md",
+            "reportLine": 35
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "Do not review a file again when its report is in the report folder of that reviewer.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md",
+            "line": 49,
+            "problem": "In skills/writing/agent-instructions/references/review.md line 49, the condition \"when its report is in the report folder of that reviewer\" comes after the action \"Do not review a file again\".",
+            "correction": "\"When the report folder of a reviewer has the report of a file, do not review that file again.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/review.md.md",
+            "reportLine": 40
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "Do not start a reader subagent while a review round continues.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md",
+            "line": 208,
+            "problem": "In skills/writing/agent-instructions/references/review.md line 208, the condition \"while a review round continues\" comes after the action \"Do not start a reader subagent\".",
+            "correction": "\"While a review round continues, do not start a reader subagent.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/review.md.md",
+            "reportLine": 45
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "Change a tested quote only when a correction changes its text.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md",
+            "line": 229,
+            "problem": "In skills/writing/agent-instructions/references/review.md line 229, the condition \"only when a correction changes its text\" comes after the action \"Change a tested quote\".",
+            "correction": "\"When a correction changes the text of a tested quote, change that tested quote. Do not change the other tested quotes.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/review.md.md",
+            "reportLine": 50
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "Also write a closed list for the out-of-scope report when it has a problem of the script.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md",
+            "line": 242,
+            "problem": "In skills/writing/agent-instructions/references/review.md line 242, the condition \"when it has a problem of the script\" comes after the action \"write a closed list for the out-of-scope report\".",
+            "correction": "\"When the out-of-scope report has a problem of the script, also write a closed list for that report.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/review.md.md",
+            "reportLine": 55
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "Then do the next reader-test round, if the limit permits it.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md",
+            "line": 252,
+            "problem": "In skills/writing/agent-instructions/references/review.md line 252, the condition \"if the limit permits it\" comes after the action \"do the next reader-test round\".",
+            "correction": "\"Then, if the limit permits one more reader-test round, do the next reader-test round.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/review.md.md",
+            "reportLine": 60
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "You can use a loop `for <name> in <words>; do <commands>; done` only when each command in the loop is on this list.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md",
+            "line": 276,
+            "problem": "In skills/writing/agent-instructions/references/review.md line 276, in the reader prompt, the condition \"only when each command in the loop is on this list\" comes after the permitted action.",
+            "correction": "\"When each command in a loop is on this list, you can use the loop `for <name> in <words>; do <commands>; done`. Do not use other loops.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/review.md.md",
+            "reportLine": 65
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "Run the load test only when the change edits the `description` of a Skill.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md",
+            "line": 334,
+            "problem": "In skills/writing/agent-instructions/references/review.md line 334, the condition \"only when the change edits the `description` of a Skill\" comes after the action \"Run the load test\".",
+            "correction": "\"When the change edits the `description` of a Skill, run the load test. For other changes, do not run the load test.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/review.md.md",
+            "reportLine": 70
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "Do not run a test again when it passed.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md",
+            "line": 339,
+            "problem": "In skills/writing/agent-instructions/references/review.md line 339, the condition \"when it passed\" comes after the action \"Do not run a test again\".",
+            "correction": "\"When a test passed, do not run that test again.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/review.md.md",
+            "reportLine": 75
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "Also read the files that the pointers in these files identify.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md",
+            "line": 188,
+            "problem": "In skills/writing/agent-instructions/references/review.md line 188, the confirmer prompt tells the confirmer to read files but gives no path, and the confirmer prompt has no line that gives the pointer targets, as the reviewer prompt does on line 93.",
+            "correction": "Add the line \"Pointer targets: <absolute paths of the files that the pointers in the files under review identify, or \"none\">\" after the Findings line, and write \"Also read each file in the Pointer targets line.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/review.md.md",
+            "reportLine": 80
+        }
+    ],
+    "advisory": [
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you select the words and the tone",
+            "text": "A reviewer also fails when its last message does not give the report path of each file in the round list.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md",
+            "line": 42,
+            "problem": "In skills/writing/agent-instructions/references/review.md line 42, a loading reviewer fails when it gives no report for a file in the round list, but line 61 says that the loading reviewer gives no report for a list file, and line 31 puts each file in the `Changes:` line in the round list, so a job that changes a list file and a different file gives 2 different instructions for the same loading reviewer.",
+            "correction": "\"A reviewer also fails when its last message does not give the report path of each file in the `Changes:` line of its prompt.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/review.md.md",
+            "reportLine": 85
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you select the text",
+            "text": "The check script of this skill examines each rule that ends with \"(script check)\".",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md",
+            "line": 3,
+            "problem": "In skills/writing/agent-instructions/references/review.md line 3, the sentence gives the same fact as skills/writing/agent-instructions/SKILL.md line 117, which is a pointer target of this file.",
+            "correction": "Remove the sentence and start line 3 with \"The rules that end with \"(script check)\" are countable.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/review.md.md",
+            "reportLine": 90
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "Start the reader test only after the self-check stops.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md",
+            "line": 208,
+            "problem": "In skills/writing/agent-instructions/references/review.md line 208, the sentence gives the condition of the heading \"After the self-check: the reader test\" on line 206 again.",
+            "correction": "Remove the sentence, and keep \"While a review round continues, do not start a reader subagent.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/review.md.md",
+            "reportLine": 95
+        }
+    ],
+    "dropped": [],
+    "confirm": [
+        {
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/ste/skills/writing/agent-instructions/references/review.md.md",
+            "blocking": 4,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        },
+        {
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/review.md.md",
+            "blocking": 10,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        }
+    ]
+}

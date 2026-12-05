@@ -1,0 +1,13 @@
+1. yes: The sentence uses "must" in a definition, which is neither a condition nor a safety instruction.
+2. yes: In this file, "error" already names a validation error from the YAML parser or `skills-ref validate`, and here "error" names a mistake in a step.
+3. yes: Line 15 first names this item "the Markdown text after the frontmatter", and this sentence names the same item "the body".
+4. no: "reference file" and the base-list term "file" are 2 different terms, and the context of item 6 shows that "the file" is the file that contains the pointer.
+5. yes: "Claude Code and Codex or OpenCode" can mean "(Claude Code and Codex) or OpenCode" or "Claude Code and (Codex or OpenCode)", and a word such as "also" or "one of" is necessary to give one meaning.
+6. yes: Without a second verb, the sentence can mean that the heading gives both the condition and the pointer, but the Pass example shows that the pointer is a separate sentence after the heading.
+7. yes: The sentence tells the author what to put in the warning, but it is in the indicative and not in the imperative, for example "In the warning, give ...".
+8. no: "these cases" clearly refers to the 2 rules before it, and the sentence has no omitted word that gives a second meaning.
+9. no: The next sentence ("Give no finding for text that is not in a section under review") and line 104 give the only meaning: read the full text for context and give no findings for it.
+10. yes: The sentence tells the main agent, which is the reader, to obey the section, but it is in the indicative and not in the imperative.
+11. yes: "must" is in a cause clause ("because the tool calls must show ..."), which is neither a condition nor a safety instruction.
+12. yes: "must" is in a cause clause ("because the command must show ..."), which is neither a condition nor a safety instruction.
+13. yes: The previous sentence names the item "a type of file" with the name Rule, but this sentence names it "that file".

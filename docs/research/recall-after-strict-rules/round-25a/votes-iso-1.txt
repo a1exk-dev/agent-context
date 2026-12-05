@@ -1,0 +1,21 @@
+1. yes: The pointer to `references/technical-terms.md` sits under "Terms in this skill", which is a topic heading, not a heading that gives the pointer's condition.
+2. yes: The condition "for a file size that is more than the limit" comes after the action "use ...".
+3. yes: The condition "only when a file-size rule in this file or the user tells you to move it" comes after the action "Move this text".
+4. yes: The condition "only after the user gives approval" comes after the action "Move an extraction candidate".
+5. yes: The condition "only after its last message" comes after the action "Examine the report folder of a reviewer".
+6. yes: The condition "when its report is in the report folder of that reviewer" comes after the action "Do not review a file again".
+7. yes: The condition "only after the self-check stops" comes after the action "Start the reader test", and the heading does not change the order inside the sentence.
+8. yes: The condition "while a review round continues" comes after the action "Do not start a reader subagent".
+9. yes: The condition "only when a correction changes its text" comes after the action "Change a tested quote".
+10. yes: The condition "when it has a problem of the script" comes after the action "write a closed list for the out-of-scope report".
+11. yes: The condition "when the step obeys its quote for the task" comes after the action 'Write "yes"'.
+12. yes: The condition "until all readers and confirmers of the round give their reports" comes after the action "Do not change a file of the readers".
+13. yes: The condition "only after a reader-test round passes" comes after the action "Start these steps".
+14. yes: The condition "for a list file" comes after the action "Select no output test, no load test, and no manual check".
+15. yes: The condition "only when the change edits the `description` of a Skill" comes after the action "Run the load test".
+16. yes: The condition "when it passed" comes after the action "Do not run a test again".
+17. no: This sentence is not a pointer to one target file, because it tells the confirmer to read the different targets of the pointers in the files, so no single path can go in it.
+18. yes: The rule is under "Before a step with a risk", but it is for a step that line 153 says has no risk, so no heading gives its condition.
+19. no: The rule is under "When you write a word in capital letters", and the rest of the bullet makes clear that it is about emphasis in capital letters, so that heading gives its condition.
+20. yes: The condition "only when most projects use the term in Agent instructions" comes after the action "add a term to the base list".
+21. yes: The condition "until the user gives approval" comes after the action "Do not write the term or the glossary entry".

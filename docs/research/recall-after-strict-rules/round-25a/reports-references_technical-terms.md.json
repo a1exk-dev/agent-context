@@ -1,0 +1,84 @@
+{
+    "blocking": [
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "6.2",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you select a technical noun",
+            "text": "Then use the glossary meaning for that file.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/technical-terms.md",
+            "line": 25,
+            "problem": "In skills/writing/agent-instructions/references/technical-terms.md, line 25, the previous sentence names the item \"a type of file\", but this sentence names it again as \"that file\", so the agent can read it as one specified file and not as each file of that type.",
+            "correction": "\"Then use the glossary meaning for that type of file.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25a/ste/skills/writing/agent-instructions/references/technical-terms.md.md",
+            "reportLine": 25
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "When the edit job changes this skill, add a term to the base list only when most projects use the term in Agent instructions.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/technical-terms.md",
+            "line": 17,
+            "problem": "In skills/writing/agent-instructions/references/technical-terms.md, line 17, the condition \"only when most projects use the term in Agent instructions\" comes after the action \"add a term to the base list\".",
+            "correction": "\"When the edit job changes this skill and most projects use a term in Agent instructions, you can add that term to the base list. Do not add a different term.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25a/iso/skills/writing/agent-instructions/references/technical-terms.md.md",
+            "reportLine": 29
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "Do not write the term or the glossary entry until the user gives approval.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/technical-terms.md",
+            "line": 37,
+            "problem": "In skills/writing/agent-instructions/references/technical-terms.md, line 37, the condition \"until the user gives approval\" comes after the action \"Do not write the term or the glossary entry\".",
+            "correction": "\"Before the user gives approval, do not write the term or the glossary entry.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25a/iso/skills/writing/agent-instructions/references/technical-terms.md.md",
+            "reportLine": 34
+        }
+    ],
+    "advisory": [
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you select the text",
+            "text": "When the edit job changes this skill, add a term to the base list only when most projects use the term in Agent instructions.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/technical-terms.md",
+            "line": 17,
+            "problem": "In skills/writing/agent-instructions/references/technical-terms.md, line 17, the agent must decide whether most projects use a term, but the rule gives no cause for this limit.",
+            "correction": "\"When the edit job changes this skill and most projects use a term in Agent instructions, you can add that term to the base list, because the base list is applicable to each project.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25a/iso/skills/writing/agent-instructions/references/technical-terms.md.md",
+            "reportLine": 39
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you select the words and the tone",
+            "text": "It has no table that gives approved words for words that are not approved.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/technical-terms.md",
+            "line": 13,
+            "problem": "In skills/writing/agent-instructions/references/technical-terms.md, line 13 tells that the base list has no table that gives approved words for words that are not approved, but the tables at lines 43, 67, 94, 146, 155, and 168 give a term next to the \"Do not use\" words that the term replaces.",
+            "correction": "\"It is not the dictionary of ASD-STE100. The \"Do not use\" column gives only examples of words that the base list does not permit for its terms.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25a/iso/skills/writing/agent-instructions/references/technical-terms.md.md",
+            "reportLine": 44
+        }
+    ],
+    "dropped": [],
+    "confirm": [
+        {
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25a/ste/skills/writing/agent-instructions/references/technical-terms.md.md",
+            "blocking": 1,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        },
+        {
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25a/iso/skills/writing/agent-instructions/references/technical-terms.md.md",
+            "blocking": 2,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        }
+    ]
+}

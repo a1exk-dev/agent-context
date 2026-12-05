@@ -1,0 +1,46 @@
+{
+    "blocking": [],
+    "advisory": [
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "9.4",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you write a sentence",
+            "text": "add it to the Extraction candidates part",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/end-of-run-report.md",
+            "line": 64,
+            "problem": "In skills/writing/agent-instructions/references/end-of-run-report.md, line 64 uses \"add\" for the action that line 63 gives with \"Write each extraction candidate in the Extraction candidates part\".",
+            "correction": "If \"When you recommend text to move\" in `references/loading-rules.md` gives that section, write that section in the Extraction candidates part.",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25a/ste/skills/writing/agent-instructions/references/end-of-run-report.md.md",
+            "reportLine": 25
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you select the text",
+            "text": "Write each extraction candidate in the Extraction candidates part, also when the file is less than its file-size limit.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/end-of-run-report.md",
+            "line": 63,
+            "problem": "Line 63 of skills/writing/agent-instructions/references/end-of-run-report.md gives the same facts as lines 163 and 167 of the pointer target skills/writing/agent-instructions/references/loading-rules.md (\"also when the file size is less than the limit\" and \"Write each extraction candidate in the Extraction candidates part of the report.\"), and step 3 on line 9 of the same file also tells you to include each extraction candidate.",
+            "correction": "Remove the sentence. Keep \"In the edit job, before you write the report, read \"When you recommend text to move\" in `references/loading-rules.md`. Then find each extraction candidate in the unchanged parts as \"When you recommend text to move\" in `references/loading-rules.md` tells you.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25a/iso/skills/writing/agent-instructions/references/end-of-run-report.md.md",
+            "reportLine": 30
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you select the text",
+            "text": "Save the full report to a file in a temporary folder that is not in the project.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/end-of-run-report.md",
+            "line": 10,
+            "problem": "Step 4 on line 10 of skills/writing/agent-instructions/references/end-of-run-report.md tells the agent to save its report outside the project, but no text in the file or in its pointer targets gives the cause for a folder that is not in the project.",
+            "correction": "\"Save the full report to a file in a temporary folder that is not in the project, because the report is not a file of the project.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25a/iso/skills/writing/agent-instructions/references/end-of-run-report.md.md",
+            "reportLine": 35
+        }
+    ],
+    "dropped": [],
+    "confirm": []
+}

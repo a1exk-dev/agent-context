@@ -1,0 +1,2 @@
+1. yes: Line 101 uses "error" for a mistake that the agent makes in a step, but lines 20, 21, and 23 use "error" for the error message that the YAML parser or `skills-ref validate` gives, so 1 term names 2 items.
+15. yes: The sentence does not say which list approves the words, so it has 2 meanings: the base list has no ASD-STE100 dictionary table, or the base list has no table of permitted terms for words that are not permitted. The second meaning contradicts line 20 and the "Do not use" column, which give exactly that type of table.

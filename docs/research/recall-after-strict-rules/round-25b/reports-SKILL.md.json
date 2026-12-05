@@ -1,0 +1,105 @@
+{
+    "blocking": [
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "When a term is not in this section, find it in `references/technical-terms.md`.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md",
+            "line": 12,
+            "problem": "In skills/writing/agent-instructions/SKILL.md, line 12, the pointer is in the section \"Terms in this skill\" (line 10), which is a topic heading and gives no condition.",
+            "correction": "Remove the sentence from line 12. Add a new section after the terms list: \"### When a term is not in this section\" with the pointer \"When a term is not in \"Terms in this skill\", read `references/technical-terms.md`.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/SKILL.md.md",
+            "reportLine": 42
+        }
+    ],
+    "advisory": [
+        {
+            "reviewer": "loading",
+            "rule": null,
+            "ruleFile": "references/loading-rules.md",
+            "heading": "When the write job makes a SKILL.md or entry-file text",
+            "text": "When you run the check script",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md",
+            "line": 113,
+            "problem": "In skills/writing/agent-instructions/SKILL.md, lines 113 to 147, the section has the condition heading \"When you run the check script\" and more than 3 rules (for example line 123 \"Replace `<skill folder>` with the absolute path\", line 124 \"Save the output to a new file in a temporary folder\", line 128 \"stop the self-check and the reader test\", and line 130 \"Run it once for each file of the round\"), and item 2 of \"When the write job makes a SKILL.md or entry-file text\" does not keep it, because it is not the numbered steps, a term, a pointer, or a section with only 1 or 2 rules.",
+            "correction": "Move the section, with its 3 code blocks and its rules, to `references/check-script.md`, and keep in SKILL.md only \"## When you run the check script\" and the pointer \"When you run the check script, read `references/check-script.md`.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/loading/skills/writing/agent-instructions/SKILL.md.md",
+            "reportLine": 13
+        },
+        {
+            "reviewer": "loading",
+            "rule": null,
+            "ruleFile": "references/loading-rules.md",
+            "heading": "When the write job makes a SKILL.md or entry-file text",
+            "text": "When two sources do not agree",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md",
+            "line": 61,
+            "problem": "In skills/writing/agent-instructions/SKILL.md, lines 61 to 85, the section has the condition heading \"When two sources do not agree\" and 3 or more rules (line 63 \"Obey the higher tier.\", the decision of each row of the table on lines 74 to 83, and line 85 \"Write a warning that gives the case and the tier that you obeyed.\"), and item 2 of \"When the write job makes a SKILL.md or entry-file text\" does not keep it, because it is not the numbered steps, a term, a pointer, or a section with only 1 or 2 rules.",
+            "correction": "Move the section, with the tier list and the table, to `references/source-conflicts.md`, and keep in SKILL.md only \"## When two sources do not agree\" and the pointer \"When two sources do not agree, read `references/source-conflicts.md`.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/loading/skills/writing/agent-instructions/SKILL.md.md",
+            "reportLine": 18
+        },
+        {
+            "reviewer": "loading",
+            "rule": null,
+            "ruleFile": "references/loading-rules.md",
+            "heading": "When the write job makes a SKILL.md or entry-file text",
+            "text": "## When you run the check script",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md",
+            "line": 113,
+            "problem": "In skills/writing/agent-instructions/SKILL.md, lines 113 to 147, the section has the condition \"When you run the check script\" in its heading and more than 3 rules (for example lines 123, 124, 128, 130, and 137), and the Changes line gives all of the file as changed text.",
+            "correction": "Move the section without changes to `references/check-script.md`, and keep in its old place only \"## When you run the check script\" and the pointer \"When you run the check script, read `references/check-script.md`.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/ste/skills/writing/agent-instructions/SKILL.md.md",
+            "reportLine": 21
+        },
+        {
+            "reviewer": "loading",
+            "rule": null,
+            "ruleFile": "references/loading-rules.md",
+            "heading": "When the write job makes a SKILL.md or entry-file text",
+            "text": "## When two sources do not agree",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md",
+            "line": 61,
+            "problem": "In skills/writing/agent-instructions/SKILL.md, lines 61 to 85, the section has the condition \"When two sources do not agree\" in its heading and more than 3 rules (line 63, the 8 decisions of the table on lines 76 to 83, and line 85), and the Changes line gives all of the file as changed text.",
+            "correction": "Move the section without changes to `references/source-conflicts.md`, and keep in its old place only \"## When two sources do not agree\" and the pointer \"When two sources do not agree, read `references/source-conflicts.md`.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/ste/skills/writing/agent-instructions/SKILL.md.md",
+            "reportLine": 26
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you select the text",
+            "text": "For a list file, start no loading reviewer in the self-check.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md",
+            "line": 103,
+            "problem": "In skills/writing/agent-instructions/SKILL.md, line 103, the rule changes the usual self-check of 3 reviewers but gives no cause, and references/review.md line 61 also gives no cause.",
+            "correction": "\"For a list file, start no loading reviewer in the self-check, because the loading rules give no file-size limit and no text to move for a list file.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/SKILL.md.md",
+            "reportLine": 47
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you select the words and the tone",
+            "text": "The **self-check** is the review of the changed sections by one reviewer subagent of each class, in a maximum of 2 rounds.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md",
+            "line": 34,
+            "problem": "In skills/writing/agent-instructions/SKILL.md, line 34 says that the self-check has one reviewer of each class, but line 103 says that the self-check of a list file has no loading reviewer.",
+            "correction": "\"The **self-check** is the review of the changed sections by one reviewer subagent of each class, in a maximum of 2 rounds. For a list file, the self-check has no loading reviewer.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/SKILL.md.md",
+            "reportLine": 52
+        }
+    ],
+    "dropped": [],
+    "confirm": [
+        {
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/SKILL.md.md",
+            "blocking": 1,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        }
+    ]
+}

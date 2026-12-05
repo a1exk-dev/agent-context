@@ -1,0 +1,157 @@
+{
+    "blocking": [
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "When a step makes a visible change that you can undo, start the step with a condition, also when the heading gives a condition.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/ste-rules.md",
+            "line": 154,
+            "problem": "In skills/writing/agent-instructions/references/ste-rules.md, line 154 is under the heading \"Before a step with a risk\" (line 149), but line 153 tells that a visible step that you can undo has no risk, so the heading does not give the condition of this rule.",
+            "correction": "Change the heading on line 149 to \"## Before a step with a risk or a visible change\".",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25a/iso/skills/writing/agent-instructions/references/ste-rules.md.md",
+            "reportLine": 35
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "Use no emphasis other than the signal word CAUTION.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/ste-rules.md",
+            "line": 176,
+            "problem": "In skills/writing/agent-instructions/references/ste-rules.md, line 176 forbids all emphasis, for example bold or italic text, but its heading \"When you write a word in capital letters\" (line 174) gives only the condition for capital letters.",
+            "correction": "Change the heading on line 174 to \"## When you write emphasis or a word in capital letters\".",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25a/iso/skills/writing/agent-instructions/references/ste-rules.md.md",
+            "reportLine": 40
+        }
+    ],
+    "advisory": [
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "1.8",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you select a technical noun",
+            "text": "This list gives no replacement words, because a table of replacements is a part of the dictionary.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/ste-rules.md",
+            "line": 20,
+            "problem": "In skills/writing/agent-instructions/references/ste-rules.md line 20, the technical noun \"dictionary\" is not in the glossary or in the base list, and the file does not tell which dictionary it is, so the reader does not know the source of the replacement words.",
+            "correction": "\"This list gives no replacement words, because the ASD-STE100 standard gives the table of replacements.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25a/ste/skills/writing/agent-instructions/references/ste-rules.md.md",
+            "reportLine": 24
+        },
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "1.8",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you select a technical noun",
+            "text": "In a safety list",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/ste-rules.md",
+            "line": 110,
+            "problem": "In skills/writing/agent-instructions/references/ste-rules.md line 110, the technical noun \"safety list\" is not in the glossary or in the base list, and no file of the skill tells which lists are safety lists, so the reader cannot find the lists that the rule is applicable to.",
+            "correction": "\"In a list of safety instructions, write \"do not\" in each item that tells the reader not to do an action (rule 4.3). (advisory)\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25a/ste/skills/writing/agent-instructions/references/ste-rules.md.md",
+            "reportLine": 29
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "In a safety list, write \"do not\" in each item that tells the reader not to do an action (rule 4.3).",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/ste-rules.md",
+            "line": 110,
+            "problem": "In skills/writing/agent-instructions/references/ste-rules.md, line 110 gives again the condition of its heading \"When you write a safety list\" (line 108).",
+            "correction": "\"Write \"do not\" in each item that tells the reader not to do an action (rule 4.3).\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25a/iso/skills/writing/agent-instructions/references/ste-rules.md.md",
+            "reportLine": 45
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "When you write a technical noun, use a noun from the glossary or from the base list in `technical-terms.md` (rule 1.8).",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/ste-rules.md",
+            "line": 27,
+            "problem": "In skills/writing/agent-instructions/references/ste-rules.md, line 27 gives again the condition of its heading \"When you select a technical noun\" (line 25), and the sentence is a rule more than a pointer, because `technical-terms.md` is the source of the nouns.",
+            "correction": "\"Use a noun from the glossary or from the base list in `technical-terms.md` (rule 1.8).\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25a/iso/skills/writing/agent-instructions/references/ste-rules.md.md",
+            "reportLine": 50
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you select the text",
+            "text": "When a step makes a visible change that you can undo, start the step with a condition, also when the heading gives a condition.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/ste-rules.md",
+            "line": 154,
+            "problem": "In skills/writing/agent-instructions/references/ste-rules.md, line 154 tells the agent to repeat a condition that the heading already gives, but no sentence in the file gives the cause.",
+            "correction": "\"When a step makes a visible change that you can undo, start the step with a condition, also when the heading gives a condition, because other persons see the change before you can undo it.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25a/iso/skills/writing/agent-instructions/references/ste-rules.md.md",
+            "reportLine": 55
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you select the text",
+            "text": "A name counts as its number of words, for example \"Claude Code\" counts as 2 words.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/ste-rules.md",
+            "line": 124,
+            "problem": "In skills/writing/agent-instructions/references/ste-rules.md, line 124 changes the word count of rule 8.6, and line 124 tells only that the rule is stricter, not why the rule is necessary.",
+            "correction": "Add one short cause after the sentence on line 124, for example \"The check script counts each word of a name.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25a/iso/skills/writing/agent-instructions/references/ste-rules.md.md",
+            "reportLine": 60
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you select the text",
+            "text": "These rules are applicable only to Agent instructions.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/ste-rules.md",
+            "line": 11,
+            "problem": "In skills/writing/agent-instructions/references/ste-rules.md, line 11 gives again the scope that the pointer target `SKILL.md` gives on lines 14 to 18 and in \"Files that are not Agent instructions\" on lines 42 to 51.",
+            "correction": "Remove the 2 sentences of line 11.",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25a/iso/skills/writing/agent-instructions/references/ste-rules.md.md",
+            "reportLine": 65
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you select the words and the tone",
+            "text": "Write a term in bold only when the glossary or the base list in `technical-terms.md` has it (rule 1.8).",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/ste-rules.md",
+            "line": 38,
+            "problem": "In skills/writing/agent-instructions/references/ste-rules.md, line 38 permits bold only for glossary terms and base-list terms, but the pointer target `SKILL.md` writes its own terms in bold in \"Terms in this skill\" (lines 12 to 40), for example \"write job\" and \"finding\".",
+            "correction": "\"Write a term in bold only when the glossary, the base list in `technical-terms.md`, or \"Terms in this skill\" in `SKILL.md` has it (rule 1.8).\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25a/iso/skills/writing/agent-instructions/references/ste-rules.md.md",
+            "reportLine": 70
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "Write each glossary term in the same case as the glossary (rule 6.2).",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/ste-rules.md",
+            "line": 75,
+            "problem": "In skills/writing/agent-instructions/references/ste-rules.md, the bullet on line 75 gives 4 or more rules in no sequence in one bullet: the case of a glossary term, a different word for a different meaning, multi-word nouns with a glossary term, and the exception for \"rule\".",
+            "correction": "Write each rule of line 75 as a different bullet, for example \"- Write each glossary term in the same case as the glossary (rule 6.2). A capital letter at the start of a sentence is permitted.\" and \"- Exception: you can write the base-list term \"rule\" in lowercase with its base-list meaning, also when the glossary has the term \"Rule\".\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25a/iso/skills/writing/agent-instructions/references/ste-rules.md.md",
+            "reportLine": 75
+        }
+    ],
+    "dropped": [],
+    "confirm": [
+        {
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25a/iso/skills/writing/agent-instructions/references/ste-rules.md.md",
+            "blocking": 2,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        }
+    ]
+}

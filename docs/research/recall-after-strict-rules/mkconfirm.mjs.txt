@@ -1,0 +1,11 @@
+// usage: node mkconfirm.mjs <round> <class> [keep,comma] [suffix]
+import fs from "node:fs";
+const R="/tmp/claude-1000/s/135686249378/scratchpad/review.r297";
+const [n,c,keep,suf=""]=process.argv.slice(2);
+const t=fs.readFileSync(`${R}/round-${n}/confirm-${c}.txt`,"utf8");
+let [head,body]=t.split("Findings:\n");
+let items=body.split(/^(?=\d+\. File:)/m).filter(x=>x.trim());
+if(keep){const k=new Set(keep.split(","));items=items.filter(i=>k.has(i.split(".")[0]));}
+const pre="Check class: confirmer\nThis task is read-only. Only read files. Do not edit, make, move, or delete files.\nDo not run commands that change files, Git data, or external services.\n\n";
+const post='\nRead each file under review from the disk.\nAlso read the files that the pointers in these files identify.\nFor each finding, decide whether the text in the file does not obey the rule.\nIf a file that a pointer identifies already gives what the rule asks for, answer "no".\nGive one line for each finding in this form:\n<number>. <"yes" if the text does not obey the rule, or "no">: <one sentence that gives the cause>\nGive only these lines. Do not give the work to a subagent.\n';
+fs.writeFileSync(`${R}/prompts/r${n}-confirm-${c}${suf}.txt`,pre+head+"Findings:\n"+items.join("").trimEnd()+"\n"+post);

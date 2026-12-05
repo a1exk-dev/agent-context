@@ -1,0 +1,15 @@
+1. no: "limits" names only the limits on a step, no other item in `agent-skills-spec.md` has that term, and "it" can refer only to the step.
+2. yes: the file first names the part after the frontmatter "the Markdown text", then calls that same part "the body" in "When you write the body" and in the description rules.
+3. yes: "a short summary" uses the word of the Summary part of the report template for a different item in the same file.
+4. yes: "with the obeyed tier" can attach to "does not give" (the table gives the tier) or to the warning item (the warning gives the tier).
+5. yes: "must" in "Write that the user must run it" is not in a condition or a safety instruction.
+6. yes: "the file" in line 111 is the reference file, but "one time in the file" in line 115 is the file that holds the pointer, so one term names 2 items.
+7. yes: "that gives the condition to read the file" can attach to "the pointer" or to "the file".
+8. yes: the sentence can mean a heading that gives the condition and the pointer, or a heading plus a separate pointer, and only the Pass example shows the second meaning.
+9. yes: "for these cases" can attach to "Examine" or to "add or change", and the sentence does not name the 2 cases.
+10. yes: "it" can refer to the end-of-run report or to the warning in the previous sentence.
+11. yes: "must" is in a cause clause, not in a condition or a safety instruction.
+12. yes: "must" is in a cause clause, not in a condition or a safety instruction.
+13. yes: "must" in "write that the user must run it" is not in a condition or a safety instruction.
+14. yes: the file first names the item "a type of file" with the name Rule, then names it again as "that file", which is a different term and a different item (one file, not a type).
+15. no: the sentence has one clear meaning (the base list has no replacement table), and adding a word does not remove a second meaning.

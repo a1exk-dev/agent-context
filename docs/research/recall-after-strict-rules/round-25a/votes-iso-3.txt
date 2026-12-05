@@ -1,0 +1,1 @@
+7. yes: The sentence puts the action "Start the reader test" before its condition "only after the self-check stops". This is the same order as the rule's Fail example, "Stop if the build fails". The heading "After the self-check: the reader test" does not change the order inside the sentence.

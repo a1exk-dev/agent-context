@@ -1,0 +1,15 @@
+1. yes: In this file, "error" also names the error messages that `skills-ref validate`, the YAML parser and a script give (lines 21, 23, 109), but in this sentence it names a mistake that the agent makes in a step.
+2. yes: The file first calls this item "the Markdown text", but later it calls the same item "the body" ("When you write the body", "When the body gives a task").
+3. yes: "Summary" names the Summary part of the report template, so "a short summary" uses the same term for a different item.
+4. yes: "with the obeyed tier" can attach to "does not give" (the table does not give the case with its tier) or to the warning item (the item gives the tier).
+5. yes: "must" in "the user must run it" is not in a condition or in a safety instruction, and the rule gives no exception for text that the agent writes in a report.
+6. yes: In this item, "the file" first names the reference file, and in "one time in the file" it names the file that contains the pointer.
+7. yes: Without a word such as "pointer" again, "that gives the condition" can refer to the pointer or to "the file", and only the Pass example shows that the pointer gives the condition.
+8. yes: The sentence can mean a heading that gives both the condition and the pointer, or a heading plus a separate pointer; the Pass example shows the second meaning, but the sentence does not say it.
+9. yes: "for these cases" can attach to "Examine" or to "add or change", and the sentence does not name the cases it refers to.
+10. yes: "it" can refer to "the end-of-run report" or to "the warning" in the sentence before it.
+11. yes: "must" is in a "because" clause, which is not a condition and not a safety instruction.
+12. yes: "must" is in a "because" clause, which is not a condition and not a safety instruction.
+13. yes: "must" in "the user must run it" is not in a condition or in a safety instruction.
+14. yes: The item is first named "a type of file", but here it is named "that file", and the glossary meaning belongs to the term "Rule", not to one file.
+15. yes: Without a word that says who approves the words (for example STE), the sentence also says that the base list has no table of permitted and not-permitted words, but each base-list table has a "Do not use" column.

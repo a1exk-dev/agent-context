@@ -1,0 +1,4 @@
+3. no: "body", "description", "condition" and "task" each keep one meaning through the "When you write the description" section of agent-skills-spec.md, so the sentence uses the same terms as before.
+4. yes: in item 6 of loading-rules.md, "the file" in "write one pointer to the file" names the reference file, but "the file" in "one time in the file" names the file that holds the pointer, so one term names two items.
+8. no: in plain-language-rules.md, "these cases" points back to the two rules that come just before it, which tell you to add a cause, so the sentence has one meaning: use those two rules only on the rules you add or change.
+9. no: in review.md, the next sentence ("Give no finding for text that is not in a section under review") limits "only for context" to the text outside the sections under review, so the instruction has one meaning.

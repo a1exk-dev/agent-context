@@ -1,0 +1,136 @@
+{
+    "blocking": [
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "4.2",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you write a sentence",
+            "text": "Examine only the rules that you add or change for these cases.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/plain-language-rules.md",
+            "line": 49,
+            "problem": "In skills/writing/agent-instructions/references/plain-language-rules.md line 49, \"these cases\" can refer to the 2 previous rules about a short cause (lines 43 and 46) or to all advisory rules of the section \"When you select the text\", so the reader cannot know which checks the limit is for.",
+            "correction": "\"When you use the 2 previous rules about a short cause, examine only the rules that you add or change.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/ste/skills/writing/agent-instructions/references/plain-language-rules.md.md",
+            "reportLine": 24
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "Examine only the rules that you add or change for these cases.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/plain-language-rules.md",
+            "line": 49,
+            "problem": "In skills/writing/agent-instructions/references/plain-language-rules.md line 49, the condition \"for these cases\" comes after the action, and the agent can also read it as a part of \"add or change\".",
+            "correction": "\"When you use the 2 rules about a short cause, examine only the rules that you add or change.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/plain-language-rules.md.md",
+            "reportLine": 31
+        }
+    ],
+    "advisory": [
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "1.8",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you select a technical noun",
+            "text": "When you add a heading for a rule, use the level of the other condition headings.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/plain-language-rules.md",
+            "line": 72,
+            "problem": "In skills/writing/agent-instructions/references/plain-language-rules.md line 72, \"condition headings\" is a technical noun that is not in the glossary or in the base list, and line 61 names the same item \"heading that gives its condition\".",
+            "correction": "\"When you add a heading for a rule, use the level of the other headings that give a condition.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/ste/skills/writing/agent-instructions/references/plain-language-rules.md.md",
+            "reportLine": 29
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you select the words and the tone",
+            "text": "This rule is also applicable when you write the word in lowercase letters, and in the definition of that term.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/plain-language-rules.md",
+            "line": 117,
+            "problem": "Line 117 forbids a different meaning for a glossary word also in lowercase, but the pointer target ste-rules.md (line 75) permits the base-list term \"rule\" in lowercase with its base-list meaning when the glossary has \"Rule\", and this file uses \"rule\" in lowercase with that meaning.",
+            "correction": "\"This rule is also applicable when you write the word in lowercase letters, and in the definition of that term. Exception: you can write the base-list term \\\"rule\\\" in lowercase, as `ste-rules.md` tells you.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/plain-language-rules.md.md",
+            "reportLine": 36
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you select the text",
+            "text": "After the self-check, new reader subagents examine the text in the reader test.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/plain-language-rules.md",
+            "line": 144,
+            "problem": "Line 144 gives the same fact as the pointer target SKILL.md line 35, which defines the reader test as a dry run by new reader subagents after the self-check.",
+            "correction": "Remove the sentence.",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/plain-language-rules.md.md",
+            "reportLine": 41
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you select the text",
+            "text": "When the user tells you that an agent did not obey an instruction, make one typical task of the reader test from that problem.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/plain-language-rules.md",
+            "line": 145,
+            "problem": "Line 145 gives the same instruction as the pointer target review.md line 215 (\"If the user told you that an agent did not obey an instruction, make one task from that problem.\"), and the pointer on line 142 already sends the agent to review.md for the reader test.",
+            "correction": "\"After agents use the file, the edit job examines the text again.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/plain-language-rules.md.md",
+            "reportLine": 46
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you select the text",
+            "text": "These principles agree with the plain-language definition of the International Plain Language Federation: https://www.iplfederation.org/plain-language-definitions/.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/plain-language-rules.md",
+            "line": 7,
+            "problem": "Line 7 gives background about the source for a person who examines the file, and the sentence changes no action of the agent.",
+            "correction": "Remove the sentence.",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/plain-language-rules.md.md",
+            "reportLine": 51
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you select the text",
+            "text": "When you add a section for a rule, put the new section after the last section of the file.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/plain-language-rules.md",
+            "line": 75,
+            "problem": "Line 75 tells the agent to put a new section at the end and not at the place of its subject, but it gives no cause, so the agent can decide that a different place is better.",
+            "correction": "\"When you add a section for a rule, put the new section after the last section of the file, because then the other sections stay in their places.\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/plain-language-rules.md.md",
+            "reportLine": 56
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you select the text",
+            "text": "When a pointer gives no condition to read its target, add the condition to the pointer, also when the heading gives the condition. (blocking)",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/plain-language-rules.md",
+            "line": 100,
+            "problem": "Line 100 tells the agent to write the condition again in a pointer under a condition heading, which line 76 tells the agent not to do for other rules, but line 100 gives no cause.",
+            "correction": "\"When a pointer gives no condition to read its target, add the condition to the pointer, also when the heading gives the condition, because an agent can find the pointer without its heading. (blocking)\"",
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/plain-language-rules.md.md",
+            "reportLine": 61
+        }
+    ],
+    "dropped": [],
+    "confirm": [
+        {
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/ste/skills/writing/agent-instructions/references/plain-language-rules.md.md",
+            "blocking": 1,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        },
+        {
+            "report": "/tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25b/iso/skills/writing/agent-instructions/references/plain-language-rules.md.md",
+            "blocking": 1,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        }
+    ]
+}

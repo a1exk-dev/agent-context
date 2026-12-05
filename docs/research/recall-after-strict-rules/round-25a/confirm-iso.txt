@@ -1,0 +1,65 @@
+Reports: /tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25a/iso/skills/writing/agent-instructions/SKILL.md.md, /tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25a/iso/skills/writing/agent-instructions/references/loading-rules.md.md, /tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25a/iso/skills/writing/agent-instructions/references/review.md.md, /tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25a/iso/skills/writing/agent-instructions/references/ste-rules.md.md, /tmp/claude-1000/s/135686249378/scratchpad/review.r297/round-25a/iso/skills/writing/agent-instructions/references/technical-terms.md.md
+Findings:
+1. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md
+   Rule: "When you add a pointer or change the condition of a pointer, put the pointer in a section whose heading gives the condition. (blocking)"
+   Text: "When a term is not in this section, find it in `references/technical-terms.md`."
+2. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/loading-rules.md
+   Rule: "When a step or a procedure has a condition, write the condition before the action. (blocking)"
+   Text: "In the write job, use "When the write job makes a SKILL.md or entry-file text" for a file size that is more than the limit."
+3. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/loading-rules.md
+   Rule: "When a step or a procedure has a condition, write the condition before the action. (blocking)"
+   Text: "Move this text only when a file-size rule in this file or the user tells you to move it."
+4. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/loading-rules.md
+   Rule: "When a step or a procedure has a condition, write the condition before the action. (blocking)"
+   Text: "Move an extraction candidate only after the user gives approval."
+5. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md
+   Rule: "When a step or a procedure has a condition, write the condition before the action. (blocking)"
+   Text: "Examine the report folder of a reviewer only after its last message."
+6. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md
+   Rule: "When a step or a procedure has a condition, write the condition before the action. (blocking)"
+   Text: "Do not review a file again when its report is in the report folder of that reviewer."
+7. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md
+   Rule: "When a step or a procedure has a condition, write the condition before the action. (blocking)"
+   Text: "Start the reader test only after the self-check stops."
+8. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md
+   Rule: "When a step or a procedure has a condition, write the condition before the action. (blocking)"
+   Text: "Do not start a reader subagent while a review round continues."
+9. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md
+   Rule: "When a step or a procedure has a condition, write the condition before the action. (blocking)"
+   Text: "Change a tested quote only when a correction changes its text."
+10. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md
+   Rule: "When a step or a procedure has a condition, write the condition before the action. (blocking)"
+   Text: "Also write a closed list for the out-of-scope report when it has a problem of the script."
+11. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md
+   Rule: "When a step or a procedure has a condition, write the condition before the action. (blocking)"
+   Text: "Write "yes" when the step obeys its quote for the task."
+12. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md
+   Rule: "When a step or a procedure has a condition, write the condition before the action. (blocking)"
+   Text: "Do not change a file of the readers until all readers and confirmers of the round give their reports."
+13. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md
+   Rule: "When a step or a procedure has a condition, write the condition before the action. (blocking)"
+   Text: "Start these steps only after a reader-test round passes."
+14. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md
+   Rule: "When a step or a procedure has a condition, write the condition before the action. (blocking)"
+   Text: "Select no output test, no load test, and no manual check for a list file."
+15. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md
+   Rule: "When a step or a procedure has a condition, write the condition before the action. (blocking)"
+   Text: "Run the load test only when the change edits the `description` of a Skill."
+16. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md
+   Rule: "When a step or a procedure has a condition, write the condition before the action. (blocking)"
+   Text: "Do not run a test again when it passed."
+17. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md
+   Rule: "When a pointer names its target without a path, write the path. (blocking)"
+   Text: "Also read the files that the pointers in these files identify."
+18. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/ste-rules.md
+   Rule: "When a rule has no heading that gives its condition, put the rule in a section whose heading gives the condition. (blocking)"
+   Text: "When a step makes a visible change that you can undo, start the step with a condition, also when the heading gives a condition."
+19. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/ste-rules.md
+   Rule: "When a rule has no heading that gives its condition, put the rule in a section whose heading gives the condition. (blocking)"
+   Text: "Use no emphasis other than the signal word CAUTION."
+20. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/technical-terms.md
+   Rule: "When a step or a procedure has a condition, write the condition before the action. (blocking)"
+   Text: "When the edit job changes this skill, add a term to the base list only when most projects use the term in Agent instructions."
+21. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/technical-terms.md
+   Rule: "When a step or a procedure has a condition, write the condition before the action. (blocking)"
+   Text: "Do not write the term or the glossary entry until the user gives approval."

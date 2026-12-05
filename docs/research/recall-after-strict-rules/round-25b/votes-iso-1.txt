@@ -1,0 +1,20 @@
+1. no: The pointer is the same as on `main`, so nobody added it or changed its condition, and the rule applies only to such pointers.
+2. yes: The condition "for a file size that is more than the limit" comes after the action "use ...".
+3. yes: The condition "only when a file-size rule in this file or the user tells you to move it" comes after the action "Move this text".
+4. yes: The condition "only after the user gives approval" comes after the action "Move an extraction candidate".
+5. yes: The condition "only the rules that you add or change for these cases" comes after the action "Examine" and does not start the sentence.
+6. yes: The condition "only after its last message" comes after the action "Examine the report folder of a reviewer".
+7. yes: The condition "when its report is in the report folder of that reviewer" comes after the action "Do not review a file again".
+8. yes: The condition "while a review round continues" comes after the action "Do not start a reader subagent".
+9. yes: The condition "only when a correction changes its text" comes after the action "Change a tested quote".
+10. yes: The condition "when it has a problem of the script" comes after the action "Also write a closed list for the out-of-scope report".
+11. yes: The condition "if the limit permits it" comes after the action "do the next reader-test round".
+12. yes: The condition "only when each command in the loop is on this list" comes after the action "You can use a loop".
+13. yes: The condition "only when the change edits the `description` of a Skill" comes after the action "Run the load test".
+14. yes: The condition "when it passed" comes after the action "Do not run a test again".
+15. no: The sentence cannot give a fixed path because its targets change with the files under review, and each of those pointers already gives its path.
+16. yes: The condition "only when the glossary or the base list in `technical-terms.md` has it" comes after the action "Write a term in bold".
+17. yes: The condition "until the user gives approval" comes after the action "Do not write the term or the glossary entry".
+18. no: The pointer is the same as on `main`, and it is already under the condition heading "When you find the sources of technical words".
+19. no: The table-cell reference is the same as on `main`, so nobody added it or changed its condition, and the rule applies only to such pointers.
+20. yes: The reference names `ste-rules.md` and its section but gives no condition, for example "When you count the words of a sentence", that tells the agent when to read it.

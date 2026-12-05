@@ -1,0 +1,30 @@
+// usage: node gen.mjs <round> <class> <file rel to skill>
+import fs from "node:fs";
+const R="/tmp/claude-1000/s/135686249378/scratchpad/review.r297", P="/home/a1exk/Projects/agent-context-297", S=P+"/skills/writing/agent-instructions";
+const [n,c,f]=process.argv.slice(2);
+const C={loading:["loading","loading reviewer",["review.md","loading-rules.md","agent-skills-spec.md"]],
+ ste:["ASD-STE100","ASD-STE100 reviewer",["review.md","ste-rules.md","technical-terms.md"]],
+ iso:["ISO 24495-1","ISO 24495-1 reviewer",["review.md","plain-language-rules.md"]]}[c];
+const refs=["agent-skills-spec.md","end-of-run-report.md","loading-rules.md","plain-language-rules.md","review.md","ste-rules.md","technical-terms.md"].map(x=>`${S}/references/${x}`).join(", ");
+const own={loading:"For the loading reviewer only:",ste:"For the ASD-STE100 reviewer only:",iso:"For the ISO 24495-1 reviewer only:"}[c];
+const out=[];
+for (let l of fs.readFileSync(R+"/prompts/reviewer-template.txt","utf8").split("\n")){
+  const m=l.match(/^<([^>]*)> (.*)$/);
+  if(m){ const tag=m[1];
+    const ok = tag===own || (tag.includes("loading reviewer and the ASD-STE100") && c!=="iso");
+    if(!ok) continue; l=m[2]; }
+  if(l.startsWith("You are the <name>")) l=l.replace("<name>",C[0]);
+  else if(l.startsWith("Review target:")) l=`Review target: ${S}/SKILL.md`;
+  else if(l.startsWith("Changes:")) l=`Changes: ${S}/${f}: all`;
+  else if(l.startsWith("Report folder:")) l=`Report folder: ${R}/round-${n}/${c}/`;
+  else if(l.startsWith("Job:")) l="Job: the edit job";
+  else if(l.startsWith("Project folder:")) l=`Project folder: ${P}`;
+  else if(l.startsWith("Target platforms:")) l="Target platforms: Claude Code, Codex, and OpenCode";
+  else if(l.startsWith("Rules:")) l="Rules: "+C[2].map(x=>`${S}/references/${x}`).join(", ");
+  else if(l.startsWith("Report requirements:")) l=`Report requirements: ${S}/references/review.md`;
+  else if(l.startsWith("Glossary:")) l=`Glossary: ${P}/GLOSSARY.md`;
+  else if(l.startsWith("Pointer targets:")) l=`Pointer targets: ${refs}`;
+  else if(l.startsWith("Check script findings:")) l=`Check script findings: ${R}/round-${n}/check.json`;
+  out.push(l);
+}
+process.stdout.write(out.join("\n").trimEnd()+"\n");
