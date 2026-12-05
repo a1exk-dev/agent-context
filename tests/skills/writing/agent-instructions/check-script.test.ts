@@ -1380,12 +1380,18 @@ describe("check script, report form", () => {
             '9.4 "When 2 steps do the same type of action, start the 2 steps with the same verb (rule 9.4)."',
             "advisory",
         ],
-        ['"Use a neutral and direct tone."', "advisory"],
+        [
+            '"When text tells the agent about a punishment or a reward, remove that text."',
+            "advisory",
+        ],
         [
             '1.11 "When you select a term for an item, select a term that names no other item in the file"',
             "blocking",
         ],
-        ['"Write each pointer as a sentence"', "blocking"],
+        [
+            '"When a pointer is not a sentence, write the pointer as a sentence."',
+            "blocking",
+        ],
     ])("sorts a finding for the rule %s into the %s list", (rule, list) => {
         const result = checkReports("The file is read by the agent.\n", [
             finding({ rule, text: "The file is read by the agent." }),
@@ -1426,15 +1432,16 @@ describe("check script, report form", () => {
     it("gives a rule with a nested list the mark of its list items", () => {
         const result = checkReports("Run the tests in the container.\n", [
             finding({
-                rule: '"Add one short cause to a rule in each of these cases:"',
+                rule: '"Except for the text that item 2 gives, move this text to a reference file:"',
                 text: "Run the tests in the container.",
             }),
         ]);
         expect(result.advisory).toEqual([
             expect.objectContaining({
-                reviewer: "ISO 24495-1",
-                ruleFile: "references/plain-language-rules.md",
-                heading: "When you select the text",
+                reviewer: "loading",
+                ruleFile: "references/loading-rules.md",
+                heading:
+                    "When the write job makes a SKILL.md or entry-file text",
             }),
         ]);
     });
