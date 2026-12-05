@@ -1,0 +1,26 @@
+{
+    "blocking": [
+        {
+            "reviewer": "ASD-STE100",
+            "rule": null,
+            "ruleFile": "references/ste-rules.md",
+            "heading": "Before a step with a risk",
+            "text": "Do not write the term or the glossary entry until the user gives approval.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/technical-terms.md",
+            "line": 37,
+            "problem": "In /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/technical-terms.md line 37 (step 3 of \"When a technical noun is not in the base list or in the glossary\"), the step to write the term or the glossary entry needs the approval of the user, but the step starts with \"Do not write\" and gives the approval condition at the end.",
+            "correction": "\"3. When the user gives approval, write the term or the glossary entry. Until the user gives approval, use a term from the base list or the glossary, or write a different sentence.\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-b/ste5/skills/writing/agent-instructions/references/technical-terms.md.md",
+            "reportLine": 11
+        }
+    ],
+    "advisory": [],
+    "dropped": [],
+    "confirm": [
+        {
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-b/ste5/skills/writing/agent-instructions/references/technical-terms.md.md",
+            "blocking": 1,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        }
+    ]
+}

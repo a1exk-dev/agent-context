@@ -1,0 +1,162 @@
+{
+    "blocking": [
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "When a term is not in this section, find it in `references/technical-terms.md`.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md",
+            "line": 12,
+            "problem": "In SKILL.md line 12, the pointer is in the section \"Terms in this skill\", which is a topic heading and gives no condition.",
+            "correction": "Put the pointer in a section with a condition heading, for example \"## When a term is not in \"Terms in this skill\"\", with the sentence \"When a term is not in \"Terms in this skill\", find it in `references/technical-terms.md`.\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/iso/skills/writing/agent-instructions/SKILL.md.md",
+            "reportLine": 44
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "In the edit job, \"When you recommend text to move\" in `references/loading-rules.md` gives these sections.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md",
+            "line": 40,
+            "problem": "In SKILL.md line 40, the pointer is in the section \"Terms in this skill\", which is a topic heading and gives no condition.",
+            "correction": "Keep only the definition in the term: \"An **extraction candidate** is a whole section of an unchanged part that the author recommends to move in the edit job.\" The pointers in step 7 and in `references/end-of-run-report.md` already give the condition to read `references/loading-rules.md`.",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/iso/skills/writing/agent-instructions/SKILL.md.md",
+            "reportLine": 49
+        },
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "4.2",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you write a sentence",
+            "text": "an instruction or does not obey a rule, use this skill.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md",
+            "line": 3,
+            "problem": "In /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md line 3 (the frontmatter description), the subject of \"does not obey a rule\" is missing, so the sentence can mean that the agent does not obey a rule or that the user does not obey a rule.",
+            "correction": "When a user tells you that \"the agent keeps ignoring\" an instruction, or that an agent does not obey a rule, use this skill.",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/ste/skills/writing/agent-instructions/SKILL.md.md",
+            "reportLine": 18
+        },
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "5.3",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you write a procedure or a rule",
+            "text": "Loading rules are the rules that a file must obey.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md",
+            "line": 31,
+            "problem": "In /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md line 31, \"must\" is in a definition, not in a condition or in a safety instruction.",
+            "correction": "**Loading rules** are the rules that a platform or `skills-ref validate` applies to a file.",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/ste/skills/writing/agent-instructions/SKILL.md.md",
+            "reportLine": 23
+        }
+    ],
+    "advisory": [
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "### When a reviewer gives a finding",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md",
+            "line": 109,
+            "problem": "In SKILL.md line 109, this condition heading has level 3, but the other condition headings of the file, for example \"## When two sources do not agree\" and \"## When you run the check script\", have level 2.",
+            "correction": "\"## When a reviewer gives a finding\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/iso/skills/writing/agent-instructions/SKILL.md.md",
+            "reportLine": 54
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you select the text",
+            "text": "It examines each rule that ends with \"(script check)\".",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md",
+            "line": 117,
+            "problem": "In SKILL.md line 117, the sentence gives the same fact as line 3 of the pointer target `references/review.md`: \"The check script of this skill examines each rule that ends with \"(script check)\".\"",
+            "correction": "Remove the sentence \"It examines each rule that ends with \"(script check)\".\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/iso/skills/writing/agent-instructions/SKILL.md.md",
+            "reportLine": 59
+        },
+        {
+            "reviewer": "loading",
+            "rule": null,
+            "ruleFile": "references/loading-rules.md",
+            "heading": "When the write job makes a SKILL.md or entry-file text",
+            "text": "When you run the check script",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md",
+            "line": 113,
+            "problem": "In skills/writing/agent-instructions/SKILL.md, lines 113-147, the section has the condition heading \"When you run the check script\" and more than 3 rules (for example lines 123, 124, 128, and 137), and the section is not the numbered steps of the main task, a term, or a pointer.",
+            "correction": "Move the section without a change to `references/check-script.md`. In its old place, keep only \"## When you run the check script\" and the pointer \"When you run the check script, read `references/check-script.md`.\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/loading/skills/writing/agent-instructions/SKILL.md.md",
+            "reportLine": 13
+        },
+        {
+            "reviewer": "loading",
+            "rule": null,
+            "ruleFile": "references/loading-rules.md",
+            "heading": "When the write job makes a SKILL.md or entry-file text",
+            "text": "When two sources do not agree",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md",
+            "line": 61,
+            "problem": "In skills/writing/agent-instructions/SKILL.md, lines 61-85, the section has the condition heading \"When two sources do not agree\", 3 or more rules (lines 63, 85, and the decisions in the table on lines 74-83), and 25 lines of decisions, and the section is not the numbered steps of the main task, a term, or a pointer.",
+            "correction": "Move the section without a change to `references/source-conflicts.md`. In its old place, keep only \"## When two sources do not agree\" and the pointer \"When two sources do not agree, read `references/source-conflicts.md`.\" Then change the pointers in `references/end-of-run-report.md` line 48 to the new file.",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/loading/skills/writing/agent-instructions/SKILL.md.md",
+            "reportLine": 18
+        },
+        {
+            "reviewer": "loading",
+            "rule": null,
+            "ruleFile": "references/agent-skills-spec.md",
+            "heading": "When you write the description",
+            "text": "These files are SKILL.md files and their reference files, AGENTS.md, AGENTS.override.md, CLAUDE.md, CLAUDE.local.md, GLOSSARY.md, CONTEXT.md, MEMORY.md, and Rules.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md",
+            "line": 3,
+            "problem": "In skills/writing/agent-instructions/SKILL.md, line 22 makes `GLOSSARY-MAP.md` a list file that a job changes (steps 9 and 10 on lines 104-105), but the description on line 3 does not name `GLOSSARY-MAP.md`.",
+            "correction": "These files are SKILL.md files and their reference files, AGENTS.md, AGENTS.override.md, CLAUDE.md, CLAUDE.local.md, GLOSSARY.md, GLOSSARY-MAP.md, CONTEXT.md, MEMORY.md, and Rules.",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/loading/skills/writing/agent-instructions/SKILL.md.md",
+            "reportLine": 23
+        },
+        {
+            "reviewer": "loading",
+            "rule": null,
+            "ruleFile": "references/agent-skills-spec.md",
+            "heading": "When you write the description",
+            "text": "These files are SKILL.md files and their reference files, AGENTS.md, AGENTS.override.md, CLAUDE.md, CLAUDE.local.md, GLOSSARY.md, CONTEXT.md, MEMORY.md, and Rules.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md",
+            "line": 3,
+            "problem": "In skills/writing/agent-instructions/SKILL.md, line 80 tells the author to obey the rules for `agents/openai.yaml`, and `references/agent-skills-spec.md` lines 43-46 tell the author to write that file, but the description on line 3 does not name `agents/openai.yaml`.",
+            "correction": "These files are SKILL.md files, their reference files, and their agents/openai.yaml files, AGENTS.md, AGENTS.override.md, CLAUDE.md, CLAUDE.local.md, GLOSSARY.md, CONTEXT.md, MEMORY.md, and Rules.",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/loading/skills/writing/agent-instructions/SKILL.md.md",
+            "reportLine": 28
+        },
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "9.4",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you write a sentence",
+            "text": "Write a warning that gives the case and the tier that you obeyed.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md",
+            "line": 85,
+            "problem": "In /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md line 85, the instruction uses the verb \"Write\" for a warning, but steps 4 and 5 on lines 95 and 100 use \"add a warning\" for the same type of action.",
+            "correction": "Add a warning that gives the case and the tier that you obeyed.",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/ste/skills/writing/agent-instructions/SKILL.md.md",
+            "reportLine": 28
+        }
+    ],
+    "dropped": [],
+    "confirm": [
+        {
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/iso/skills/writing/agent-instructions/SKILL.md.md",
+            "blocking": 2,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        },
+        {
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/ste/skills/writing/agent-instructions/SKILL.md.md",
+            "blocking": 2,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        }
+    ]
+}

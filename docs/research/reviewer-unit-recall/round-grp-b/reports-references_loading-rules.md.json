@@ -1,0 +1,80 @@
+{
+    "blocking": [
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "6.2",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you select a technical noun",
+            "text": "Write each extraction candidate in the Extraction candidates part of the report.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/loading-rules.md",
+            "line": 167,
+            "problem": "In skills/writing/agent-instructions/references/loading-rules.md, line 7 names the item \"the end-of-run report\", but line 167 names the same item only \"the report\", and the reviewers of this skill also give reports.",
+            "correction": "\"Write each extraction candidate in the Extraction candidates part of the end-of-run report.\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-b/ste1/skills/writing/agent-instructions/references/loading-rules.md.md",
+            "reportLine": 9
+        },
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "4.2",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you write a sentence",
+            "text": "Name the reference file only in this pointer, one time in the file.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/loading-rules.md",
+            "line": 115,
+            "problem": "In skills/writing/agent-instructions/references/loading-rules.md line 115, \"the file\" can be the reference file or the file that contains the pointer, and line 111 uses \"the file\" for the reference file.",
+            "correction": "Name the reference file only in this pointer, one time in the file that contains the pointer.",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-b/ste2/skills/writing/agent-instructions/references/loading-rules.md.md",
+            "reportLine": 11
+        },
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "5.3",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you write a procedure or a rule",
+            "text": "The warning gives the platforms that do not read the feature and the alternative that all three platforms read.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/loading-rules.md",
+            "line": 31,
+            "problem": "In skills/writing/agent-instructions/references/loading-rules.md line 31, the sentence tells the author what to write in the warning, but it is a statement, not an imperative.",
+            "correction": "\"In the warning, give the platforms that do not read the feature and the alternative that all three platforms read.\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-b/ste3/skills/writing/agent-instructions/references/loading-rules.md.md",
+            "reportLine": 8
+        },
+        {
+            "reviewer": "ASD-STE100",
+            "rule": null,
+            "ruleFile": "references/ste-rules.md",
+            "heading": "Before a step with a risk",
+            "text": "Move an extraction candidate only after the user gives approval.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/loading-rules.md",
+            "line": 168,
+            "problem": "In /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/loading-rules.md line 168 (item 4 of \"When you recommend text to move\"), the step needs the approval of the user, but the step starts with the action \"Move\" and gives the approval condition at the end.",
+            "correction": "\"4. When the user gives approval for an extraction candidate, move that extraction candidate.\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-b/ste5/skills/writing/agent-instructions/references/loading-rules.md.md",
+            "reportLine": 11
+        }
+    ],
+    "advisory": [],
+    "dropped": [],
+    "confirm": [
+        {
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-b/ste1/skills/writing/agent-instructions/references/loading-rules.md.md",
+            "blocking": 1,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        },
+        {
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-b/ste2/skills/writing/agent-instructions/references/loading-rules.md.md",
+            "blocking": 1,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        },
+        {
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-b/ste3/skills/writing/agent-instructions/references/loading-rules.md.md",
+            "blocking": 1,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        },
+        {
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-b/ste5/skills/writing/agent-instructions/references/loading-rules.md.md",
+            "blocking": 1,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        }
+    ]
+}

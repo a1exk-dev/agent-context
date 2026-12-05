@@ -1,0 +1,86 @@
+[
+    {
+        "f": "SKILL.md",
+        "text": "Run it with `node`, as this command shows:"
+    },
+    {
+        "f": "SKILL.md",
+        "text": "are the rules that a file must obey."
+    },
+    {
+        "f": "references/review.md",
+        "text": "Before review round 1, make one new round folder that is not in the project, with the command `mktemp -d`."
+    },
+    {
+        "f": "references/review.md",
+        "text": "This tool call writes only one file."
+    },
+    {
+        "f": "references/review.md",
+        "text": "because the tool calls must show each file that you read."
+    },
+    {
+        "f": "references/review.md",
+        "text": "because the command must show which reports the script examined."
+    },
+    {
+        "f": "SKILL.md",
+        "text": "an instruction or does not obey a rule, use this skill."
+    },
+    {
+        "f": "SKILL.md",
+        "text": "Loading rules are the rules that a file must obey."
+    },
+    {
+        "f": "references/loading-rules.md",
+        "text": "When the write job has Claude Code and Codex or OpenCode as target platforms"
+    },
+    {
+        "f": "references/review.md",
+        "text": "A problem of the script does not make the round fail."
+    },
+    {
+        "f": "references/review.md",
+        "text": "The test driver starts the session, sends the request of the check, and gives the answers that the check gives."
+    },
+    {
+        "f": "SKILL.md",
+        "text": "These problems come from a check other than the confirmer."
+    },
+    {
+        "f": "SKILL.md",
+        "text": "When you accept a confirmed finding for a blocking rule in the changed text, the review round of that finding fails."
+    },
+    {
+        "f": "references/end-of-run-report.md",
+        "text": "Do not write a part that has no items."
+    },
+    {
+        "f": "references/loading-rules.md",
+        "text": "Move an extraction candidate only after the user gives approval."
+    },
+    {
+        "f": "references/technical-terms.md",
+        "text": "Do not write the term or the glossary entry until the user gives approval."
+    },
+    {
+        "f": "SKILL.md",
+        "text": "the review of the changed sections by one reviewer subagent of each class"
+    },
+    {
+        "f": "SKILL.md",
+        "text": "an instruction or does not obey a rule, use this skill"
+    },
+    {
+        "f": "references/end-of-run-report.md",
+        "text": "When you write the report, compare it with each reviewer report."
+    },
+    {
+        "f": "references/loading-rules.md",
+        "text": "Write each extraction candidate in the Extraction candidates part of the report."
+    },
+    {
+        "f": "references/review.md",
+        "text": "Read the files that the instruction tells you to read for this task."
+    }
+]

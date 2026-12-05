@@ -1,0 +1,38 @@
+// usage: node analyze.mjs <round>  -> reports-*.json, blocking.json, new-<class>.txt (findings with no round-25 vote)
+import fs from "node:fs"; import cp from "node:child_process";
+const R="/tmp/claude-1000/s/541350401726/scratchpad/review.r310", S="/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions";
+const D="/home/a1exk/Projects/agent-context-297/docs/research/recall-after-strict-rules";
+const n=process.argv[2], RD=`${R}/round-${n}`;
+const files=["SKILL.md","references/agent-skills-spec.md","references/end-of-run-report.md","references/loading-rules.md","references/plain-language-rules.md","references/review.md","references/ste-rules.md","references/technical-terms.md"];
+const folders=fs.readdirSync(RD).filter(d=>fs.statSync(`${RD}/${d}`).isDirectory());
+const cls=d=>d.replace(/\d+$/,"");
+// round-25 votes: class|file|text -> confirmed
+const old=new Map();
+for(const r of ["25a","25b"]) for(const c of ["ste","iso"]){
+  const f=`${D}/round-${r}/confirm-${c}.txt`; if(!fs.existsSync(f)) continue;
+  const items=fs.readFileSync(f,"utf8").split("Findings:\n")[1].split(/^(?=\d+\. File:)/m).filter(x=>x.trim());
+  const votes={}; for(const v of [1,2,3]){const p=`${D}/round-${r}/votes-${c}-${v}.txt`; if(!fs.existsSync(p)) continue;
+    for(const l of fs.readFileSync(p,"utf8").split("\n")){const m=l.match(/^(\d+)\. (yes|no)/); if(m)(votes[m[1]]??=[]).push(m[2]);}}
+  for(const it of items){const num=it.split(".")[0]; const file=it.match(/File: .*agent-instructions\/(.*)/)[1]; const text=it.match(/Text: "(.*)"\n?$/m)[1];
+    const k=`${c}|${file}|${text}`; const conf=(votes[num]||[]).filter(x=>x==="yes").length>=2; old.set(k,(old.get(k)||false)||conf);}
+}
+fs.writeFileSync(`${R}/old-votes.json`,JSON.stringify([...old],null,0));
+const all=[]; let adv=0, drop=0;
+for(const f of files){
+  const args=[`${S}/scripts/check.ts`,"--reports","--file",`${S}/${f}`];
+  for(const d of folders){const p=`${RD}/${d}/skills/writing/agent-instructions/${f}.md`; if(fs.existsSync(p)) args.push(p); else console.log("MISSING",d,f);}
+  const r=cp.spawnSync("node",args,{encoding:"utf8"});
+  if(r.status===2){console.log("EXIT2",f,r.stderr);continue;}
+  fs.writeFileSync(`${RD}/reports-${f.replace(/\//g,"_")}.json`,r.stdout);
+  const j=JSON.parse(r.stdout); adv+=j.advisory.length; drop+=j.dropped.length;
+  for(const b of j.blocking){ const d=folders.find(d=>(b.report||"").includes(`/${d}/`)); all.push({c:cls(d),d,f,...b}); }
+}
+// dedupe by class|file|text inside the set
+const seen=new Map(); for(const b of all){const k=`${b.c}|${b.f}|${b.text}`; if(!seen.has(k)) seen.set(k,b);}
+const uniq=[...seen.values()];
+fs.writeFileSync(`${RD}/blocking.json`,JSON.stringify(uniq,null,1));
+const cnt={}; for(const b of uniq) cnt[b.c]=(cnt[b.c]||0)+1;
+console.log("raw",all.length,"unique",uniq.length,cnt,"advisory",adv,"dropped",drop);
+const nw={}; for(const b of uniq){ if(!old.has(`${b.c}|${b.f}|${b.text}`)) (nw[b.c]??=[]).push(b); }
+for(const c of Object.keys(nw)) console.log("new",c,nw[c].length);
+fs.writeFileSync(`${RD}/new.json`,JSON.stringify(nw,null,1));

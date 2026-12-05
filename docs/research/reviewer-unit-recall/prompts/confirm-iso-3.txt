@@ -1,0 +1,17 @@
+Check class: confirmer
+This task is read-only. Only read files. Do not edit, make, move, or delete files.
+Do not run commands that change files, Git data, or external services.
+
+Reports: /tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-a/iso/skills/writing/agent-instructions/references/agent-skills-spec.md.md, /tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-a/iso/skills/writing/agent-instructions/references/loading-rules.md.md, /tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-a/iso/skills/writing/agent-instructions/references/review.md.md, /tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/iso/skills/writing/agent-instructions/SKILL.md.md, /tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/iso/skills/writing/agent-instructions/references/agent-skills-spec.md.md, /tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/iso/skills/writing/agent-instructions/references/end-of-run-report.md.md, /tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/iso/skills/writing/agent-instructions/references/technical-terms.md.md
+Findings:
+7. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/end-of-run-report.md
+   Rule: "When a step or a procedure has a condition, write the condition before the action. (blocking)"
+   Text: "In the edit job, find each extraction candidate before you write the report."
+
+Read each file under review from the disk.
+Also read the files that the pointers in these files identify.
+For each finding, decide whether the text in the file does not obey the rule.
+If a file that a pointer identifies already gives what the rule asks for, answer "no".
+Give one line for each finding in this form:
+<number>. <"yes" if the text does not obey the rule, or "no">: <one sentence that gives the cause>
+Give only these lines. Do not give the work to a subagent.

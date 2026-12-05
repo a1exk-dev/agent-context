@@ -1,0 +1,31 @@
+// share of each set = its confirmed blocking findings / confirmed union of the class over all 6 sets
+import fs from "node:fs";
+const R="/tmp/claude-1000/s/541350401726/scratchpad/review.r310", D="/home/a1exk/Projects/agent-context-297/docs/research/recall-after-strict-rules";
+const sets={}; // name -> [{c,key,confirmed}]
+// round 25: each set with its own vote (as published)
+for(const r of ["25a","25b"]){ sets[r]=[];
+  for(const c of ["ste","iso"]){ const f=`${D}/round-${r}/confirm-${c}.txt`; if(!fs.existsSync(f)) continue;
+    const items=fs.readFileSync(f,"utf8").split("Findings:\n")[1].split(/^(?=\d+\. File:)/m).filter(x=>x.trim());
+    const votes={}; for(const v of [1,2,3]){const p=`${D}/round-${r}/votes-${c}-${v}.txt`; if(!fs.existsSync(p)) continue;
+      for(const l of fs.readFileSync(p,"utf8").split("\n")){const m=l.match(/^(\d+)\. (yes|no)/); if(m)(votes[m[1]]??=[]).push(m[2]);}}
+    for(const it of items){const num=it.split(".")[0]; const file=it.match(/File: .*agent-instructions\/(.*)/)[1]; const text=it.match(/Text: "(.*)"\n?$/m)[1];
+      sets[r].push({c,key:`${file}|${text}`,confirmed:(votes[num]||[]).filter(x=>x==="yes").length>=2});}}}
+// new votes
+const oldv=new Map(JSON.parse(fs.readFileSync(`${R}/old-votes.json`,"utf8")));
+const newv=new Map(); const detail={};
+for(const c of ["ste","iso"]){ const pf=`${R}/pool-${c}.json`; if(!fs.existsSync(pf)) continue; const pool=JSON.parse(fs.readFileSync(pf,"utf8"));
+  const votes={}; for(const v of [1,2,3]){const p=`${R}/votes-${c}-${v}.txt`; if(!fs.existsSync(p)) continue;
+    for(const l of fs.readFileSync(p,"utf8").split("\n")){const m=l.match(/^(\d+)\. (yes|no)/); if(m)(votes[m[1]]??=[]).push(m[2]);}}
+  pool.forEach((b,i)=>{const v=votes[i+1]||[]; detail[`${c}|${b.f}|${b.text}`]=v.join(","); newv.set(`${c}|${b.f}|${b.text}`,v.filter(x=>x==="yes").length>=2);});}
+for(const n of ["all-a","all-b","grp-a","grp-b"]){ sets[n]=[];
+  for(const b of JSON.parse(fs.readFileSync(`${R}/round-${n}/blocking.json`,"utf8"))){ if(b.c==="loading"){sets[n].push({c:"loading",key:`${b.f}|${b.text}`,confirmed:null});continue;}
+    const k=`${b.c}|${b.f}|${b.text}`; sets[n].push({c:b.c,key:`${b.f}|${b.text}`,confirmed:oldv.has(k)?oldv.get(k):newv.get(k)});}}
+const res={};
+for(const c of ["ste","iso"]){ const U=new Set(); for(const n in sets) for(const x of sets[n]) if(x.c===c&&x.confirmed) U.add(x.key);
+  res[c]={union:U.size}; for(const n in sets){const L=sets[n].filter(x=>x.c===c); if(!L.length) continue; const k=L.filter(x=>x.confirmed).length; res[c][n]={raised:L.length,confirmed:k,share:+(100*k/U.size).toFixed(1)};}}
+// overlap of confirmed between the 2 sets of a unit
+const ov=(a,b,c)=>{const A=new Set(sets[a].filter(x=>x.c===c&&x.confirmed).map(x=>x.key)); return sets[b].filter(x=>x.c===c&&x.confirmed&&A.has(x.key)).length;};
+for(const c of ["ste","iso"]){res[c].both={"25":ov("25a","25b",c),"all":ov("all-a","all-b",c)}; if(c==="ste") res[c].both.grp=ov("grp-a","grp-b",c);}
+console.log(JSON.stringify(res,null,1));
+console.log("loading blocking:",["all-a","all-b"].map(n=>sets[n].filter(x=>x.c==="loading").length));
+fs.writeFileSync(`${R}/result.json`,JSON.stringify({res,detail},null,1));

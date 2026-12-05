@@ -1,0 +1,79 @@
+{
+    "blocking": [
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "Except for the text that item 2 gives, move this text to a reference file:",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/loading-rules.md",
+            "line": 65,
+            "problem": "In skills/writing/agent-instructions/references/loading-rules.md line 65, item 1 needs the list of text to keep that item 2 (line 79) gives, but item 2 comes after item 1.",
+            "correction": "Put the text of item 2 (\"Keep this text in its file ...\") as item 1, and start the next item with \"Move the other text of these types to a reference file:\".",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-a/iso/skills/writing/agent-instructions/references/loading-rules.md.md",
+            "reportLine": 12
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "In the write job, use \"When the write job makes a SKILL.md or entry-file text\" for a file size that is more than the limit.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/loading-rules.md",
+            "line": 59,
+            "problem": "In skills/writing/agent-instructions/references/loading-rules.md line 59, the condition \"for a file size that is more than the limit\" comes after the action.",
+            "correction": "\"When the file size is more than the limit in the write job, use \"When the write job makes a SKILL.md or entry-file text\".\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-a/iso/skills/writing/agent-instructions/references/loading-rules.md.md",
+            "reportLine": 17
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "Write the pointer as \"When you put the text in sections and lists\" in `plain-language-rules.md` tells you.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/loading-rules.md",
+            "line": 114,
+            "problem": "In skills/writing/agent-instructions/references/loading-rules.md line 114, the pointer to `plain-language-rules.md` gives no condition to read its target.",
+            "correction": "\"When you write this pointer, obey \"When you put the text in sections and lists\" in `plain-language-rules.md`.\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-a/iso/skills/writing/agent-instructions/references/loading-rules.md.md",
+            "reportLine": 22
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "Write the pointer as \"When you put the text in sections and lists\" in `plain-language-rules.md` tells you.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/loading-rules.md",
+            "line": 114,
+            "problem": "In skills/writing/agent-instructions/references/loading-rules.md line 153, the pointer to `plain-language-rules.md` gives no condition to read its target.",
+            "correction": "\"When you write the pointer in the old place, obey \"When you put the text in sections and lists\" in `plain-language-rules.md`.\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-a/iso/skills/writing/agent-instructions/references/loading-rules.md.md",
+            "reportLine": 27
+        }
+    ],
+    "advisory": [
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "When the user tells you clearly to write a feature that only one platform reads, write it.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/loading-rules.md",
+            "line": 31,
+            "problem": "In skills/writing/agent-instructions/references/loading-rules.md line 31, one paragraph gives 7 rules in no sequence.",
+            "correction": "Write each rule of line 31 as one bullet, for example \"- When the user tells you clearly to write a feature that only one platform reads, write it.\" and \"- For an `@path` line, put the line in `CLAUDE.md` after the `@AGENTS.md` line.\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-a/iso/skills/writing/agent-instructions/references/loading-rules.md.md",
+            "reportLine": 32
+        }
+    ],
+    "dropped": [],
+    "confirm": [
+        {
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-a/iso/skills/writing/agent-instructions/references/loading-rules.md.md",
+            "blocking": 4,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        }
+    ]
+}

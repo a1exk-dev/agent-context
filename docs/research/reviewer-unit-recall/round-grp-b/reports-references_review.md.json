@@ -1,0 +1,110 @@
+{
+    "blocking": [
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "6.2",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you select a technical noun",
+            "text": "Read the files that the instruction tells you to read for this task.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md",
+            "line": 268,
+            "problem": "In skills/writing/agent-instructions/references/review.md, the reader prompt names the files under test \"the files of the readers\" on lines 261, 265, and 266, but names the same item \"the instruction\" on lines 268, 282, 284 to 286, 289, and 290, and the confirmer prompt does the same on line 316.",
+            "correction": "\"Read the files that the files of the readers tell you to read for this task.\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-b/ste1/skills/writing/agent-instructions/references/review.md.md",
+            "reportLine": 9
+        },
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "5.3",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you write a procedure or a rule",
+            "text": "The test driver starts the session, sends the request of the check, and gives the answers that the check gives.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md",
+            "line": 344,
+            "problem": "In skills/writing/agent-instructions/references/review.md line 344, the reader is the test driver, and the sentence tells the reader to do actions, but it is a statement, not an imperative.",
+            "correction": "\"Start the session. Then send the request of the check. Give only the answers that the check gives.\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-b/ste3/skills/writing/agent-instructions/references/review.md.md",
+            "reportLine": 8
+        },
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "5.3",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you write a procedure or a rule",
+            "text": "Do not use `cd`, `*`, or a loop to read files, because the tool calls must show each file that you read.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md",
+            "line": 105,
+            "problem": "In skills/writing/agent-instructions/references/review.md line 105, in the reviewer prompt, \"must\" is in a cause, not in a condition or in a safety instruction.",
+            "correction": "\"Do not use `cd`, `*`, or a loop to read files, because then the tool calls do not show each file that you read.\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-b/ste3/skills/writing/agent-instructions/references/review.md.md",
+            "reportLine": 13
+        },
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "5.3",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you write a procedure or a rule",
+            "text": "Do not use `*`, because the command must show which reports the script examined.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md",
+            "line": 155,
+            "problem": "In skills/writing/agent-instructions/references/review.md line 155, \"must\" is in a cause, not in a condition or in a safety instruction.",
+            "correction": "\"Do not use `*`, because then the command does not show which reports the script examined.\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-b/ste3/skills/writing/agent-instructions/references/review.md.md",
+            "reportLine": 18
+        },
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "5.2",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you write a procedure or a rule",
+            "text": "The test driver starts the session, sends the request of the check, and gives the answers that the check gives.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md",
+            "line": 344,
+            "problem": "In skills/writing/agent-instructions/references/review.md line 344, one sentence gives 3 actions of the test driver that occur one after the other.",
+            "correction": "\"Start the session. Then send the request of the check. Give only the answers that the check gives.\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-b/ste3/skills/writing/agent-instructions/references/review.md.md",
+            "reportLine": 23
+        }
+    ],
+    "advisory": [
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "1.8",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you select a technical noun",
+            "text": "Read each file of the review target that is not in the Changes line only for context.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md",
+            "line": 104,
+            "problem": "In skills/writing/agent-instructions/references/review.md, line 104 of the reviewer prompt uses \"context\" alone, which the base list of references/technical-terms.md does not permit, and line 13 of the same file uses \"context window\" for a different item.",
+            "correction": "\"Read each file of the review target that is not in the Changes line only for information. Give no finding for these files.\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-b/ste1/skills/writing/agent-instructions/references/review.md.md",
+            "reportLine": 14
+        },
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "1.8",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you select a technical noun",
+            "text": "Read the full text of each file only for context.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md",
+            "line": 108,
+            "problem": "In skills/writing/agent-instructions/references/review.md, line 108 of the reviewer prompt uses \"context\" alone, which the base list of references/technical-terms.md does not permit, and line 13 of the same file uses \"context window\" for a different item.",
+            "correction": "\"Read the full text of each file only for information.\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-b/ste1/skills/writing/agent-instructions/references/review.md.md",
+            "reportLine": 19
+        }
+    ],
+    "dropped": [],
+    "confirm": [
+        {
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-b/ste1/skills/writing/agent-instructions/references/review.md.md",
+            "blocking": 1,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        },
+        {
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-b/ste3/skills/writing/agent-instructions/references/review.md.md",
+            "blocking": 4,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        }
+    ]
+}

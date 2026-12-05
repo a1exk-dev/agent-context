@@ -1,0 +1,26 @@
+{
+    "blocking": [
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "Obey the rules of this file only for a Skill that you write or edit.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/agent-skills-spec.md",
+            "line": 7,
+            "problem": "In references/agent-skills-spec.md line 7, the condition \"only for a Skill that you write or edit\" comes after the action \"Obey the rules of this file\".",
+            "correction": "\"When you write or edit a Skill, obey the rules of this file. Do not obey them for other files.\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/iso/skills/writing/agent-instructions/references/agent-skills-spec.md.md",
+            "reportLine": 29
+        }
+    ],
+    "advisory": [],
+    "dropped": [],
+    "confirm": [
+        {
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/iso/skills/writing/agent-instructions/references/agent-skills-spec.md.md",
+            "blocking": 1,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        }
+    ]
+}

@@ -1,0 +1,44 @@
+{
+    "blocking": [
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "1.11",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you select a technical noun",
+            "text": "Do not write a part that has no items.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/end-of-run-report.md",
+            "line": 5,
+            "problem": "In skills/writing/agent-instructions/references/end-of-run-report.md line 5, \"part\" names a part of the report template, but lines 39, 41, and 63 use \"part\" for a part of a changed file (\"an unchanged part of a file\", \"the unchanged parts\").",
+            "correction": "\"Do not write a report part that has no items.\" Use \"report part\" also where the file names a part of the template without its title.",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-a/ste1/skills/writing/agent-instructions/references/end-of-run-report.md.md",
+            "reportLine": 7
+        },
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "5.3",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you write a procedure or a rule",
+            "text": "Write that the user must run it.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/end-of-run-report.md",
+            "line": 42,
+            "problem": "In /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/end-of-run-report.md line 42, \"must\" gives an instruction to the user, not a condition or a safety instruction.",
+            "correction": "\"Tell the user to run that check.\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-a/ste3/skills/writing/agent-instructions/references/end-of-run-report.md.md",
+            "reportLine": 11
+        }
+    ],
+    "advisory": [],
+    "dropped": [],
+    "confirm": [
+        {
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-a/ste1/skills/writing/agent-instructions/references/end-of-run-report.md.md",
+            "blocking": 1,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        },
+        {
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-a/ste3/skills/writing/agent-instructions/references/end-of-run-report.md.md",
+            "blocking": 1,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        }
+    ]
+}

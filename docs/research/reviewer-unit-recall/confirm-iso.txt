@@ -1,0 +1,26 @@
+Reports: /tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-a/iso/skills/writing/agent-instructions/references/agent-skills-spec.md.md, /tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-a/iso/skills/writing/agent-instructions/references/loading-rules.md.md, /tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-a/iso/skills/writing/agent-instructions/references/review.md.md, /tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/iso/skills/writing/agent-instructions/SKILL.md.md, /tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/iso/skills/writing/agent-instructions/references/agent-skills-spec.md.md, /tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/iso/skills/writing/agent-instructions/references/end-of-run-report.md.md, /tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/iso/skills/writing/agent-instructions/references/technical-terms.md.md
+Findings:
+1. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/agent-skills-spec.md
+   Rule: "When a step needs the result of a later step, put the later step first. (blocking)"
+   Text: "Select the Skills folder of the project first, as the section "When you select the Skills folder of the project" tells you."
+2. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/loading-rules.md
+   Rule: "When a step needs the result of a later step, put the later step first. (blocking)"
+   Text: "Except for the text that item 2 gives, move this text to a reference file:"
+3. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/loading-rules.md
+   Rule: "When a pointer gives no condition to read its target, add the condition to the pointer, also when the heading gives the condition. (blocking)"
+   Text: "Write the pointer as "When you put the text in sections and lists" in `plain-language-rules.md` tells you."
+4. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md
+   Rule: "When a pointer names its target without a path, write the path. (blocking)"
+   Text: "When a reviewer gives a finding, correct your text, or reject the finding as `references/review.md` tells you."
+5. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md
+   Rule: "When you add a pointer or change the condition of a pointer, put the pointer in a section whose heading gives the condition. (blocking)"
+   Text: "In the edit job, "When you recommend text to move" in `references/loading-rules.md` gives these sections."
+6. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/agent-skills-spec.md
+   Rule: "When a step or a procedure has a condition, write the condition before the action. (blocking)"
+   Text: "Obey the rules of this file only for a Skill that you write or edit."
+7. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/end-of-run-report.md
+   Rule: "When a step or a procedure has a condition, write the condition before the action. (blocking)"
+   Text: "In the edit job, find each extraction candidate before you write the report."
+8. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/technical-terms.md
+   Rule: "When you add a pointer or change the condition of a pointer, put the pointer in a section whose heading gives the condition. (blocking)"
+   Text: ""When you count words" in `ste-rules.md` tells when a colon stops a sentence"

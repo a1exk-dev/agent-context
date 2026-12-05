@@ -1,0 +1,26 @@
+{
+    "blocking": [
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "Select the Skills folder of the project first, as the section \"When you select the Skills folder of the project\" tells you.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/agent-skills-spec.md",
+            "line": 11,
+            "problem": "In skills/writing/agent-instructions/references/agent-skills-spec.md line 11, the folder and frontmatter rules need the Skills folder that the last section (line 111) selects, but that section comes after them.",
+            "correction": "Move the section \"## When you select the Skills folder of the project\" before \"## When you write the folder and the frontmatter\", and remove the sentence on line 11.",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-a/iso/skills/writing/agent-instructions/references/agent-skills-spec.md.md",
+            "reportLine": 12
+        }
+    ],
+    "advisory": [],
+    "dropped": [],
+    "confirm": [
+        {
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-a/iso/skills/writing/agent-instructions/references/agent-skills-spec.md.md",
+            "blocking": 1,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        }
+    ]
+}

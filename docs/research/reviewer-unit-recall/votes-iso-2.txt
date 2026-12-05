@@ -1,0 +1,8 @@
+1. no: The sentence makes the selection of the Skills folder the first action and only points to the section that gives the procedure, so no step uses the result of a later step.
+2. yes: To do item 1 at line 65, the agent must know the text to keep that item 2 at line 79 gives, but item 2 comes after item 1.
+3. no: The pointer is used only when the agent writes the pointer that item 6 tells it to write, so the action "Write the pointer" gives the condition to read the target.
+4. no: The pointer gives the path `references/review.md`, which is what the rule asks for.
+5. yes: The pointer at SKILL.md line 40 is in "## Terms in this skill", a topic heading that gives no condition.
+6. yes: The condition "only for a Skill that you write or edit" comes after the action "Obey the rules of this file".
+7. no: The condition "In the edit job" comes before the action, and "before you write the report" gives the sequence of the steps, not a condition.
+8. yes: The pointer to "When you count words" in `ste-rules.md` is in a table row under "### Terms for text", a topic heading that gives no condition.

@@ -1,0 +1,65 @@
+Reports: /tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-a/ste/skills/writing/agent-instructions/SKILL.md.md, /tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-a/ste/skills/writing/agent-instructions/references/review.md.md, /tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/ste/skills/writing/agent-instructions/SKILL.md.md, /tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/ste/skills/writing/agent-instructions/references/loading-rules.md.md, /tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/ste/skills/writing/agent-instructions/references/review.md.md, /tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-a/ste1/skills/writing/agent-instructions/SKILL.md.md, /tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-a/ste1/skills/writing/agent-instructions/references/end-of-run-report.md.md, /tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-a/ste5/skills/writing/agent-instructions/references/loading-rules.md.md, /tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-a/ste5/skills/writing/agent-instructions/references/technical-terms.md.md, /tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-b/ste1/skills/writing/agent-instructions/SKILL.md.md, /tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-b/ste2/skills/writing/agent-instructions/SKILL.md.md, /tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-b/ste1/skills/writing/agent-instructions/references/end-of-run-report.md.md, /tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-b/ste1/skills/writing/agent-instructions/references/loading-rules.md.md, /tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-b/ste1/skills/writing/agent-instructions/references/review.md.md
+Findings:
+1. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md
+   Rule: GR-3 and GR-4 "When a pronoun, for example "it", "they", or "this", can refer to 2 or more items, write the noun in place of the pronoun (GR-3 and GR-4). (blocking)"
+   Text: "Run it with `node`, as this command shows:"
+2. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md
+   Rule: 5.3 "When you write "must", write it only in a condition or in a safety instruction (rule 5.3). (blocking)"
+   Text: "are the rules that a file must obey."
+3. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md
+   Rule: GR-2 "When "with" can have two meanings in a sentence, write a different sentence (GR-2). (blocking)"
+   Text: "Before review round 1, make one new round folder that is not in the project, with the command `mktemp -d`."
+4. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md
+   Rule: 5.3 "When a sentence tells the reader to do an action, write the sentence in the imperative (rule 5.3). (blocking)"
+   Text: "This tool call writes only one file."
+5. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md
+   Rule: 5.3 "When you write "must", write it only in a condition or in a safety instruction (rule 5.3). (blocking)"
+   Text: "because the tool calls must show each file that you read."
+6. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md
+   Rule: 5.3 "When you write "must", write it only in a condition or in a safety instruction (rule 5.3). (blocking)"
+   Text: "because the command must show which reports the script examined."
+7. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md
+   Rule: 4.2 "When a sentence without a word has 2 meanings, write that word (rule 4.2). (blocking)"
+   Text: "an instruction or does not obey a rule, use this skill."
+8. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md
+   Rule: 5.3 "When you write "must", write it only in a condition or in a safety instruction (rule 5.3). (blocking)"
+   Text: "Loading rules are the rules that a file must obey."
+9. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/loading-rules.md
+   Rule: 4.2 "When a sentence without a word has 2 meanings, write that word (rule 4.2). (blocking)"
+   Text: "When the write job has Claude Code and Codex or OpenCode as target platforms"
+10. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md
+   Rule: 4.2 "When a sentence without a word has 2 meanings, write that word (rule 4.2). (blocking)"
+   Text: "A problem of the script does not make the round fail."
+11. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md
+   Rule: 5.3 "When a sentence tells the reader to do an action, write the sentence in the imperative (rule 5.3). (blocking)"
+   Text: "The test driver starts the session, sends the request of the check, and gives the answers that the check gives."
+12. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md
+   Rule: 1.11 "When you select a term for an item, select a term that names no other item in the file (rule 1.11). (blocking)"
+   Text: "These problems come from a check other than the confirmer."
+13. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md
+   Rule: 6.2 "When you name an item again, use the term that you used the first time (rule 6.2). (blocking)"
+   Text: "When you accept a confirmed finding for a blocking rule in the changed text, the review round of that finding fails."
+14. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/end-of-run-report.md
+   Rule: 1.11 "When you select a term for an item, select a term that names no other item in the file (rule 1.11). (blocking)"
+   Text: "Do not write a part that has no items."
+15. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/loading-rules.md
+   Rule: "When a task or a project file makes approval necessary for a step, start the step with that condition, also after a CAUTION. (blocking)"
+   Text: "Move an extraction candidate only after the user gives approval."
+16. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/technical-terms.md
+   Rule: "When a task or a project file makes approval necessary for a step, start the step with that condition, also after a CAUTION. (blocking)"
+   Text: "Do not write the term or the glossary entry until the user gives approval."
+17. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md
+   Rule: 6.2 "When you name an item again, use the term that you used the first time (rule 6.2). (blocking)"
+   Text: "the review of the changed sections by one reviewer subagent of each class"
+18. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md
+   Rule: rule 4.2 "When a sentence without a word has 2 meanings, write that word (rule 4.2). (blocking)"
+   Text: "an instruction or does not obey a rule, use this skill"
+19. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/end-of-run-report.md
+   Rule: 6.2 "When you name an item again, use the term that you used the first time (rule 6.2). (blocking)"
+   Text: "When you write the report, compare it with each reviewer report."
+20. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/loading-rules.md
+   Rule: 6.2 "When you name an item again, use the term that you used the first time (rule 6.2). (blocking)"
+   Text: "Write each extraction candidate in the Extraction candidates part of the report."
+21. File: /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/review.md
+   Rule: 6.2 "When you name an item again, use the term that you used the first time (rule 6.2). (blocking)"
+   Text: "Read the files that the instruction tells you to read for this task."

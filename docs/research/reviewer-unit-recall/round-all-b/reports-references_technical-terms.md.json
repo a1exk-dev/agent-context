@@ -1,0 +1,65 @@
+{
+    "blocking": [
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "When the edit job changes this skill, add a term to the base list only when most projects use the term in Agent instructions.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/technical-terms.md",
+            "line": 17,
+            "problem": "In references/technical-terms.md line 17, the condition \"only when most projects use the term in Agent instructions\" comes after the action \"add a term to the base list\".",
+            "correction": "\"When the edit job changes this skill and most projects use a term in Agent instructions, you can add the term to the base list. Do not add other terms.\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/iso/skills/writing/agent-instructions/references/technical-terms.md.md",
+            "reportLine": 29
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "Do not write the term or the glossary entry until the user gives approval.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/technical-terms.md",
+            "line": 37,
+            "problem": "In references/technical-terms.md line 37, the condition \"until the user gives approval\" comes after the action \"Do not write the term or the glossary entry\".",
+            "correction": "\"3. Before the user gives approval, do not write the term or the glossary entry.\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/iso/skills/writing/agent-instructions/references/technical-terms.md.md",
+            "reportLine": 34
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "\"When you count words\" in `ste-rules.md` tells when a colon stops a sentence",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/technical-terms.md",
+            "line": 97,
+            "problem": "In references/technical-terms.md line 97, the pointer to `ste-rules.md` is in the section \"Terms for text\" under \"Base list\", and these topic headings give no condition.",
+            "correction": "Remove the pointer from the table cell. If the pointer is necessary, put it in a section with a condition heading, for example under \"## When you find the sources of technical words\": \"When you count the sentences of a text, read \"When you count words\" in `ste-rules.md`.\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/iso/skills/writing/agent-instructions/references/technical-terms.md.md",
+            "reportLine": 39
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "\"When you count words\" in `ste-rules.md` tells when a colon stops a sentence",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/technical-terms.md",
+            "line": 97,
+            "problem": "In references/technical-terms.md line 97, the pointer tells which section of `ste-rules.md` gives the colon rule, but it does not tell when to read that section.",
+            "correction": "\"When you count the sentences of a text, read \"When you count words\" in `ste-rules.md`. That section tells when a colon stops a sentence.\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/iso/skills/writing/agent-instructions/references/technical-terms.md.md",
+            "reportLine": 44
+        }
+    ],
+    "advisory": [],
+    "dropped": [],
+    "confirm": [
+        {
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/iso/skills/writing/agent-instructions/references/technical-terms.md.md",
+            "blocking": 4,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        }
+    ]
+}

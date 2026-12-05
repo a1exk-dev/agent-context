@@ -1,0 +1,149 @@
+{
+    "blocking": [
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "When a term is not in this section, find it in `references/technical-terms.md`.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md",
+            "line": 12,
+            "problem": "In skills/writing/agent-instructions/SKILL.md line 12, the pointer is in the section \"## Terms in this skill\" (line 10), which is a topic heading that gives no condition.",
+            "correction": "After the terms, add a section \"## When a term is not in \"Terms in this skill\"\" with the pointer \"When a term is not in \"Terms in this skill\", find it in `references/technical-terms.md`.\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-a/iso/skills/writing/agent-instructions/SKILL.md.md",
+            "reportLine": 12
+        },
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "GR-3 and GR-4",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you write a sentence",
+            "text": "Run it with `node`, as this command shows:",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md",
+            "line": 117,
+            "problem": "In skills/writing/agent-instructions/SKILL.md line 117, the previous sentence names the self-check, `references/review.md`, and the check script, so \"it\" can refer to the self-check or to the check script.",
+            "correction": "\"Run the check script with `node`, as this command shows:\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-a/ste/skills/writing/agent-instructions/SKILL.md.md",
+            "reportLine": 18
+        },
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "5.3",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you write a procedure or a rule",
+            "text": "are the rules that a file must obey.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md",
+            "line": 31,
+            "problem": "In skills/writing/agent-instructions/SKILL.md line 31, the definition of the term \"Loading rules\" uses \"must\", and this sentence is not a condition or a safety instruction.",
+            "correction": "\"**Loading rules** are the rules that a platform or `skills-ref validate` uses to load or accept a file.\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-a/ste/skills/writing/agent-instructions/SKILL.md.md",
+            "reportLine": 23
+        }
+    ],
+    "advisory": [
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "### When a reviewer gives a finding",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md",
+            "line": 109,
+            "problem": "In skills/writing/agent-instructions/SKILL.md line 109, the condition heading has level 3, but the other condition headings on lines 61, 113, and 149 have level 2.",
+            "correction": "\"## When a reviewer gives a finding\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-a/iso/skills/writing/agent-instructions/SKILL.md.md",
+            "reportLine": 17
+        },
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you select the words and the tone",
+            "text": "The **self-check** is the review of the changed sections by one reviewer subagent of each class, in a maximum of 2 rounds.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md",
+            "line": 34,
+            "problem": "In skills/writing/agent-instructions/SKILL.md, line 34 gives one reviewer of each class in each self-check, but line 103 tells you to start no loading reviewer for a list file.",
+            "correction": "\"The **self-check** is the review of the changed sections by the reviewer subagents, in a maximum of 2 rounds. For a list file, the self-check has no loading reviewer.\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-a/iso/skills/writing/agent-instructions/SKILL.md.md",
+            "reportLine": 22
+        },
+        {
+            "reviewer": "loading",
+            "rule": null,
+            "ruleFile": "references/loading-rules.md",
+            "heading": "When the write job makes a SKILL.md or entry-file text",
+            "text": "When you run the check script",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md",
+            "line": 113,
+            "problem": "In skills/writing/agent-instructions/SKILL.md, lines 113 to 147, the section \"When you run the check script\" has a specified condition in its heading, 3 commands in code blocks, and more than 3 rules (for example lines 123, 124, 128, and 137), and the agent runs the check script only in the steps that references/review.md gives, so the section is not necessary in each task.",
+            "correction": "Move the full section to the new reference file `references/check-script.md`, with its heading at the start. In SKILL.md, keep only the heading and this pointer: \"## When you run the check script\" and \"When you run the check script, read `references/check-script.md`.\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-a/loading/skills/writing/agent-instructions/SKILL.md.md",
+            "reportLine": 13
+        },
+        {
+            "reviewer": "loading",
+            "rule": null,
+            "ruleFile": "references/loading-rules.md",
+            "heading": "When the write job makes a SKILL.md or entry-file text",
+            "text": "When two sources do not agree",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md",
+            "line": 61,
+            "problem": "In skills/writing/agent-instructions/SKILL.md, lines 61 to 85, the section \"When two sources do not agree\" has a specified condition in its heading and more than 3 rules (the tier rule on line 63, the 8 decisions of the table on lines 76 to 83, and the 2 rules on line 85), and it has more than 10 lines of decisions.",
+            "correction": "Move the full section to the new reference file `references/source-conflicts.md`, with its heading at the start. In SKILL.md, keep only the heading and this pointer: \"## When two sources do not agree\" and \"When two sources do not agree, read `references/source-conflicts.md`.\" Then change the references to \"When two sources do not agree\" in `SKILL.md` in step 5 of SKILL.md and on line 48 of references/end-of-run-report.md so that they name `references/source-conflicts.md`.",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-a/loading/skills/writing/agent-instructions/SKILL.md.md",
+            "reportLine": 18
+        },
+        {
+            "reviewer": "loading",
+            "rule": null,
+            "ruleFile": "references/loading-rules.md",
+            "heading": "When the write job makes a SKILL.md or entry-file text",
+            "text": "When a reviewer or the check script gives a finding, read `references/review.md`.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md",
+            "line": 111,
+            "problem": "In skills/writing/agent-instructions/SKILL.md, line 111 is a second pointer that tells the agent to read references/review.md, after the pointer \"Before the self-check, read `references/review.md`.\" on line 103, and reviewers and the check script give findings only in the self-check and the reader test that references/review.md already controls.",
+            "correction": "Remove the section \"### When a reviewer gives a finding\" (lines 109 to 111), and keep the pointer on line 103 as the one pointer to `references/review.md`.",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-a/loading/skills/writing/agent-instructions/SKILL.md.md",
+            "reportLine": 23
+        },
+        {
+            "reviewer": "loading",
+            "rule": null,
+            "ruleFile": "references/loading-rules.md",
+            "heading": "When the write job makes a SKILL.md or entry-file text",
+            "text": "When you run the check script",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md",
+            "line": 113,
+            "problem": "In skills/writing/agent-instructions/SKILL.md lines 113 to 147, the section has a specified condition in its heading and more than 3 rules (for example the rules for the exit codes, the output file, and the report form), and it is not the numbered steps, a term, or a pointer.",
+            "correction": "Recommend the section as an extraction candidate: move it to `references/check-script.md`, and keep \"## When you run the check script\" with the pointer \"When you run the check script, read `references/check-script.md`.\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-a/ste/skills/writing/agent-instructions/SKILL.md.md",
+            "reportLine": 28
+        },
+        {
+            "reviewer": "loading",
+            "rule": null,
+            "ruleFile": "references/loading-rules.md",
+            "heading": "When the write job makes a SKILL.md or entry-file text",
+            "text": "When two sources do not agree",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/SKILL.md",
+            "line": 61,
+            "problem": "In skills/writing/agent-instructions/SKILL.md lines 61 to 85, the section has a specified condition in its heading and more than 3 rules (the tier sequence, the decisions in the table, and the warning rule), and it is not the numbered steps, a term, or a pointer.",
+            "correction": "Recommend the section as an extraction candidate: move it to `references/source-conflicts.md`, and keep \"## When two sources do not agree\" with the pointer \"When two sources do not agree, read `references/source-conflicts.md`.\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-a/ste/skills/writing/agent-instructions/SKILL.md.md",
+            "reportLine": 33
+        }
+    ],
+    "dropped": [],
+    "confirm": [
+        {
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-a/iso/skills/writing/agent-instructions/SKILL.md.md",
+            "blocking": 1,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        },
+        {
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-a/ste/skills/writing/agent-instructions/SKILL.md.md",
+            "blocking": 2,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        }
+    ]
+}

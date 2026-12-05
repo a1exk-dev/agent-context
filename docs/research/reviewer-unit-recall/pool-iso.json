@@ -1,0 +1,34 @@
+[
+    {
+        "f": "references/agent-skills-spec.md",
+        "text": "Select the Skills folder of the project first, as the section \"When you select the Skills folder of the project\" tells you."
+    },
+    {
+        "f": "references/loading-rules.md",
+        "text": "Except for the text that item 2 gives, move this text to a reference file:"
+    },
+    {
+        "f": "references/loading-rules.md",
+        "text": "Write the pointer as \"When you put the text in sections and lists\" in `plain-language-rules.md` tells you."
+    },
+    {
+        "f": "references/review.md",
+        "text": "When a reviewer gives a finding, correct your text, or reject the finding as `references/review.md` tells you."
+    },
+    {
+        "f": "SKILL.md",
+        "text": "In the edit job, \"When you recommend text to move\" in `references/loading-rules.md` gives these sections."
+    },
+    {
+        "f": "references/agent-skills-spec.md",
+        "text": "Obey the rules of this file only for a Skill that you write or edit."
+    },
+    {
+        "f": "references/end-of-run-report.md",
+        "text": "In the edit job, find each extraction candidate before you write the report."
+    },
+    {
+        "f": "references/technical-terms.md",
+        "text": "\"When you count words\" in `ste-rules.md` tells when a colon stops a sentence"
+    }
+]

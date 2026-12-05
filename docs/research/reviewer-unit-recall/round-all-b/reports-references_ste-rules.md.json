@@ -1,0 +1,26 @@
+{
+    "blocking": [
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "Write a term in bold only when the glossary or the base list in `technical-terms.md` has it (rule 1.8).",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/ste-rules.md",
+            "line": 38,
+            "problem": "In references/ste-rules.md line 38, the condition \"only when the glossary or the base list in `technical-terms.md` has it\" comes after the action \"Write a term in bold\".",
+            "correction": "\"When the glossary or the base list in `technical-terms.md` has a term, you can write that term in bold. Do not write other terms in bold (rule 1.8). (script check)\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/iso/skills/writing/agent-instructions/references/ste-rules.md.md",
+            "reportLine": 30
+        }
+    ],
+    "advisory": [],
+    "dropped": [],
+    "confirm": [
+        {
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/iso/skills/writing/agent-instructions/references/ste-rules.md.md",
+            "blocking": 1,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        }
+    ]
+}

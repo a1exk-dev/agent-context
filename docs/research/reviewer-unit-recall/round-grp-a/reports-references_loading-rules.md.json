@@ -1,0 +1,44 @@
+{
+    "blocking": [
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "4.2",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you write a sentence",
+            "text": "Name the reference file only in this pointer, one time in the file.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/loading-rules.md",
+            "line": 115,
+            "problem": "In /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/loading-rules.md line 115, \"the file\" can be the reference file or the file that contains the pointer, because the sentence does not name which file.",
+            "correction": "\"In the file that contains the pointer, name the reference file only one time, in this pointer.\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-a/ste2/skills/writing/agent-instructions/references/loading-rules.md.md",
+            "reportLine": 11
+        },
+        {
+            "reviewer": "ASD-STE100",
+            "rule": null,
+            "ruleFile": "references/ste-rules.md",
+            "heading": "Before a step with a risk",
+            "text": "Move an extraction candidate only after the user gives approval.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/loading-rules.md",
+            "line": 168,
+            "problem": "In skills/writing/agent-instructions/references/loading-rules.md, line 168, the step needs the approval of the user, but the step starts with the action \"Move\" and gives the approval condition at the end.",
+            "correction": "\"When the user gives approval for an extraction candidate, move that extraction candidate.\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-a/ste5/skills/writing/agent-instructions/references/loading-rules.md.md",
+            "reportLine": 11
+        }
+    ],
+    "advisory": [],
+    "dropped": [],
+    "confirm": [
+        {
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-a/ste2/skills/writing/agent-instructions/references/loading-rules.md.md",
+            "blocking": 1,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        },
+        {
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-a/ste5/skills/writing/agent-instructions/references/loading-rules.md.md",
+            "blocking": 1,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        }
+    ]
+}

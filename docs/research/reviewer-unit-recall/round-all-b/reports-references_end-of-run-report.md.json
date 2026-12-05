@@ -1,0 +1,44 @@
+{
+    "blocking": [
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you put the text in sections and lists",
+            "text": "In the edit job, find each extraction candidate before you write the report.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/end-of-run-report.md",
+            "line": 7,
+            "problem": "In references/end-of-run-report.md line 7, the condition \"before you write the report\" comes after the action \"find each extraction candidate\".",
+            "correction": "\"In the edit job, before you write the report, find each extraction candidate.\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/iso/skills/writing/agent-instructions/references/end-of-run-report.md.md",
+            "reportLine": 30
+        },
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "5.3",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you write a procedure or a rule",
+            "text": "Write that the user must run it.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/end-of-run-report.md",
+            "line": 42,
+            "problem": "In /home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/end-of-run-report.md line 42, \"must\" is in a statement about the user, not in a condition or in a safety instruction.",
+            "correction": "Tell the user to run it.",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/ste/skills/writing/agent-instructions/references/end-of-run-report.md.md",
+            "reportLine": 18
+        }
+    ],
+    "advisory": [],
+    "dropped": [],
+    "confirm": [
+        {
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/iso/skills/writing/agent-instructions/references/end-of-run-report.md.md",
+            "blocking": 1,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        },
+        {
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/ste/skills/writing/agent-instructions/references/end-of-run-report.md.md",
+            "blocking": 1,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        }
+    ]
+}

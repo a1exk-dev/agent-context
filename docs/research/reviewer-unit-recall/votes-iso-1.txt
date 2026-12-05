@@ -1,0 +1,8 @@
+1. no: The sentence is the first step of its section, so the folder selection comes before the folder and frontmatter rules that need its result. The later section only gives the method for that step.
+2. yes: Item 1 needs the list of text to keep, but that list is in item 2, which comes after item 1.
+3. no: The pointer says to read the target when you write the pointer, and its parent item 6 gives the condition "When you make a reference file", so the condition is not missing.
+4. no: The pointer gives the path `references/review.md`, so it does not name its target without a path.
+5. yes: The pointer is in the section "Terms in this skill", and that heading is a topic heading that gives no condition.
+6. yes: The condition "only for a Skill that you write or edit" comes after the action "Obey the rules of this file".
+7. yes: The condition "before you write the report" comes after the action "find each extraction candidate", but line 63 of the same file puts the same condition first.
+8. yes: The pointer is in the table under "Terms for text" and "Base list", and these topic headings give no condition.

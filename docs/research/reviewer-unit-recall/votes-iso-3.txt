@@ -1,0 +1,1 @@
+7. no: The condition "In the edit job" comes before the action "find each extraction candidate", and "before you write the report" only gives when to do the step, not a condition.

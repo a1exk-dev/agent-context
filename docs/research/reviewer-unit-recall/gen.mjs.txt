@@ -1,0 +1,32 @@
+// usage: node gen.mjs <round> <class> <folder> [group heading]
+import fs from "node:fs";
+const R="/tmp/claude-1000/s/541350401726/scratchpad/review.r310", P="/home/a1exk/Projects/agent-context-297", S=P+"/skills/writing/agent-instructions";
+const [n,c,folder,group]=process.argv.slice(2);
+const C={loading:["loading",["review.md","loading-rules.md","agent-skills-spec.md"]],
+ ste:["ASD-STE100",["review.md","ste-rules.md","technical-terms.md"]],
+ iso:["ISO 24495-1",["review.md","plain-language-rules.md"]]}[c];
+const files=["SKILL.md","references/agent-skills-spec.md","references/end-of-run-report.md","references/loading-rules.md","references/plain-language-rules.md","references/review.md","references/ste-rules.md","references/technical-terms.md"];
+const refs=files.slice(1).map(x=>`${S}/${x}`).join(", ");
+const own={loading:"For the loading reviewer only:",ste:"For the ASD-STE100 reviewer only:",iso:"For the ISO 24495-1 reviewer only:"}[c];
+const out=[];
+for (let l of fs.readFileSync(R+"/prompts/reviewer-template.txt","utf8").split("\n")){
+  const m=l.match(/^<([^>]*)> (.*)$/);
+  if(m){ const tag=m[1];
+    const ok = tag===own || (tag.includes("loading reviewer and the ASD-STE100") && c!=="iso");
+    if(!ok) continue; l=m[2]; }
+  if(l.startsWith("You are the <name>")) l=l.replace("<name>",C[0]);
+  else if(l.startsWith("Review target:")) l=`Review target: ${S}/SKILL.md`;
+  else if(l.startsWith("Changes:")) l="Changes: "+files.map(f=>`${S}/${f}: all`).join("; ");
+  else if(l.startsWith("Report folder:")) l=`Report folder: ${R}/round-${n}/${folder}/`;
+  else if(l.startsWith("Job:")) l="Job: the edit job";
+  else if(l.startsWith("Project folder:")) l=`Project folder: ${P}`;
+  else if(l.startsWith("Target platforms:")) l="Target platforms: Claude Code, Codex, and OpenCode";
+  else if(l.startsWith("Rules:")) l="Rules: "+C[1].map(x=>`${S}/references/${x}`).join(", ");
+  else if(l.startsWith("Report requirements:")) l=`Report requirements: ${S}/references/review.md`;
+  else if(l.startsWith("Glossary:")) l=`Glossary: ${P}/GLOSSARY.md`;
+  else if(l.startsWith("Pointer targets:")) l=`Pointer targets: ${refs}`;
+  else if(l.startsWith("Check script findings:")) l=`Check script findings: ${R}/round-${n}/check.json`;
+  else if(group && l.startsWith("Use each rule in the rule files")) l=`Use only the rules under the heading "${group}" in ste-rules.md for the sections under review. Skip each other rule of the rule files.`;
+  out.push(l);
+}
+fs.writeFileSync(`${R}/prompts/r${n}-${folder}.txt`,out.join("\n").trimEnd()+"\n");

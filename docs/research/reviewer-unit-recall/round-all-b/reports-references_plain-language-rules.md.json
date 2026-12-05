@@ -1,0 +1,20 @@
+{
+    "blocking": [],
+    "advisory": [
+        {
+            "reviewer": "ISO 24495-1",
+            "rule": null,
+            "ruleFile": "references/plain-language-rules.md",
+            "heading": "When you select the text",
+            "text": "When you add a section for a rule, put the new section after the last section of the file. Put a new rule in a section after the last rule of that section. Do not change the headings of the other rules.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/plain-language-rules.md",
+            "line": 75,
+            "problem": "In references/plain-language-rules.md line 75, the rule changes the usual work of an agent, which puts a new section or rule where its subject fits, but the rule gives no cause.",
+            "correction": "Add one short cause, for example: \"When you add a section for a rule, put the new section after the last section of the file, because the reviewers then find the new text easily.\" Use the cause that the project gives. If no file gives the cause, add a warning.",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-all-b/iso/skills/writing/agent-instructions/references/plain-language-rules.md.md",
+            "reportLine": 29
+        }
+    ],
+    "dropped": [],
+    "confirm": []
+}

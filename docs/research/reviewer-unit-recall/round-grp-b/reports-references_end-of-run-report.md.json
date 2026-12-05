@@ -1,0 +1,26 @@
+{
+    "blocking": [
+        {
+            "reviewer": "ASD-STE100",
+            "rule": "6.2",
+            "ruleFile": "references/ste-rules.md",
+            "heading": "When you select a technical noun",
+            "text": "When you write the report, compare it with each reviewer report.",
+            "path": "/home/a1exk/Projects/agent-context-297/skills/writing/agent-instructions/references/end-of-run-report.md",
+            "line": 9,
+            "problem": "In skills/writing/agent-instructions/references/end-of-run-report.md, line 3 names the item \"the end-of-run report\", but line 9 names it \"the report\" in the same sentence as a different item, \"reviewer report\", so the reader can read \"the report\" as a reviewer report.",
+            "correction": "\"When you write the end-of-run report, compare it with each reviewer report.\"",
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-b/ste1/skills/writing/agent-instructions/references/end-of-run-report.md.md",
+            "reportLine": 9
+        }
+    ],
+    "advisory": [],
+    "dropped": [],
+    "confirm": [
+        {
+            "report": "/tmp/claude-1000/s/541350401726/scratchpad/review.r310/round-grp-b/ste1/skills/writing/agent-instructions/references/end-of-run-report.md.md",
+            "blocking": 1,
+            "action": "Give the blocking findings of this report to the confirmers of its reviewer."
+        }
+    ]
+}
