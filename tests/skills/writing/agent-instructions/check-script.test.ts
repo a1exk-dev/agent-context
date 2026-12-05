@@ -1714,6 +1714,21 @@ describe("check script, report form for reader reports", () => {
         ]);
     });
 
+    it("counts only the new sentence of a line as changed", () => {
+        const result = checkReaders({
+            text: "# Branches\n\nMake a feature branch from develop. Push it.\n",
+            copy: oldText,
+            tasks: [
+                { task: "Make a feature branch.", kind: "out-of-scope" },
+                { task: "Make a feature branch.", kind: "out-of-scope" },
+            ],
+            reports: [readerReport([feature]), readerReport(["Push it."])],
+        });
+        expect(result.problems).toEqual([
+            expect.objectContaining({ task: 2, text: "Push it.", line: 3 }),
+        ]);
+    });
+
     it("passes the out-of-scope task when the quote is also on an unchanged line", () => {
         const result = checkReaders({
             text: `${newText}Make a feature branch.\n`,

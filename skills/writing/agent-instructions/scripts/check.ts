@@ -54,8 +54,8 @@ line of part 2 or part 3 with a quotation gives one quote. Writes JSON:
   "unclear": [ { report, reportLine, part, text, file, line } ],
   "dropped": [ { report, reportLine, part, text, reason } ] }
 It drops each quote that is not in the files. An out-of-scope task fails when
-each place of a part-2 quote is on a line that is not in the copy of its file
-("none": all lines are new). A typical task fails when no part-2 quote
+each place of a part-2 quote overlaps a sentence that is not in the copy of
+its file ("none": all sentences are new). A typical task fails when no part-2 quote
 overlaps a tested quote. A tested quote that is not in the files gives exit
 code 2.
 
@@ -1636,14 +1636,14 @@ type ReaderQuote = {
     text: string;
 };
 
-// The text of a file of the readers, with the lines that the job added or
-// changed.
+// The text of a file of the readers, with the start and end offsets in the
+// source of each sentence that the job added or changed.
 type Target = {
     file: string;
     source: string;
     text: string;
     offsets: number[];
-    changed: Set<number>;
+    changed: [number, number][];
 };
 
 // One place of a quote: its file of the readers, and its start and end
@@ -1670,7 +1670,7 @@ function readerForm(input: ReaderInput, reports: string[]): number {
                 file: pair.file,
                 source,
                 ...comparableWithOffsets(source),
-                changed: changedLines(copy, source),
+                changed: changedSentences(copy, source),
             });
         }
         tasks = readerTasks(readFileSync(input.tasks, "utf8"));
@@ -1721,13 +1721,9 @@ function readerForm(input: ReaderInput, reports: string[]): number {
             }
             used.push(found);
             const changed = found.every(({ target, start, end }) => {
-                for (
-                    let k = lineOf(target, start);
-                    k <= lineOf(target, end - 1);
-                    k++
-                )
-                    if (target.changed.has(k)) return true;
-                return false;
+                const from = target.offsets[start];
+                const to = target.offsets[end - 1] + 1;
+                return target.changed.some(([a, b]) => a < to && from < b);
             });
             if (task.kind === "out-of-scope" && changed)
                 problems.push({
@@ -1851,33 +1847,56 @@ function lineOf(target: Target, at: number) {
     return target.source.slice(0, target.offsets[at]).split("\n").length;
 }
 
-// Gives the numbers of the lines of the file that are not in the copy, as a
-// line diff shows them. With no copy (the write job), all lines are new.
-function changedLines(copy: string | null, source: string): Set<number> {
-    const lines = source.split(/\r?\n/);
-    const all = new Set(lines.map((_, i) => i + 1));
-    if (copy === null) return all;
-    const old = copy.split(/\r?\n/);
-    // common[i][j]: length of the longest common line sequence of
-    // lines[i..] and old[j..].
-    const common = Array.from({ length: lines.length + 1 }, () =>
+// Gives the start and end offsets of the sentences of the file that are not
+// in the copy, as a sentence diff shows them. Each line ends its last
+// sentence. With no copy (the write job), all sentences are new.
+function changedSentences(
+    copy: string | null,
+    source: string,
+): [number, number][] {
+    const units = lineSentences(source);
+    if (copy === null) return units.map(({ start, end }) => [start, end]);
+    const old = lineSentences(copy).map(({ text }) => text);
+    const now = units.map(({ text }) => text);
+    // common[i][j]: length of the longest common sentence sequence of
+    // now[i..] and old[j..].
+    const common = Array.from({ length: now.length + 1 }, () =>
         new Array<number>(old.length + 1).fill(0),
     );
-    for (let i = lines.length - 1; i >= 0; i--)
+    for (let i = now.length - 1; i >= 0; i--)
         for (let j = old.length - 1; j >= 0; j--)
             common[i][j] =
-                lines[i] === old[j]
+                now[i] === old[j]
                     ? common[i + 1][j + 1] + 1
                     : Math.max(common[i + 1][j], common[i][j + 1]);
-    for (let i = 0, j = 0; i < lines.length && j < old.length; ) {
-        if (lines[i] === old[j]) {
-            all.delete(i + 1);
+    const kept = new Set<number>();
+    for (let i = 0, j = 0; i < now.length && j < old.length; ) {
+        if (now[i] === old[j]) {
+            kept.add(i);
             i++;
             j++;
         } else if (common[i + 1][j] >= common[i][j + 1]) i++;
         else j++;
     }
-    return all;
+    return units
+        .filter((_, i) => !kept.has(i))
+        .map(({ start, end }) => [start, end]);
+}
+
+// Gives each sentence of each line of a text, with no space at its start or
+// end, and its start and end offsets in the text.
+function lineSentences(source: string) {
+    const result: { text: string; start: number; end: number }[] = [];
+    let at = 0;
+    for (const line of source.split("\n")) {
+        for (const [s, e] of sentences(line)) {
+            const text = line.slice(s, e).trim();
+            const start = at + s + line.slice(s, e).indexOf(text);
+            result.push({ text, start, end: start + text.length });
+        }
+        at += line.length + 1;
+    }
+    return result;
 }
 
 // Gives each finding of a report. A finding is a group of field lines

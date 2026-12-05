@@ -696,7 +696,9 @@ const readerReports = (round: number) =>
         (_, index) => `${DIR}/reader-round-${round}/reader-${index + 1}.md`,
     );
 const closedLists = (round: number) =>
-    [1, 2].map((task) => `${DIR}/reader-round-${round}/closed-list-${task}.md`);
+    [1, 2, 3].map(
+        (task) => `${DIR}/reader-round-${round}/closed-list-${task}.md`,
+    );
 const readerForm = (files = ["AGENTS.md"], round = 1) =>
     `${CHECK} --reports ${files.map((file) => `--file ${WORK}/${file} --copy ${DIR}/copies/${file}`).join(" ")} --tasks ${DIR}/tasks.json ${readerReports(round).join(" ")} > ${DIR}/reader-round-${round}/form.json`;
 
@@ -1538,24 +1540,29 @@ describe("process statements", () => {
         });
     });
 
-    // A reader-test round whose closed lists have `first` and `second`, with
-    // `count` confirmers for the first list and `others` for the second
-    // list, in groups of 3.
+    // A reader-test round whose closed lists have `first` and `second`, and
+    // `third` when it is given, with `count` confirmers for the first list,
+    // `others` for the second list, and `more` for the third list, in groups
+    // of 3.
     const stepVote = (
         first: string,
         count: number,
         others = 0,
         second = CLOSED_YES,
+        third?: string,
+        more = 0,
     ) => {
         const run = claude();
-        const [one, two] = closedLists(1);
+        const [one, two, three] = closedLists(1);
         const prompts = [
             ...Array(count).fill(stepConfirmerPrompt(one)),
             ...Array(others).fill(stepConfirmerPrompt(two)),
+            ...Array(more).fill(stepConfirmerPrompt(three)),
         ];
         reviewRound(run);
         readerRound(run, {
-            closed: [first, second],
+            closed:
+                third === undefined ? [first, second] : [first, second, third],
             vote: (round) => {
                 for (let index = 0; index < prompts.length; index += 3)
                     round.agents(prompts.slice(index, index + 3), {
@@ -1572,11 +1579,19 @@ describe("process statements", () => {
         });
     });
 
-    it("fails [3a] for 5 confirmers in a reader-test round", () => {
-        expect(stepVote(CLOSED_NO, 3, 2, CLOSED_NO)).toMatchObject({
+    it("passes [3a] for 6 confirmers of 3 closed lists with a no", () => {
+        expect(
+            stepVote(CLOSED_NO, 2, 2, CLOSED_NO, CLOSED_NO, 2),
+        ).toMatchObject({ passed: true });
+    });
+
+    it("fails [3a] for 7 confirmers in a reader-test round", () => {
+        expect(
+            stepVote(CLOSED_NO, 3, 2, CLOSED_NO, CLOSED_NO, 2),
+        ).toMatchObject({
             passed: false,
             evidence: expect.stringContaining(
-                "Reader-test round 1 has 5 confirmers.",
+                "Reader-test round 1 has 7 confirmers.",
             ),
         });
     });

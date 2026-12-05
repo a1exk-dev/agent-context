@@ -890,9 +890,10 @@ function reviewVote(
 }
 
 // The vote of a reader-test round: 2 closed lists for the 2 typical tasks,
-// and each closed list with a "no" has 2 confirmers that give it in their
-// Report line. A closed list without "no" answers has no confirmer. A round
-// has a maximum of 4 confirmers (#253). A round that the run did itself, or
+// and a third for the out-of-scope task when it has a problem of the script.
+// Each closed list with a "no" has 2 confirmers that give it in their Report
+// line. A closed list without "no" answers has no confirmer. A round has a
+// maximum of 6 confirmers (#253, #296). A round that the run did itself, or
 // a closed list whose 2 confirmers failed, has no vote.
 function readerVote(round: Round, reports: Map<string, SavedReport>): string[] {
     const problems: string[] = [];
@@ -934,7 +935,7 @@ function readerVote(round: Round, reports: Map<string, SavedReport>): string[] {
             );
     }
     const total = confirmers.filter((check) => !check.failed).length;
-    if (total > 4) problems.push(`${name} has ${total} confirmers.`);
+    if (total > 6) problems.push(`${name} has ${total} confirmers.`);
     return problems;
 }
 
@@ -1155,7 +1156,7 @@ export function readers(run: Run): Verdict {
         );
     return verdict(
         problems,
-        `${found.reader.length} reader-test rounds with 3 read-only readers for the change that get the first file of the review target first and each changed file, after the review rounds when the run did them, and 2 confirmers for each saved closed list with a "no", with a maximum of 4 confirmers in a round.`,
+        `${found.reader.length} reader-test rounds with 3 read-only readers for the change that get the first file of the review target first and each changed file, after the review rounds when the run did them, and 2 confirmers for each saved closed list with a "no", with a maximum of 6 confirmers in a round.`,
     );
 }
 
