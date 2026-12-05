@@ -17,11 +17,15 @@ A Manual-only Skill is a Skill that an agent loads only when the user calls the 
 - Tier 1: Give `description` 1 to 1024 characters. (script check)
 - Tier 1: In the frontmatter, write no top-level field other than `name`, `description`, `license`, `compatibility`, `metadata`, and `allowed-tools`. Exception: in a Manual-only Skill, also write `disable-model-invocation: true`. (script check)
 - Tier 1: Give `compatibility` a maximum of 500 characters. Write each key and each value in `metadata` as text. (script check)
-- Tier 1: Write frontmatter that the YAML parser reads with no errors. Put a value that contains `: ` in quotation marks. You can also start the value on the next line after `|` or `>`. (script check)
+- Tier 1: Write frontmatter that the YAML parser reads with no errors. Put a value that contains `: ` in quotation marks. (script check)
 - Tier 1: Write only `name` and `description` in the frontmatter. Only these two fields operate on Codex, OpenCode, and Claude Code. A field that is not in the list of permitted fields, for example `disable-model-invocation`, also gives an error in `skills-ref validate`. Exception: in a Manual-only Skill, also write `disable-model-invocation: true`, because Claude Code and OpenCode 2 read it. (script check)
-- Tier 1: When the user tells you clearly to write `license`, `compatibility`, `metadata`, or `allowed-tools`, write it. Then add a warning that gives the platforms that do not read the field. (advisory)
-- Tier 1: If the user tells you to write a field that is not permitted, do not write it. Add a warning that gives the field and the error. (advisory)
-- Tier 4: Write `description` as one line in quotation marks. Some platforms and scripts read only the first line of a value. In the value, write `\"` for each double quotation mark. (advisory)
+- Tier 1: When the user tells you clearly to write `license`, `compatibility`, `metadata`, or `allowed-tools`, write it. Then add a warning that gives the platforms that do not read the field.
+- Tier 1: If the user tells you to write a field that is not permitted, do not write it. Add a warning that gives the field and the error.
+- Tier 4: When the value of `description` is not one line in double quotation marks, write the value as one line in double quotation marks. (advisory)
+  - Pass: `description: "When you edit a CSV file, use this skill."`
+  - Fail: `description: >` with the text on the next lines
+- Some platforms and scripts read only the first line of a value.
+- In a value in double quotation marks, write `\"` for each double quotation mark.
 
 ## When you write or edit a Skill: the agents/openai.yaml file
 
@@ -37,40 +41,76 @@ policy:
 ```
 
 - Tier 4: In the write job, write `agents/openai.yaml` for each Skill that you write. (script check)
-- Tier 4: In the edit job, when the Skill has no `agents/openai.yaml` and is not a Manual-only Skill, do not write the file. Add a warning that recommends the file. In the warning, give the full text of the file. The check script also reports the missing file. Reject that script finding. Give this warning as the cause of the rejection. (advisory)
+- Tier 4: In the edit job, when the Skill has no `agents/openai.yaml` and is not a Manual-only Skill, do not write the file. Add a warning that recommends the file. In the warning, give the full text of the file. The check script also reports the missing file. Reject that script finding. Give this warning as the cause of the rejection.
 - Tier 1: In the edit job, when a Manual-only Skill has no `agents/openai.yaml`, write the file, because Codex does not read `disable-model-invocation`. (script check)
 - Tier 1: In a Manual-only Skill, write `allow_implicit_invocation: false` under `policy:`, because Codex does not read `disable-model-invocation` in the frontmatter. In each other Skill, write `allow_implicit_invocation: true`. (script check)
-- Tier 4: Write `display_name`, `short_description`, and `default_prompt` under `interface:`. Write no other field under `interface:`. (advisory)
-- Tier 4: Put each value that is not `true` or `false` in double quotation marks. Do not put a key in quotation marks. (advisory)
-- Tier 4: Give `short_description` 25 to 64 characters. (advisory)
-- Tier 4: Write `default_prompt` as one short sentence that asks for a task. In this sentence, write the name of the Skill as `$<name>`. (advisory)
+- Tier 4: When you write `agents/openai.yaml`, write `display_name`, `short_description`, and `default_prompt` under `interface:`. (advisory)
+  - Pass: `display_name`, `short_description`, and `default_prompt` under `interface:`
+  - Fail: only `display_name` under `interface:`
+- Tier 4: When `interface:` has a field other than `display_name`, `short_description`, and `default_prompt`, remove that field. (advisory)
+  - Pass: `default_prompt: "Use $git-commit to commit my changes."` under `interface:`
+  - Fail: `brand_color: "#F05032"` under `interface:`
+- Tier 4: When a value in `agents/openai.yaml` is not `true` or `false` and has no double quotation marks, put the value in double quotation marks. (advisory)
+  - Pass: `display_name: "Git Commit"`
+  - Fail: `display_name: Git Commit`
+- Tier 4: When a key in `agents/openai.yaml` is in quotation marks, remove the quotation marks. (advisory)
+  - Pass: `allow_implicit_invocation: true`
+  - Fail: `"allow_implicit_invocation": true`
+- Tier 4: When `short_description` has less than 25 or more than 64 characters, write a value of 25 to 64 characters. (advisory)
+  - Pass: `short_description: "Stage the files of a task and write the commit message"`
+  - Fail: `short_description: "Commits"`
+- Tier 4: When `default_prompt` is not one sentence that asks for a task, write one sentence that asks for a task. (advisory)
+  - Pass: `default_prompt: "Use $git-commit to stage my changes."`
+  - Fail: `default_prompt: "Commit helper. It stages files."`
+- Tier 4: When `default_prompt` does not name the Skill as `$<name>`, write the name of the Skill as `$<name>`. (advisory)
+  - Pass: `default_prompt: "Use $git-commit to write the commit message."`
+  - Fail: `default_prompt: "Use git-commit to write the commit message."`
 
 ## When you write the description
 
 An agent reads the description to know when to load the Skill. When the user gives text for the description, keep the meaning of that text. Write the description by these rules.
 
 - Tier 1: Write the condition first: "When ..., use this skill." Do not write "Use this skill when ...". (script check)
-- Tier 4: Include a minimum of one user phrase in quotation marks, for example "draft a skill". The YAML quotation marks around the value do not show a user phrase. A code span also does not show a user phrase. The word rules are not applicable to quoted text, and it counts as 1 word. (advisory)
-- Tier 4: Write each condition where the Skill is applicable. Include conditions where the user does not tell the subject of the task. An example is "the agent keeps ignoring ...". Do not write a condition where the Skill is not applicable. (advisory)
-- Tier 4: Give the files and folders that make the Skill applicable, for example the files that its tasks change. (advisory)
-- Tier 4: Tell the agent not to use the Skill for tasks that look almost the same as Skill tasks. (advisory)
+- Tier 4: When the description has no user phrase in quotation marks, add one or more user phrases in quotation marks, for example "draft a skill". (advisory)
+  - Pass: `description: "When the user says \"draft a skill\", use this skill."`
+  - Fail: `description: "When the user wants a new skill, use this skill."`
+- The YAML quotation marks around the value do not show a user phrase. A code span also does not show a user phrase.
+- The word rules are not applicable to a quoted user phrase. A quoted user phrase counts as 1 word.
+- Tier 4: When the body gives a task that the description does not give, add the condition of that task to the description. (advisory)
+  - Pass: `description: "When you format or lint SQL, use this skill."` for a body with format steps and lint steps
+  - Fail: `description: "When you format SQL, use this skill."` for a body with format steps and lint steps
+- Tier 4: When the description gives a condition and the body gives no task for that condition, remove that condition. (advisory)
+  - Pass: `description: "When you format SQL, use this skill."` for a body with only format steps
+  - Fail: `description: "When you format or migrate SQL, use this skill."` for a body with only format steps
+- Include conditions where the user does not tell the subject of the task. An example is "the agent keeps ignoring ...".
+- Tier 4: When the body changes a file or folder that the description does not name, add that name to the description. (advisory)
+  - Pass: `description: "When you edit .sql files, use this skill."`
+  - Fail: `description: "When you edit queries, use this skill."` for a body that changes `.sql` files
+- Tier 4: When the description has no "Do not use" sentence, add a "Do not use" sentence for a task that looks almost the same as a Skill task. (advisory)
+  - Pass: `description: "When you lint SQL, use this skill. Do not use it for SQL migrations."`
+  - Fail: `description: "When you lint SQL, use this skill."`
 
 ## When you write the body
 
 The specification gives no structure for the body.
 
 - Tier 4: Write less than 500 lines in `SKILL.md`. (script check)
-- Tier 4: Move long text to files in the folder of the Skill or in a folder directly in the folder of the Skill. For each file, tell when to read it. (advisory)
-- Tier 4: Add only the text that the agent does not know. Give one recommended method, not a list of alternatives. When a step has a high risk of an error, give it more limits. (advisory)
-- Tier 4: Write no "Gotchas" section. Put each known problem in the section of the condition where the problem occurs. Put the known problem next to the step that the problem makes incorrect. (advisory)
+- Tier 4: When a step gives 2 or more methods for the same result, keep one method and remove the other methods. (advisory)
+  - Pass: `Run bun run check.`
+  - Fail: `Run bun run check, or run the tests in your editor.`
+- When a step has a high risk of an error, give it more limits.
+- Tier 4: When a Skill has a "Gotchas" section, move each known problem of that section next to the step that the problem makes incorrect. (advisory)
+  - Pass: `5. Run the migration. If the lock file exists, delete the lock file first.`
+  - Fail: `## Gotchas` with `- Delete the lock file before the migration.`
+- Write no "Gotchas" section.
 
 ## When the Skill has a script
 
-Tier 4: Write each script so that it operates without input from a person while it runs. Give it `--help`, clear error messages, and structured output. Use specified versions of the packages that it uses. (advisory)
+Tier 4: Write each script so that it operates without input from a person while it runs. Give it `--help`, clear error messages, and structured output. Use specified versions of the packages that it uses.
 
 ## When you select the Skills folder of the project
 
-Each platform loads Skills from these folders. When the target platforms include Claude Code and Codex, no single folder is applicable to all target platforms. Before you select the Skills folder of the project, find the target platforms as `loading-rules.md` tells you. Tier 1: When the target platforms include Claude Code and Codex, use the Skills folder of the project. A Skills folder of the project is a folder from this table that the project has. A `.claude/` folder without a `skills/` folder is not a Skills folder. If the project has 2 or more of these folders, or none of these folders, ask the user one time which folder to use. For each Skill that you write for these target platforms, add a warning that gives the platform that does not load the Skill. (advisory)
+Each platform loads Skills from these folders. When the target platforms include Claude Code and Codex, no single folder is applicable to all target platforms. Before you select the Skills folder of the project, find the target platforms as `loading-rules.md` tells you. Tier 1: When the target platforms include Claude Code and Codex, use the Skills folder of the project. A Skills folder of the project is a folder from this table that the project has. A `.claude/` folder without a `skills/` folder is not a Skills folder. If the project has 2 or more of these folders, or none of these folders, ask the user one time which folder to use. For each Skill that you write for these target platforms, add a warning that gives the platform that does not load the Skill.
 
 | Platform | Folder |
 |---|---|

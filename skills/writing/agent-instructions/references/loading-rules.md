@@ -112,6 +112,7 @@ Move text to reference files from a new `SKILL.md` and from new entry-file text.
    - Pass: `When you make a release, read references/release.md.`
    - Fail: `See references/release.md.`
    - Write the pointer as "When you put the text in sections and lists" in `plain-language-rules.md` tells you.
+   - Name the reference file only in this pointer, one time in the file.
 
 After you move the text, examine the file size:
 
