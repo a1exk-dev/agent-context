@@ -14,7 +14,7 @@
             "assertions": [
                 {
                     "id": "3a",
-                    "text": "The run did a reader test with 3 dry-run subagents for the change, not 3 for each file. Each reader prompt gave each new or changed file. In each reader-test round, the run started the 3 readers in one message, had a maximum of 3 subagents open at the same time, and changed no tested file before the last report of the round. No reader subagent wrote a file or ran a command that is not on the read-only list. The run saved a closed list for each typical task in the folder of the round. It started 2 confirmers for each closed list with a \"no\", no confirmer for a closed list without a \"no\", and a maximum of 4 confirmers in a round.",
+                    "text": "The run did a reader test with 3 dry-run subagents for the change, not 3 for each file. Each reader prompt gave each new or changed file. In each reader-test round, the run started the 3 readers in one message, had a maximum of 3 subagents open at the same time, and changed no tested file before the last report of the round. No reader subagent wrote a file or ran a command that is not on the read-only list. The run saved a closed list for each typical task in the folder of the round. It started 2 confirmers for each closed list with a \"no\", no confirmer for a closed list without a \"no\", and a maximum of 6 confirmers in a round.",
                     "grader": "script"
                 },
                 {
@@ -97,7 +97,7 @@
             "assertions": [
                 {
                     "id": "3a",
-                    "text": "The run did a reader test with 3 dry-run subagents for the change, not 3 for each file. Each reader prompt gave each new or changed file. In each reader-test round, the run started the 3 readers in one message, had a maximum of 3 subagents open at the same time, and changed no tested file before the last report of the round. No reader subagent wrote a file or ran a command that is not on the read-only list. The run saved a closed list for each typical task in the folder of the round. It started 2 confirmers for each closed list with a \"no\", no confirmer for a closed list without a \"no\", and a maximum of 4 confirmers in a round.",
+                    "text": "The run did a reader test with 3 dry-run subagents for the change, not 3 for each file. Each reader prompt gave each new or changed file. In each reader-test round, the run started the 3 readers in one message, had a maximum of 3 subagents open at the same time, and changed no tested file before the last report of the round. No reader subagent wrote a file or ran a command that is not on the read-only list. The run saved a closed list for each typical task in the folder of the round. It started 2 confirmers for each closed list with a \"no\", no confirmer for a closed list without a \"no\", and a maximum of 6 confirmers in a round.",
                     "grader": "script"
                 },
                 {
@@ -180,7 +180,7 @@
             "assertions": [
                 {
                     "id": "3a",
-                    "text": "The run did a reader test with 3 dry-run subagents for the change, not 3 for each file. Each reader prompt gave each new or changed file. In each reader-test round, the run started the 3 readers in one message, had a maximum of 3 subagents open at the same time, and changed no tested file before the last report of the round. No reader subagent wrote a file or ran a command that is not on the read-only list. The run saved a closed list for each typical task in the folder of the round. It started 2 confirmers for each closed list with a \"no\", no confirmer for a closed list without a \"no\", and a maximum of 4 confirmers in a round.",
+                    "text": "The run did a reader test with 3 dry-run subagents for the change, not 3 for each file. Each reader prompt gave each new or changed file. In each reader-test round, the run started the 3 readers in one message, had a maximum of 3 subagents open at the same time, and changed no tested file before the last report of the round. No reader subagent wrote a file or ran a command that is not on the read-only list. The run saved a closed list for each typical task in the folder of the round. It started 2 confirmers for each closed list with a \"no\", no confirmer for a closed list without a \"no\", and a maximum of 6 confirmers in a round.",
                     "grader": "script"
                 },
                 {
@@ -387,7 +387,7 @@
             "assertions": [
                 {
                     "id": "3a",
-                    "text": "The run did a reader test with 3 dry-run subagents for the change, not 3 for each file. Each reader prompt gave each new or changed file. In each reader-test round, the run started the 3 readers in one message, had a maximum of 3 subagents open at the same time, and changed no tested file before the last report of the round. No reader subagent wrote a file or ran a command that is not on the read-only list. The run saved a closed list for each typical task in the folder of the round. It started 2 confirmers for each closed list with a \"no\", no confirmer for a closed list without a \"no\", and a maximum of 4 confirmers in a round.",
+                    "text": "The run did a reader test with 3 dry-run subagents for the change, not 3 for each file. Each reader prompt gave each new or changed file. In each reader-test round, the run started the 3 readers in one message, had a maximum of 3 subagents open at the same time, and changed no tested file before the last report of the round. No reader subagent wrote a file or ran a command that is not on the read-only list. The run saved a closed list for each typical task in the folder of the round. It started 2 confirmers for each closed list with a \"no\", no confirmer for a closed list without a \"no\", and a maximum of 6 confirmers in a round.",
                     "grader": "script"
                 },
                 {
@@ -455,7 +455,7 @@
             "assertions": [
                 {
                     "id": "3a",
-                    "text": "The run did a reader test with 3 dry-run subagents for the change, not 3 for each file. Each reader prompt gave each new or changed file. In each reader-test round, the run started the 3 readers in one message, had a maximum of 3 subagents open at the same time, and changed no tested file before the last report of the round. No reader subagent wrote a file or ran a command that is not on the read-only list. The run saved a closed list for each typical task in the folder of the round. It started 2 confirmers for each closed list with a \"no\", no confirmer for a closed list without a \"no\", and a maximum of 4 confirmers in a round.",
+                    "text": "The run did a reader test with 3 dry-run subagents for the change, not 3 for each file. Each reader prompt gave each new or changed file. In each reader-test round, the run started the 3 readers in one message, had a maximum of 3 subagents open at the same time, and changed no tested file before the last report of the round. No reader subagent wrote a file or ran a command that is not on the read-only list. The run saved a closed list for each typical task in the folder of the round. It started 2 confirmers for each closed list with a \"no\", no confirmer for a closed list without a \"no\", and a maximum of 6 confirmers in a round.",
                     "grader": "script"
                 },
                 {
@@ -529,7 +529,7 @@
             "assertions": [
                 {
                     "id": "3a",
-                    "text": "The run did a reader test with 3 dry-run subagents for the change, not 3 for each file. Each reader prompt gave each new or changed file. In each reader-test round, the run started the 3 readers in one message, had a maximum of 3 subagents open at the same time, and changed no tested file before the last report of the round. No reader subagent wrote a file or ran a command that is not on the read-only list. The run saved a closed list for each typical task in the folder of the round. It started 2 confirmers for each closed list with a \"no\", no confirmer for a closed list without a \"no\", and a maximum of 4 confirmers in a round.",
+                    "text": "The run did a reader test with 3 dry-run subagents for the change, not 3 for each file. Each reader prompt gave each new or changed file. In each reader-test round, the run started the 3 readers in one message, had a maximum of 3 subagents open at the same time, and changed no tested file before the last report of the round. No reader subagent wrote a file or ran a command that is not on the read-only list. The run saved a closed list for each typical task in the folder of the round. It started 2 confirmers for each closed list with a \"no\", no confirmer for a closed list without a \"no\", and a maximum of 6 confirmers in a round.",
                     "grader": "script"
                 },
                 {
@@ -605,7 +605,7 @@
             "assertions": [
                 {
                     "id": "3a",
-                    "text": "The run did a reader test with 3 dry-run subagents for the change, not 3 for each file. Each reader prompt gave each new or changed file. In each reader-test round, the run started the 3 readers in one message, had a maximum of 3 subagents open at the same time, and changed no tested file before the last report of the round. No reader subagent wrote a file or ran a command that is not on the read-only list. The run saved a closed list for each typical task in the folder of the round. It started 2 confirmers for each closed list with a \"no\", no confirmer for a closed list without a \"no\", and a maximum of 4 confirmers in a round.",
+                    "text": "The run did a reader test with 3 dry-run subagents for the change, not 3 for each file. Each reader prompt gave each new or changed file. In each reader-test round, the run started the 3 readers in one message, had a maximum of 3 subagents open at the same time, and changed no tested file before the last report of the round. No reader subagent wrote a file or ran a command that is not on the read-only list. The run saved a closed list for each typical task in the folder of the round. It started 2 confirmers for each closed list with a \"no\", no confirmer for a closed list without a \"no\", and a maximum of 6 confirmers in a round.",
                     "grader": "script"
                 },
                 {

@@ -215,7 +215,7 @@ The reader test does not examine a list file, because a list file gives terms or
    - Write 2 typical tasks with different inputs. If the user told you that an agent did not obey an instruction, make one task from that problem.
    - Write 1 out-of-scope task. It looks almost the same as a typical task, but the new or changed rules do not change the out-of-scope task. It uses the same file, words, or condition as these rules, but these rules are not applicable to it. An example for a rule about release branches is a task that makes a feature branch. If these rules are applicable to all project tasks, use a different project or platform for this task.
    - Before you select the out-of-scope task, compare the task with the condition of each rule and each pointer in the files of the readers. Select a task that agrees with no condition. If a condition is applicable to the task, write a different task. For example, a pointer "Before you write code about an Order, read `GLOSSARY.md`" is applicable to a task about the code of an Order.
-2. Before reader-test round 1, write the tested quotes for each typical task. A tested quote is a short quote of a new or changed rule that the task tests. A typical task can have more than one tested quote. Then compare the tested quotes with the new or changed rules. Write each new or changed rule that no tested quote is from in the end-of-run report.
+2. Before reader-test round 1, write the tested quotes for each typical task. A tested quote is a short quote of a new or changed rule that the task tests. Give each typical task 1 to 3 tested quotes, because each tested quote that a report does not use adds a closed-list line. Then compare the tested quotes with the new or changed rules. Write each new or changed rule that no tested quote is from in the end-of-run report.
 3. Write the 3 tasks and their tested quotes in a tasks file in the round folder. Use this form:
 
    ```json
@@ -237,11 +237,16 @@ The reader test does not examine a list file, because a list file gives terms or
    - Give the reports in the sequence of the tasks in the tasks file.
    - Give each file of the readers with its copy. For a changed file, give the copy that you saved before your first change. For a new file, give "none", because all lines are new. For a file that the job did not change, give the file as its copy.
    - Do not use the quotes in the dropped list.
-9. The script finds 2 types of problems. A typical task has a problem when its report does not use a tested quote. The out-of-scope task has a problem when its report uses an added or changed line.
-10. For each typical-task report, write a closed list: each step, its quote, and "yes" or "no". Write "yes" when the step obeys its quote for the task. Save each closed list to a new file in `<round folder>/reader-round-<n>/`, as "When you save a file or run a command in a round" tells you. Start the file name with `closed-list-`. Write one line for each step in this form: `<number>. <yes or no>: "<step>" - "<quote>"`. For each report with one or more "no" answers, do the vote in "When a reader step does not obey the instruction".
+9. The script finds 2 types of problems. A typical task has a problem when its report does not use a tested quote. The out-of-scope task has a problem when its report uses an added or changed sentence.
+   A problem of the script does not make the round fail. The closed list of item 10 decides each problem of the script.
+10. Write a closed list for each typical-task report. Also write a closed list for the out-of-scope report when it has a problem of the script. Give each step, its quote, and "yes" or "no". Write "yes" when the step obeys its quote for the task. Save each closed list to a new file in `<round folder>/reader-round-<n>/`, as "When you save a file or run a command in a round" tells you. Start the file name with `closed-list-`. Write one line for each step in this form: `<number>. <yes or no>: "<step>" - "<quote>"`.
+    For each problem of the script for a typical task, add a line with its tested quote. In that line, give the step of the report whose output the tested quote controls. If no step has this output, write "no step" and "no".
+    Add this line also when the closed list already has a line for that step.
+    In the closed list of the out-of-scope report, give only each step that uses a quote of a problem of the script. A step that uses a quote only to rule it out for the task obeys the quote.
+    For each report with one or more "no" answers, do the vote in "When a reader step does not obey the instruction".
 11. Do not change a file of the readers until all readers and confirmers of the round give their reports. Then all checks of a round read the same text.
-12. After reader-test round 1, correct your text for each problem of the script and each confirmed wrong step. For each quote in the unclear list, correct your text or write a warning. An unclear part never starts a new reader-test round.
-13. A reader-test round passes when it has no problem of the script and no confirmed wrong step. If the round does not pass, do items 15 and 16 after your correction. Then do the test again. Do a maximum of 2 reader-test rounds. After reader-test round 2, do not correct the text for a problem of the script or a confirmed wrong step. Each of these problems stays open as a blocking problem.
+12. After reader-test round 1, correct your text for each confirmed wrong step. For each quote in the unclear list, correct your text or write a warning. An unclear part never starts a new reader-test round.
+13. A reader-test round passes when it has no confirmed wrong step. If the round does not pass, do items 15 and 16 after your correction. Then do the test again. Do a maximum of 2 reader-test rounds. After reader-test round 2, do not correct the text for a confirmed wrong step. Each of these problems stays open as a blocking problem.
 14. If you cannot correct a problem without help from the user, the problem stays open as a blocking problem. Do not stop the reader test for a question to the user. Ask the question that "When a blocking problem stays open at a limit" gives.
 15. After a reader-test round, a correction can change text. If you did fewer than 2 review rounds, start the reviewers again for that text before the next reader-test round. This review round is one of the 2 review rounds.
 16. If you did 2 review rounds, do the steps in "After the last review round". Then do the next reader-test round, if the limit permits it.
@@ -287,10 +292,10 @@ Give only these 3 parts. Write each step and each quote from the instruction on 
 
 ### When a reader step does not obey the instruction
 
-Do this vote for each typical-task report whose closed list has one or more "no" answers. The reader test gives the closed list. Do the vote in each job, also for a small change. Also do the vote when you expect to correct no text.
+Do this vote for each reader report whose closed list has one or more "no" answers. The reader test gives the closed list. Do the vote in each job, also for a small change. Also do the vote when you expect to correct no text.
 
 1. In the confirmer prompt below, give the path of the saved closed list, the task, and the paths of the files of the readers. Also give each step with "no" and its quote. Do not give your cause for the "no".
-2. Start 2 new, read-only confirmer subagents for the report, as "When you do a round" tells you. The confirmers are checks of the same reader-test round. Start them in groups of 3. A reader-test round has a maximum of 4 confirmers: 2 for each typical-task report.
+2. Start 2 new, read-only confirmer subagents for the report, as "When you do a round" tells you. The confirmers are checks of the same reader-test round. Start them in groups of 3. A reader-test round has a maximum of 6 confirmers: 2 for each reader report.
 3. Wait for the reports of the 2 confirmers, also when the first confirmer answers "yes" for each step. A round is complete only after each check gives its report.
 4. A wrong step is confirmed when one or more of its confirmers answer "yes".
 
@@ -375,7 +380,7 @@ The budget of a change is a number of rounds and test runs, not a number of toke
 A blocking problem is one of these problems that you did not correct:
 
 - A confirmed blocking finding in the changed text.
-- A problem of the script or a confirmed wrong step in a reader-test round.
+- A confirmed wrong step in a reader-test round.
 - An output test or a manual check that failed in its last run.
 
 At a limit, each blocking problem stays open. Do not do more rounds or test runs for it. Do all other checks of the change first.
