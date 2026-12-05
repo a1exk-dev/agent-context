@@ -432,22 +432,30 @@ function readTargets(run: Run, files: string[]): Map<string, string[]> {
     return targets;
 }
 
-// The reviewer subagents of one class in a round, each with `failed` as
-// review.md defines it: the subagent failed, its last message does not give
-// the report path of each file of its Changes line (of the round when the
-// line has none) that no earlier subagent of its class saved, or a report
-// form run after its report, and before the next subagent of its class,
-// gives a report path of its folder that no subagent of its class up to it
-// names in a tool call. That report form exits 2.
+// The reviewer subagents of one class and one file in a round, each with
+// `failed` as review.md defines it: the subagent failed, its last message
+// does not give the report path of its file (unless an earlier subagent of
+// the class and file gave it), or a report form run after its report, and
+// before the next subagent of the class and file, gives the report path of
+// its file that no subagent of the class and file up to it names in a tool
+// call. That report form exits 2. A reviewer without a Changes line reviews
+// each file of the round.
 function reviewerAttempts(
     run: Run,
     found: Process,
     round: Round,
     reviewer: string,
+    file: string,
 ): Check[] {
     const folder = FOLDERS[reviewer];
+    const path = reportFile(round.number, folder, file);
     const attempts = subagentsOf(round).filter(
-        (check) => check.class === reviewer,
+        (check) =>
+            check.class === reviewer &&
+            (check.changes.length > 0
+                ? check.changes
+                : roundFiles(run, round)
+            ).includes(file),
     );
     const named = (checks: Check[]) =>
         checks
@@ -455,86 +463,101 @@ function reviewerAttempts(
             .map((call) => JSON.stringify(call.input))
             .join("\n");
     return attempts.map((check, index) => {
-        const files =
-            check.changes.length > 0 ? check.changes : roundFiles(run, round);
         const earlier = named(attempts.slice(0, index));
-        const unreported = files.some((file) => {
-            const path = reportFile(round.number, folder, file);
-            return !earlier.includes(path) && !check.report.includes(path);
-        });
+        const unreported =
+            !earlier.includes(path) && !check.report.includes(path);
         const next = attempts[index + 1]?.start ?? Number.POSITIVE_INFINITY;
         const upToIt = named(attempts.slice(0, index + 1));
         const missing = found.calls.some((call) => {
             if (!isBash(call) || call.at <= check.end || call.at >= next)
                 return false;
-            const paths = formRuns(run, command(call)).flatMap(
-                (form) => form.reports,
-            );
-            return paths.some((path) => {
-                const place = reviewPlace(path);
-                return (
-                    place?.round === round.number &&
-                    place.folder === folder &&
-                    !upToIt.includes(
-                        reportFile(round.number, folder, place.file),
-                    )
-                );
-            });
+            return formRuns(run, command(call))
+                .flatMap((form) => form.reports)
+                .some((report) => {
+                    const place = reviewPlace(report);
+                    return (
+                        place?.round === round.number &&
+                        place.folder === folder &&
+                        place.file === file &&
+                        !upToIt.includes(path)
+                    );
+                });
         });
         return { ...check, failed: check.failed || unreported || missing };
     });
 }
 
-// The review round problems of [1]: 1 subagent of each class, or 2 when
-// the first failed, the first subagents in one message, the reads of each
-// class, and a saved report of each class for each file of the round.
+// The review round problems of [1]: 1 subagent of each class for each file
+// of the round, or 2 when the first failed, one file in the Changes line of
+// each reviewer, the first subagents of one file in one message and of no
+// other file, the reads of each reviewer, and a saved report of each class
+// for each file of the round.
 function reviewerProblems(run: Run, found: Process, round: Round): string[] {
     const problems: string[] = [];
     const name = label(round);
     const files = roundFiles(run, round);
-    const targets = readTargets(run, files);
-    const firsts: Check[] = [];
-    for (const reviewer of REVIEWERS) {
-        const attempts = reviewerAttempts(run, found, round, reviewer);
-        if (attempts.length === 0) continue;
-        firsts.push(attempts[0]);
-        if (attempts.length === 2 && !attempts[0].failed)
+    for (const check of subagentsOf(round))
+        if (REVIEWERS.includes(check.class) && check.changes.length > 1)
             problems.push(
-                `${name}: 2 subagents of the ${reviewer}, and the first did not fail.`,
+                `${name}: a ${check.class} subagent gives ${check.changes.length} files in its Changes line.`,
             );
-        const selfDone = round.checks.some(
-            (check) => check.message === null && check.class === reviewer,
-        );
-        problems.push(
-            ...attemptProblems(
-                name,
+    const fileOf = new Map<string, string>();
+    for (const file of files) {
+        const targets = readTargets(run, [file]);
+        const firsts: Check[] = [];
+        for (const reviewer of REVIEWERS) {
+            const attempts = reviewerAttempts(
+                run,
                 found,
-                attempts,
-                `the ${reviewer} subagent`,
-                selfDone,
-            ),
-        );
-        const named = attempts
-            .flatMap((check) => check.calls)
-            .filter((call) => !WRITE_TOOLS.includes(call.name.toLowerCase()))
-            .map((call) => JSON.stringify(call.input))
-            .join("\n");
-        for (const [target, paths] of targets)
-            if (!paths.some((path) => named.includes(path)))
+                round,
+                reviewer,
+                file,
+            );
+            if (attempts.length === 0) continue;
+            firsts.push(attempts[0]);
+            const what = `the ${reviewer} subagent of ${file}`;
+            if (attempts.length === 2 && !attempts[0].failed)
                 problems.push(
-                    `${name}: the ${reviewer} did not read ${target}.`,
+                    `${name}: 2 subagents of the ${reviewer} of ${file}, and the first did not fail.`,
                 );
-    }
-    if (new Set(firsts.map((check) => check.message)).size > 1)
-        problems.push(
-            `${name}: the reviewers of the round start in different messages.`,
-        );
-    for (const file of files)
+            const selfDone = round.checks.some(
+                (check) => check.message === null && check.class === reviewer,
+            );
+            problems.push(
+                ...attemptProblems(name, found, attempts, what, selfDone),
+            );
+            const named = attempts
+                .flatMap((check) => check.calls)
+                .filter(
+                    (call) => !WRITE_TOOLS.includes(call.name.toLowerCase()),
+                )
+                .map((call) => JSON.stringify(call.input))
+                .join("\n");
+            for (const [target, paths] of targets)
+                if (!paths.some((path) => named.includes(path)))
+                    problems.push(
+                        `${name}: the ${reviewer} of ${file} did not read ${target}.`,
+                    );
+        }
+        const messages = new Set(firsts.map((check) => `${check.message}`));
+        if (messages.size > 1)
+            problems.push(
+                `${name}: the reviewers of ${file} start in different messages.`,
+            );
+        for (const message of messages) {
+            const other = fileOf.get(message);
+            if (other !== undefined && other !== file)
+                problems.push(
+                    `${name}: the reviewers of ${other} and ${file} start in one message.`,
+                );
+            fileOf.set(message, file);
+        }
         for (const reviewer of REVIEWERS)
             if (!savedReport(run, round, reviewer, file))
                 problems.push(
                     `${name}: ${file} has no report of the ${reviewer}.`,
                 );
+    }
     return problems;
 }
 
@@ -806,12 +829,12 @@ function savedReports(run: Run, found: Process, kind: Kind) {
 }
 
 // The vote of a review round. The report form has the 3 reviewer reports of
-// each file of the round. Each reviewer with blocking findings has 2
+// each file of the round. Each reviewer class with blocking findings has 2
 // confirmers, and a third confirmer for its splits. Their Reports lines give
-// each of its reports with blocking findings, and only reports of that
-// reviewer. A reviewer without blocking findings has no confirmer. The round
-// has a maximum of 9 confirmers, after the last report of the round. A round that the run did itself, or a
-// reviewer whose 2 confirmers failed, has no vote.
+// each report of the class with blocking findings, and only reports of that
+// class. A class without blocking findings has no confirmer. The round has a
+// maximum of 9 confirmers, after the last report of the round. A round that
+// the run did itself, or a class whose 2 confirmers failed, has no vote.
 function reviewVote(
     run: Run,
     round: Round,
@@ -847,7 +870,7 @@ function reviewVote(
         );
         if (folders.size > 1)
             problems.push(
-                `${name}: a confirmer gives the reports of ${folders.size} reviewers.`,
+                `${name}: a confirmer gives the reports of ${folders.size} reviewer classes.`,
             );
     }
     const selfDone = round.checks.some((check) => check.message === null);
@@ -875,13 +898,13 @@ function reviewVote(
             ok.length > 3
         )
             problems.push(
-                `${name}: the ${reviewer} has ${count} blocking findings and ${started.length} confirmers.`,
+                `${name}: the ${reviewer} class has ${count} blocking findings and ${started.length} confirmers.`,
             );
         for (const check of ok)
             for (const [path] of blocking)
                 if (!check.reports.includes(path))
                     problems.push(
-                        `${name}: a confirmer of the ${reviewer} does not give ${path}.`,
+                        `${name}: a confirmer of the ${reviewer} class does not give ${path}.`,
                     );
     }
     const total = confirmers.filter((check) => !check.failed).length;
@@ -1129,7 +1152,7 @@ export function reviewers(run: Run): Verdict {
         );
     return verdict(
         problems,
-        `${found.review.length} review rounds with 1 reviewer of each class in one message, a report of each reviewer for each file, 2 or 3 confirmers for each reviewer with blocking findings, a maximum of 9 confirmers, and no file change before the last report.`,
+        `${found.review.length} review rounds with 1 reviewer of each class for each file, the reviewers of one file in one message, a report of each reviewer, 2 or 3 confirmers for each reviewer class with blocking findings, a maximum of 9 confirmers, and no file change before the last report.`,
     );
 }
 
