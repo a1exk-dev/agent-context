@@ -175,3 +175,11 @@ Applies when: adding a term check to `scripts/check.ts` of the agent-instruction
 Guidance: Keep the words of the "Do not use" column as examples for the author. Give them no script check. Leave rules 1.11 and 6.2 to the ASD-STE100 reviewer.
 
 Reason: The same word often names a different item, for example "header" for the first line of a commit message. A scan of the Skills and Rules gave about 100 hits and 0 true findings. No confirmed 1.11 or 6.2 finding of review rounds 1 to 25 used a word of the column. See "Which term checks go into scripts/check.ts?" (#299).
+
+## Each reviewer examines one file
+
+Applies when: changing how many reviewers `skills/writing/agent-instructions/references/review.md` starts, or what one reviewer examines.
+
+Guidance: Start one reviewer of each class for each file of a round, with all rules of its class. Do not give one reviewer all files, one rule group, or one section. Keep one vote for each reviewer class: 2 Confirmers for the reports of all files of that class, and a third Confirmer for the splits.
+
+Reason: The measurement "Recall of the review.md reviewers and of rule-group reviewers" (#310) compared these units. One reviewer for each file confirmed 14.3 points more ASD-STE100 findings than one reviewer for all files. For ISO 24495-1, the difference was 10.7 points. One ASD-STE100 rule group for all files confirmed 4.3 points fewer than one file, with 5 reviewers in place of 1. The Operator decided this in "Does each reviewer examine one rule group or one section?" (#298) and "One reviewer for each class and file in review.md" (#313).

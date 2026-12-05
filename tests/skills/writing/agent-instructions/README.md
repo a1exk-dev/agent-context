@@ -59,12 +59,13 @@ The budget of a change to an Agent instruction is a number of rounds and test ru
 |---|---|---|
 | 1 reviewer | about 115K | #248: 9 reviewers, about 1.03M |
 | 1 Confirmer | about 44K | #248: 8 Confirmers, about 0.35M |
-| 1 review round | max about 0.75M | 3 reviewers and max 9 Confirmers |
+| 1 review round of 1 file | max about 0.75M | 3 reviewers and max 9 Confirmers |
+| Each more file in a review round | about 0.35M | 3 reviewers: one of each class for each file (#313) |
 | 1 reader-test round | max about 0.4M | 3 readers and max 6 Confirmers, a reader counted as about 50K |
 | 1 output-test run | about 2.7M | #211 matrix: 27.3M for 10 runs on Opus, graders not counted |
 | 1 manual check run | no data | The implementation effort records the cost of the first runs |
 
-Example: a change that touches 1 output test and no manual check costs at most about 2 × 0.75M + 2 × 0.4M + 2 × 2.7M = 7.7M tokens. Most changes pass round 1 and cost much less.
+Example: a change of 1 file that touches 1 output test and no manual check costs at most about 2 × 0.75M + 2 × 0.4M + 2 × 2.7M = 7.7M tokens. Most changes pass round 1 and cost much less.
 
 ## Load test
 

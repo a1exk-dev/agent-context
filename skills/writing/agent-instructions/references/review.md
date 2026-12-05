@@ -18,7 +18,7 @@ The check script of this skill examines each rule that ends with "(script check)
 
 ## When you do a round
 
-Each round contains the checks of all files that it examines. Do not do a different series of rounds for each file. For the round limits, count the rounds of all files together, because the limits are for the full change. "When a blocking problem stays open at a limit" gives the limits. A review round has 3 reviewers: one reviewer of each class for the sections in the `Changes:` line.
+Each round contains the checks of all files that it examines. Do not do a different series of rounds for each file. For the round limits, count the rounds of all files together, because the limits are for the full change. "When a blocking problem stays open at a limit" gives the limits. A review round has one reviewer of each class for each file in the round list. Each reviewer examines the changed sections of its file.
 
 The Markdown files of a review target are these files:
 
@@ -28,20 +28,20 @@ The Markdown files of a review target are these files:
 
 A pointer target that is not in this list is not a file of the review target.
 
-The round list gives the files of a review round, in the alphabetical sequence of their paths. In each review round, the round list contains each file in the `Changes:` line of the reviewer prompt.
+The round list gives the files of a review round, in the alphabetical sequence of their paths. In each review round, the round list contains each file in the `Changes:` lines of the reviewer prompts.
 
 Each review round and each reader-test round has these steps:
 
-1. In a review round, start the 3 reviewers in one message.
+1. In a review round, start the reviewers in groups by file, in the sequence of the round list. Start the reviewers of one file in one message. After you get all reports of a group, start the next group.
 2. After you have the input of the confirmers or the readers, start them in groups of 3. For the confirmers of a review round, the input is the confirm lists of "During and after a review round". Put the 3 readers of a reader-test round in one group. Start each group in one message. After you get all reports of a group, start the next group. Codex permits a maximum of 3 subagents at the same time.
 3. Wait for the reports of all subagents of the round:
    - Claude Code: Wait for one message for each subagent.
    - Codex: Call `wait_agent` again until each subagent gives its report. Before you get all reports, do not stop, because a stopped main agent gets no report. If the `close_agent` tool is available, close each subagent after its report. The maximum of 3 subagents includes each open subagent.
    - OpenCode: Wait for the message that gives the reports of all `task` tool calls.
 4. Before you get all reports of the round, do not change a file that the round examines. This makes sure that all subagents of the round read the same text.
-5. A subagent fails when the tool call that starts it gives an error. A confirmer or a reader also fails when it stops without a report. A reviewer also fails when its last message does not give the report path of each file in the round list. Examine the report folder of a reviewer only after its last message. When the report form gives exit code 2 for a missing report path, the reviewer of that report folder also failed. If a subagent fails, do not wait for a report from it. For a confirmer or a reader, its group is complete without that report. Start the other groups of the round as item 2 tells you. Then get all other reports of the round. On Codex, if the `close_agent` tool is available, close each failed subagent. Then start one new subagent for each failed subagent, as items 1 to 3 tell you. Start the new reviewers in one message. Give each new reviewer the same prompt and the same report folder as the failed reviewer. Do not add a list of files to that prompt. With this sequence, a maximum of 3 subagents operate at the same time.
+5. A subagent fails when the tool call that starts it gives an error. A confirmer or a reader also fails when it stops without a report. A reviewer also fails when its last message does not give the report path of its file. Examine the report folder of a reviewer only after its last message. When the report form gives exit code 2 for a missing report path, the reviewer of that file and that report folder also failed. If a subagent fails, do not wait for a report from it. For a reviewer, a confirmer, or a reader, its group is complete without that report. Start the other groups of the round as items 1 and 2 tell you. Then get all other reports of the round. On Codex, if the `close_agent` tool is available, close each failed subagent. Then start one new subagent for each failed subagent, as items 1 to 3 tell you. Start the new reviewers in one message. Give each new reviewer the same prompt and the same report folder as the failed reviewer. With this sequence, a maximum of 3 subagents operate at the same time.
 6. If a new subagent also fails, do these checks as "When no subagent is available" tells you:
-   - Each review check whose report is missing, for a reviewer whose new subagent failed. A report is missing for each file in the round list that has no report in the report folder of that reviewer.
+   - Each review check of a reviewer whose new subagent failed. Do this check only when the report folder of that reviewer has no report of its file.
    - Each check of a confirmer or a reader whose new subagent failed.
    - Each check of the round that you did not start.
    - All checks of the later review rounds and reader-test rounds. The tool that starts subagents failed 2 times for the same check.
@@ -58,9 +58,9 @@ Each review round and each reader-test round has these steps:
 
 ## When you start the reviewers
 
-Before you start the reviewers, find the list files in "Terms in this skill" in `SKILL.md`. Give no list file in the `Changes:` line of the loading reviewer. When each changed file is a list file, start only the ASD-STE100 reviewer and the ISO 24495-1 reviewer in each round. For a list file, use only these 2 reviewers and their 2 reports. Where `review.md` gives 3 reviewers, 3 reports, or the same `Changes:` line for each reviewer, give no list file to the loading reviewer. The loading reviewer gives no report for a list file.
+Before you start the reviewers, find the list files in "Terms in this skill" in `SKILL.md`. For a list file, start no loading reviewer. Start only the ASD-STE100 reviewer and the ISO 24495-1 reviewer of that file, and use only their 2 reports. Where `review.md` gives 3 reviewers or 3 reports for a file, a list file has these 2 reviewers and 2 reports. The loading reviewer gives no report for a list file.
 
-In each round, start 3 new reviewer subagents for the sections in the `Changes:` line, one of each class, as "When you do a round" tells you:
+In each round, start one new reviewer subagent of each class for each file in the round list, as "When you do a round" tells you:
 
 | Reviewer | Rules | Reference files |
 |---|---|---|
@@ -70,7 +70,7 @@ In each round, start 3 new reviewer subagents for the sections in the `Changes:`
 
 The pointer targets are the files that the pointers in the files of the review target identify. The glossary and `MEMORY.md` are not pointer targets. A reviewer reviews the glossary and `MEMORY.md` only when the job changed them, through the `Changes:` line. Each reviewer reads the prompt in this file to know the requirements for its reports. A reviewer does only the review that the author gave to it.
 
-Copy this prompt for each reviewer. Replace only the placeholders. Do not change the report requirements. Keep the lines for the reviewer that you start. Remove the text in angle brackets at the start of these lines. Remove the lines for the other reviewers. In the write job, also remove the 2 prompt lines that start with "For a section that the author moved" and "Also give a finding for each text that the author moved". Give the same `Review target:` line, `Changes:` line, and pointer targets to each reviewer.
+Copy this prompt for each reviewer. Replace only the placeholders. Do not change the report requirements. Keep the lines for the reviewer that you start. Remove the text in angle brackets at the start of these lines. Remove the lines for the other reviewers. In the write job, also remove the 2 prompt lines that start with "For a section that the author moved" and "Also give a finding for each text that the author moved". Give the same `Review target:` line and pointer targets to each reviewer. In the `Changes:` line of a reviewer, give only the file of that reviewer.
 
 ```text
 You are the <name> reviewer for Agent instructions: files that an agent reads as instructions.
@@ -82,7 +82,7 @@ Do not run commands that change files, Git data, or external services.
 Exception: save your reports in your report folder, as this prompt tells you. Write no other file.
 
 Review target: <for each review target: the absolute path of its first file, for example the SKILL.md file of a Skill, or AGENTS.md>
-Changes: <for each Markdown file that the job made or changed: its absolute path and its changed sections, or "all" for a new file. For a new file that contains only moved sections, write "no changed sections". In round 2, give only the sections that the previous round changed. In the edit job, include the pointer of each section that you moved, but not the text of that section>
+Changes: <for the one Markdown file of this reviewer: its absolute path and its changed sections, or "all" for a new file. For a new file that contains only moved sections, write "no changed sections". In round 2, give only the sections that the previous round changed. In the edit job, include the pointer of each section that you moved, but not the text of that section>
 Report folder: <absolute path of <round folder>/round-<n>/loading/, <round folder>/round-<n>/ste/, or <round folder>/round-<n>/iso/>
 Job: <"the write job" or "the edit job">
 Project folder: <absolute path>
@@ -153,7 +153,7 @@ Do not add other notes or questions.
 
 1. Each round examines only the sections in the `Changes:` line. In round 1 of the edit job, give each section of the changed part in the `Changes:` line. For a section that you moved, give only its pointer. Only the text of the sections in the `Changes:` line is the changed text. The changed text of the write job is all text of each new file. The reviewers read the full files and the pointer targets only for context.
 2. Before you change a file of the round, run the report form of the check script once for each file in the round list. Run it as "When you run the check script" in `SKILL.md` tells you. Give the 3 reports of that file: `<round folder>/round-<n>/loading/<file path>.md`, `<round folder>/round-<n>/ste/<file path>.md`, and `<round folder>/round-<n>/iso/<file path>.md`. Do not give a report of a different file. In that command, write the full absolute path of the file under review and of each report file. Do not use `*`, because the command must show which reports the script examined. Also obey the items for a command in "When you save a file or run a command in a round". The script refuses a path with `$` or `*`. Use only the findings in the blocking list and the advisory list. Do not use the findings in the dropped list.
-3. For each reviewer with one or more reports in the confirm lists of the round, do the vote in "When a reviewer has blocking findings". The folder after `round-<n>/` in the path of a report gives its reviewer. Do not start confirmers for a reviewer that has no report in a confirm list. Before you get all confirmer reports of the round, do not correct a file.
+3. For each reviewer class with one or more reports in the confirm lists of the round, do the vote in "When a reviewer class has blocking findings". The folder after `round-<n>/` in the path of a report gives its class. Do not start confirmers for a class that has no report in a confirm list. Before you get all confirmer reports of the round, do not correct a file.
 4. The findings to use are the script findings and the confirmed blocking findings in the changed text. Item 5 gives the findings that you do not correct. For each other finding, correct your text, or reject the finding. Record each sentence that you change for a confirmed blocking finding, with the rule of that finding. Item 5 uses this record in the next round. Put each script finding about text that you cannot edit in a warning. To reject a finding, give the rule that permits the text. For example, a rule can permit quoted text. Write each finding that you reject in a warning.
 5. Put each of these findings in a warning, with its rule. Do not correct the text of these findings:
    - Each finding in the advisory list.
@@ -161,17 +161,17 @@ Do not add other notes or questions.
    - Each finding about the words of a moved section, also a finding of the loading reviewer about the place of these words.
    - Each new finding for a different rule on a sentence that you changed for a confirmed blocking finding in the previous round. This tie-break ranks no rules. It stops 2 rules from changing one sentence again in each round.
 6. A round passes when you accept no script finding and no confirmed blocking finding in the changed text. A finding that you reject with a warning does not make the round fail. A finding in a warning never makes a round fail. The self-check stops when a round passes, or after round 2.
-7. If the round does not pass, start all 3 reviewers again in the next round, but only for the sections that the previous round changed. Give these sections in the `Changes:` line. A section is changed when one or more of its lines changed. To find these sections, compare each file and its copy in the folder of the previous round, for example with `diff`. Do not find them from memory. A correction for one source can make the text incorrect for a different source.
+7. If the round does not pass, do the next round only for the files with sections that the previous round changed. Start one reviewer of each class again for each of these files. In the `Changes:` line of each reviewer, give only these sections of its file. A section is changed when one or more of its lines changed. To find these sections, compare each file and its copy in the folder of the previous round, for example with `diff`. Do not find them from memory. A correction for one source can make the text incorrect for a different source.
 8. After round 2, do not correct the text for a confirmed blocking finding that you accept. Each of these findings stays open as a blocking problem. Correct the script findings. Then do the steps in "After the last review round" on the text that these corrections changed.
 
-### When a reviewer has blocking findings
+### When a reviewer class has blocking findings
 
-Do this vote for each reviewer with one or more reports in the confirm lists of the round. Do the vote in each job, also for a small change. Also do the vote when you expect to reject the findings, because only the vote decides which blocking findings count.
+Do this vote for each reviewer class with one or more reports in the confirm lists of the round. A reviewer class is the loading reviewers, the ASD-STE100 reviewers, or the ISO 24495-1 reviewers of the round. Do the vote in each job, also for a small change. Also do the vote when you expect to reject the findings, because only the vote decides which blocking findings count.
 
-1. In the confirmer prompt below, give the paths of the reports of that reviewer in the confirm lists. Also give each finding of these reports in the blocking lists, with the path of its file, its rule, and its text. Give the findings numbers in one series across all files. Do not give the Problem field or the Correction field of the reviewer.
-2. Start 2 new, read-only confirmer subagents for the reviewer, as "When you do a round" tells you. The confirmers are checks of the same round. Start them in groups of 3. Start the 2 confirmers also when the reports have many findings, because only a confirmer can confirm a blocking finding. Wait for the reports of the 2 confirmers, also when the first confirmer answers "yes" for each finding. A round is complete only after each check gives its report.
+1. In the confirmer prompt below, give the paths of the reports of that class in the confirm lists. Also give each finding of these reports in the blocking lists, with the path of its file, its rule, and its text. Give the findings numbers in one series across all files. Do not give the Problem field or the Correction field of the reviewer.
+2. Start 2 new, read-only confirmer subagents for the class, as "When you do a round" tells you. The confirmers are checks of the same round. Start them in groups of 3. Start the 2 confirmers also when the reports have many findings, because only a confirmer can confirm a blocking finding. Wait for the reports of the 2 confirmers, also when the first confirmer answers "yes" for each finding. A round is complete only after each check gives its report.
 3. When a confirmer gives no answer line for a finding, that confirmer answered "no" for that finding. A split is a finding with one "yes" and one "no" from the 2 confirmers.
-4. If the reviewer has one or more splits, start 1 new, read-only confirmer subagent for the reviewer after the reports of the 2 confirmers. Give it the same Reports line as the 2 confirmers. In its Findings line, give only the splits, with their numbers from the first 2 confirmers. Wait for its report. A review round has a maximum of 9 confirmers: 2 for each reviewer, and a third confirmer for each reviewer with splits.
+4. If the class has one or more splits, start 1 new, read-only confirmer subagent for the class after the reports of the 2 confirmers. Give it the same Reports line as the 2 confirmers. In its Findings line, give only the splits, with their numbers from the first 2 confirmers. Wait for its report. A review round has a maximum of 9 confirmers: 2 for each class, and a third confirmer for each class with splits.
 5. A blocking finding is confirmed when 2 of its confirmers answer "yes".
 
 Copy this prompt for each confirmer. Replace only the placeholders.
@@ -181,7 +181,7 @@ Check class: confirmer
 This task is read-only. Only read files. Do not edit, make, move, or delete files.
 Do not run commands that change files, Git data, or external services.
 
-Reports: <absolute paths of the reports of one reviewer in the confirm lists of the round>
+Reports: <absolute paths of the reports of one reviewer class in the confirm lists of the round>
 Findings: <for each finding in the blocking lists of these reports: a number, the absolute path of the file under review, the rule in quotation marks, and the text in quotation marks>
 
 Read each file under review from the disk.
@@ -424,7 +424,7 @@ Do the checks in this sequence:
 
 1. In each review round, do each review check that no subagent did. Do the reviewer classes in the sequence of the reviewer table. For each class, do the files in the sequence of the round list.
 2. Start each reviewer report with its title, for example "Round 2: ASD-STE100 review, skills/x/SKILL.md". Then write the blocking checklist of the reviewer prompt. Give each finding in the form of the reviewer prompt. Keep the necessary lists apart from the findings. Give no other items.
-3. Do not do the vote of "When a reviewer has blocking findings". Each finding in the blocking list counts as a confirmed blocking finding. When the new subagent of a confirmer also fails, each finding of that vote also counts as a confirmed blocking finding.
+3. Do not do the vote of "When a reviewer class has blocking findings". Each finding in the blocking list counts as a confirmed blocking finding. When the new subagent of a confirmer also fails, each finding of that vote also counts as a confirmed blocking finding.
    Also do not do the vote of "When a reader step does not obey the instruction". Each "no" in a closed list counts as a confirmed wrong step.
 4. Correct your text after each round. Then do the next round, or write that the self-check stopped.
 5. After the self-check stops, do each reader task that no subagent did, one after the other. Use these titles, with the number of the reader-test round:

@@ -38,7 +38,7 @@ file, or a Rule quote that is in no rule that ends with "(blocking)" or
 "(advisory)". It sorts the other findings by the mark of their rule. The
 confirm list gives each report with one or more findings in the blocking
 list, and tells the author to give these findings to the confirmers of
-the reviewer of that report.
+the reviewer class of that report.
 
 Report form for reader reports: give --file <file> --copy <saved copy|none>
 for each file of the readers, add --tasks <tasks file>, and give one reader
@@ -1542,7 +1542,7 @@ function reportForm(argv: string[]): number {
         const count = blockingCounts.get(report) ?? 0;
         if (count === 0) return [];
         const action =
-            "Give the blocking findings of this report to the confirmers of its reviewer.";
+            "Give the blocking findings of this report to the confirmers of its reviewer class.";
         return [{ report, blocking: count, action }];
     });
     process.stdout.write(

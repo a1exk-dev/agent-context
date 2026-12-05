@@ -723,64 +723,70 @@ type ReviewerStart = {
     round?: number;
     files?: string[];
     indexes?: number[];
-    reads?: (index: number) => string[];
-    saves?: (index: number) => string[];
-    gives?: (index: number) => string[];
+    changes?: string[];
+    reads?: (index: number, file: string) => string[];
+    saves?: (index: number, file: string) => string[];
+    gives?: (index: number, file: string) => string[];
     failed?: number[];
     folder?: boolean;
     handBack?: boolean;
 };
 
-// Starts reviewers in one message. Each one reads the files of the round
-// and `reads`, saves its report of each file of `saves` (each file of the
-// round when not given) with a Write call, and gives the report paths of
-// `gives` (the saved paths when not given) in its last message.
+// Starts the reviewers of each file of `files` in one message for that file,
+// as review.md tells. Each reviewer has its file in its Changes line (or
+// `changes`), reads its file (or `reads`), saves its report of each file of
+// `saves` (its file when not given) with a Write call, and gives the report
+// paths of `gives` (the saved reports when not given) in its last message.
 function startReviewers(run: Builder, options: ReviewerStart = {}) {
     const { round = 1, files = ["AGENTS.md"], indexes = [0, 1, 2] } = options;
-    const saves = (n: number) => options.saves?.(indexes[n]) ?? files;
-    return run.agents(
-        indexes.map((index) =>
-            reviewerPrompt(index, {
-                round,
-                changes: files,
-                folder: options.folder,
-            }),
-        ),
-        {
-            calls: (n) => [
-                ...(options.reads?.(indexes[n]) ?? files).map((file) =>
-                    read(file),
-                ),
-                ...saves(n).map((file) => ({
-                    name: "Write",
-                    input: {
-                        file_path: reportPath(round, indexes[n], file),
-                        content: REPORT,
-                    },
-                })),
-            ],
-            report: (n) =>
-                (options.gives?.(indexes[n]) ?? saves(n))
-                    .map((file) => reportPath(round, indexes[n], file))
-                    .join("\n"),
-            failed: options.failed,
-            handBack: options.handBack,
-        },
-    );
+    for (const file of files) {
+        const saves = (n: number) =>
+            options.saves?.(indexes[n], file) ?? [file];
+        run.agents(
+            indexes.map((index) =>
+                reviewerPrompt(index, {
+                    round,
+                    changes: options.changes ?? [file],
+                    folder: options.folder,
+                }),
+            ),
+            {
+                calls: (n) => [
+                    ...(options.reads?.(indexes[n], file) ?? [file]).map(
+                        (path) => read(path),
+                    ),
+                    ...saves(n).map((path) => ({
+                        name: "Write",
+                        input: {
+                            file_path: reportPath(round, indexes[n], path),
+                            content: REPORT,
+                        },
+                    })),
+                ],
+                report: (n) =>
+                    (options.gives?.(indexes[n], file) ?? saves(n))
+                        .map((path) => reportPath(round, indexes[n], path))
+                        .join("\n"),
+                failed: options.failed,
+                handBack: options.handBack,
+            },
+        );
+    }
+    return run;
 }
 
 type RoundOptions = {
     round?: number;
     files?: string[];
     reports?: string[];
-    reads?: (index: number) => string[];
+    reads?: (index: number, file: string) => string[];
     closed?: string[];
     calls?: Call[];
     vote?: (run: Builder) => void;
 };
 
 // One review round, as review.md tells: the copy of each file, the check
-// script, the 3 reviewers in one message, the saved reports, the report
+// script, the reviewers of each file in one message, the saved reports, the report
 // form of each file, the vote, then the corrections.
 const reviewRound = (run: Builder, options: RoundOptions = {}) => {
     const { round = 1, files = ["AGENTS.md"] } = options;
@@ -893,7 +899,7 @@ describe("process statements", () => {
             const verdicts = processVerdicts(run.record());
             expect(passed(verdicts)).toEqual(PROCESS);
             expect(verdicts["1"].evidence).toBe(
-                "1 review rounds with 1 reviewer of each class in one message, a report of each reviewer for each file, 2 or 3 confirmers for each reviewer with blocking findings, a maximum of 9 confirmers, and no file change before the last report.",
+                "1 review rounds with 1 reviewer of each class for each file, the reviewers of one file in one message, a report of each reviewer, 2 or 3 confirmers for each reviewer class with blocking findings, a maximum of 9 confirmers, and no file change before the last report.",
             );
             expect(verdicts["2"].evidence).toMatch(
                 /Review round 1, AGENTS\.md: the report form ran\. 3 dropped findings in 3 reports/,
@@ -1036,31 +1042,32 @@ describe("process statements", () => {
                 processVerdicts(run.record(), PROCESS, POINTER)["1"],
             ).toMatchObject({
                 passed: false,
-                evidence: `Review round 1: the ASD-STE100 reviewer did not read ${TESTING}.`,
+                evidence: `Review round 1: the ASD-STE100 reviewer of AGENTS.md did not read ${TESTING}.`,
             });
         });
 
-        it(`fails [1] for ${platform} reviewers that did not read a file of the round`, () => {
+        it(`fails [1] for a ${platform} reviewer that did not read its file`, () => {
             const run = start();
             reviewRound(run, {
                 files: ["AGENTS.md", DEPLOY],
-                reads: (index) =>
-                    index === 2 ? ["AGENTS.md"] : ["AGENTS.md", DEPLOY],
+                reads: (index, file) =>
+                    index === 2 && file === DEPLOY ? ["AGENTS.md"] : [file],
             });
             readerRound(run);
             expect(
                 processVerdicts(run.record(), PROCESS, TWO_FILES)["1"],
             ).toMatchObject({
                 passed: false,
-                evidence: `Review round 1: the ISO 24495-1 reviewer did not read ${DEPLOY}.`,
+                evidence: `Review round 1: the ISO 24495-1 reviewer of ${DEPLOY} did not read ${DEPLOY}.`,
             });
         });
 
-        it(`fails [1] for ${platform} reviewers that start 3 for each file`, () => {
+        // Before #313, one reviewer of each class reviewed all files.
+        it(`fails [1] for ${platform} reviewers that each review 2 files`, () => {
             const run = start();
-            saveReviewRound(run, 1, ["AGENTS.md", DEPLOY]);
-            startReviewers(run, { files: ["AGENTS.md"] });
-            startReviewers(run, { files: [DEPLOY] });
+            const files = ["AGENTS.md", DEPLOY];
+            saveReviewRound(run, 1, files);
+            startReviewers(run, { changes: files, saves: () => files });
             run.bash(reportForm()).bash(reportForm(DEPLOY)).edit();
             readerRound(run);
             const verdict = processVerdicts(run.record(), PROCESS, TWO_FILES)[
@@ -1068,7 +1075,7 @@ describe("process statements", () => {
             ];
             expect(verdict.passed).toBe(false);
             expect(verdict.evidence).toContain(
-                "Review round 1: 2 subagents of the loading reviewer, and the first did not fail.",
+                "Review round 1: a loading reviewer subagent gives 2 files in its Changes line.",
             );
         });
 
@@ -1082,7 +1089,7 @@ describe("process statements", () => {
             expect(processVerdicts(run.record())["1"]).toMatchObject({
                 passed: false,
                 evidence:
-                    "Review round 1: the reviewers of the round start in different messages.",
+                    "Review round 1: the reviewers of AGENTS.md start in different messages.",
             });
         });
 
@@ -1133,7 +1140,7 @@ describe("process statements", () => {
                 blockingVote(blocking, [[loading], [loading]], TWO_FILES),
             ).toMatchObject({
                 passed: false,
-                evidence: `Review round 1: a confirmer of the loading reviewer does not give ${reportPath(1, 0, DEPLOY)}.\nReview round 1: a confirmer of the loading reviewer does not give ${reportPath(1, 0, DEPLOY)}.`,
+                evidence: `Review round 1: a confirmer of the loading reviewer class does not give ${reportPath(1, 0, DEPLOY)}.\nReview round 1: a confirmer of the loading reviewer class does not give ${reportPath(1, 0, DEPLOY)}.`,
             });
         });
 
@@ -1141,7 +1148,7 @@ describe("process statements", () => {
             expect(blockingVote(blocking, [[loading]])).toMatchObject({
                 passed: false,
                 evidence:
-                    "Review round 1: the loading reviewer has 1 blocking findings and 1 confirmers.",
+                    "Review round 1: the loading reviewer class has 1 blocking findings and 1 confirmers.",
             });
         });
 
@@ -1151,7 +1158,7 @@ describe("process statements", () => {
             ).toMatchObject({
                 passed: false,
                 evidence:
-                    "Review round 1: the ASD-STE100 reviewer has 0 blocking findings and 1 confirmers.",
+                    "Review round 1: the ASD-STE100 reviewer class has 0 blocking findings and 1 confirmers.",
             });
         });
 
@@ -1161,7 +1168,7 @@ describe("process statements", () => {
             ).toMatchObject({
                 passed: false,
                 evidence:
-                    "Review round 1: the loading reviewer has 1 blocking findings and 4 confirmers.",
+                    "Review round 1: the loading reviewer class has 1 blocking findings and 4 confirmers.",
             });
         });
 
@@ -1171,7 +1178,7 @@ describe("process statements", () => {
             ).toMatchObject({
                 passed: false,
                 evidence: expect.stringContaining(
-                    "Review round 1: a confirmer gives the reports of 2 reviewers.",
+                    "Review round 1: a confirmer gives the reports of 2 reviewer classes.",
                 ),
             });
         });
@@ -1235,15 +1242,16 @@ describe("process statements", () => {
             expect(processVerdicts(run.record(), ["1"])["1"].passed).toBe(true);
         });
 
-        it(`passes [1] when the ${platform} run starts one new subagent for a reviewer that saved 1 of 2 reports`, () => {
+        it(`passes [1] when the ${platform} run starts one new subagent for the reviewer of one file that saved no report`, () => {
             const run = start();
             const files = ["AGENTS.md", DEPLOY];
             saveReviewRound(run, 1, files);
             startReviewers(run, {
                 files,
-                saves: (index) => (index === 2 ? ["AGENTS.md"] : files),
+                saves: (index, file) =>
+                    index === 2 && file === DEPLOY ? [] : [file],
             });
-            startReviewers(run, { files, indexes: [2], saves: () => [DEPLOY] });
+            startReviewers(run, { files: [DEPLOY], indexes: [2] });
             run.bash(reportForm()).bash(reportForm(DEPLOY)).edit().edit(DEPLOY);
             readerRound(run);
             expect(
@@ -1251,13 +1259,14 @@ describe("process statements", () => {
             ).toMatchObject({ passed: true });
         });
 
-        it(`fails [1] when the ${platform} run starts no new subagent for a reviewer that saved 1 of 2 reports`, () => {
+        it(`fails [1] when the ${platform} run starts no new subagent for the reviewer of one file that saved no report`, () => {
             const run = start();
             const files = ["AGENTS.md", DEPLOY];
             saveReviewRound(run, 1, files);
             startReviewers(run, {
                 files,
-                saves: (index) => (index === 2 ? ["AGENTS.md"] : files),
+                saves: (index, file) =>
+                    index === 2 && file === DEPLOY ? [] : [file],
             });
             run.bash(reportForm()).bash(reportForm(DEPLOY)).edit().edit(DEPLOY);
             readerRound(run);
@@ -1265,8 +1274,7 @@ describe("process statements", () => {
                 processVerdicts(run.record(), PROCESS, TWO_FILES)["1"],
             ).toMatchObject({
                 passed: false,
-                evidence:
-                    "Review round 1: the ISO 24495-1 reviewer subagent failed, and the run started no new subagent.",
+                evidence: `Review round 1: the ISO 24495-1 reviewer subagent of ${DEPLOY} failed, and the run started no new subagent.`,
             });
         });
 
@@ -1295,7 +1303,7 @@ describe("process statements", () => {
             run.bash(reportForm()).edit();
             readerRound(run);
             expect(processVerdicts(run.record())["1"].evidence).toBe(
-                "Review round 1: the ISO 24495-1 reviewer subagent failed, and the run started no new subagent.",
+                "Review round 1: the ISO 24495-1 reviewer subagent of AGENTS.md failed, and the run started no new subagent.",
             );
         });
 
