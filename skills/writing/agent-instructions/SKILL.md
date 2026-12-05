@@ -117,7 +117,7 @@ The check script requires Node.js 22.18 or later.
 The check script `scripts/check.ts` is in the folder of this `SKILL.md` file. It examines each rule that ends with "(script check)". When you do the self-check, `references/review.md` tells you when to run the check script. Run it with `node`, as this command shows:
 
 ```sh
-node <skill folder>/scripts/check.ts <file>... --project <project folder> --glossary <glossary path or none> > <JSON file>
+node <skill folder>/scripts/check.ts <file>... --project <project folder> > <JSON file>
 ```
 
 - Replace `<skill folder>` with the absolute path of the folder of this `SKILL.md` file.

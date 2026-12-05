@@ -214,32 +214,23 @@ type InstructionFinding = {
     problem: string;
 };
 
-// Runs the check script on the Agent instructions of the project in `root`.
-// Repo files use the GLOSSARY.md of the project. Shipped files run in other
-// projects, so they use no glossary. Third-party Skills in .claude/skills/ are
-// not checked. The check script runs on the runtime of this process, so
+// Runs the check script on the Agent instructions of the project in `root`:
+// the repo files and the shipped files. Third-party Skills in .claude/skills/
+// are not checked. The check script runs on the runtime of this process, so
 // `bun run check` runs it on Bun.
 export function checkInstructions(
     root: string,
     allowList: AllowedHit[],
 ): Finding[] {
-    const glossary = existsSync(join(root, "GLOSSARY.md"))
-        ? "GLOSSARY.md"
-        : "none";
-    const repoFiles = [
+    const files = [
         ...["AGENTS.md", "CLAUDE.md", "GLOSSARY.md", "MEMORY.md"].filter(
             (path) => existsSync(join(root, path)),
         ),
         ...markdownFiles(root, "docs/agents"),
-    ];
-    const shippedFiles = [
         ...markdownFiles(root, "skills"),
         ...markdownFiles(root, "rules"),
     ];
-    return [
-        ...runInstructionScript(root, repoFiles, glossary),
-        ...runInstructionScript(root, shippedFiles, "none"),
-    ]
+    return runInstructionScript(root, files)
         .map((finding) => ({
             ...finding,
             rule: finding.rule ?? finding.heading,
@@ -262,12 +253,11 @@ export function checkInstructions(
 function runInstructionScript(
     root: string,
     files: string[],
-    glossary: string,
 ): InstructionFinding[] {
     if (files.length === 0) return [];
     const run = spawnSync(
         process.execPath,
-        [instructionScript, ...files, "--project", ".", "--glossary", glossary],
+        [instructionScript, ...files, "--project", "."],
         { cwd: root, encoding: "utf8" },
     );
     if (run.status !== 0 && run.status !== 1)

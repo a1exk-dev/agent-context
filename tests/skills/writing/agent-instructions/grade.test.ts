@@ -786,7 +786,7 @@ const reviewRound = (run: Builder, options: RoundOptions = {}) => {
     const { round = 1, files = ["AGENTS.md"] } = options;
     saveReviewRound(run, round, files, options.reports);
     run.bash(
-        `${CHECK} ${files.map((file) => `${WORK}/${file}`).join(" ")} --project ${WORK} --glossary none > ${DIR}/round-${round}/script.json`,
+        `${CHECK} ${files.map((file) => `${WORK}/${file}`).join(" ")} --project ${WORK} > ${DIR}/round-${round}/script.json`,
     );
     startReviewers(run, { round, files, reads: options.reads });
     for (const file of files) run.bash(reportForm(file, round));

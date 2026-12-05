@@ -146,11 +146,11 @@ Reason: In M10 of the git-commit Skill, the main agent did not load the Skill in
 
 ## The glossary only permits a word in a review
 
-Applies when: changing the reviewers of the agent-instructions Skill, its rule marks, or the glossary checks of its `scripts/check.ts`.
+Applies when: changing the reviewers of the agent-instructions Skill, its rule marks, or the term checks of its `scripts/check.ts`.
 
 Guidance: Give no reviewer `MEMORY.md` or the glossary as a rule source. A reviewer reads the glossary only to examine a word that it found, and the glossary can then permit the word. Give no mark and no script check to a rule that compares the text with the glossary. A reviewer reviews `MEMORY.md` or the glossary only when the job changed that file.
 
-Reason: The Skill runs in projects that have no glossary and no `MEMORY.md`. In round 4 of "One review and one full output-test matrix" (#265), 2 of the 6 confirmed findings came only from the `_Avoid_` list of this repo. The Operator decided this in "Reviewers do not depend on the glossary or MEMORY.md" (#268).
+Reason: The Skill runs in projects that have no glossary and no `MEMORY.md`. In round 4 of "One review and one full output-test matrix" (#265), 2 of the 6 confirmed findings came only from the `_Avoid_` list of this repo. The Operator decided this in "Reviewers do not depend on the glossary or MEMORY.md" (#268). "Which term checks go into scripts/check.ts?" (#299) removed the bold-term check, the last check of `scripts/check.ts` that read the glossary.
 
 ## Each Skill has 2 links for the agents of this repository
 
@@ -167,3 +167,11 @@ Applies when: writing the tested quotes of a reader test for `skills/writing/age
 Guidance: Do not use a line of a prompt in `skills/writing/agent-instructions/references/review.md` as a tested quote. Use a line outside the prompts, for example a step or a rule.
 
 Reason: A reader copies the lines of a prompt into its report but quotes only the placeholder lines. A reader can also quote its own reader prompt, because the reader prompt holds the same lines as `skills/writing/agent-instructions/references/review.md`. See "Do the labels "Instruction files:" and "Report:" in review.md stay?" (#291).
+
+## The "Do not use" column gives no script check
+
+Applies when: adding a term check to `scripts/check.ts` of the agent-instructions Skill, or changing the "Do not use" column of `skills/writing/agent-instructions/references/technical-terms.md`.
+
+Guidance: Keep the words of the "Do not use" column as examples for the author. Give them no script check. Leave rules 1.11 and 6.2 to the ASD-STE100 reviewer.
+
+Reason: The same word often names a different item, for example "header" for the first line of a commit message. A scan of the Skills and Rules gave about 100 hits and 0 true findings. No confirmed 1.11 or 6.2 finding of review rounds 1 to 25 used a word of the column. See "Which term checks go into scripts/check.ts?" (#299).
