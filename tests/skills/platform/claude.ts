@@ -8,6 +8,8 @@ import {
     existsSync,
     mkdirSync,
     mkdtempSync,
+    readdirSync,
+    readFileSync,
     rmSync,
     writeFileSync,
 } from "node:fs";
@@ -18,7 +20,7 @@ import {
     spawnTimed,
     lines as streamLines,
 } from "../writing/agent-instructions/eval-lib.ts";
-import type { Adapter, RunRequest } from "./adapter.ts";
+import type { Adapter, RunRequest, SessionValues } from "./adapter.ts";
 import { type Env, withoutOtherMarkers } from "./detect.ts";
 import {
     hitUsageLimit,
@@ -117,6 +119,7 @@ export function parseClaude(lines: string[], options: ParseOptions): RunRecord {
                 id: parent,
                 description: String(calls.get(parent)?.input.description ?? ""),
                 model: null,
+                effort: "unknown",
                 steps: [],
                 lastMessage: "",
             };
@@ -193,13 +196,47 @@ export function parseClaude(lines: string[], options: ParseOptions): RunRecord {
     };
 }
 
+const configDir = (env: Env) =>
+    env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude");
+
 // The login file of Claude Code on Linux and Windows, and on macOS when the
 // Keychain has no login.
 function credentialsFile(env: Env): string {
-    return join(
-        env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude"),
-        ".credentials.json",
-    );
+    return join(configDir(env), ".credentials.json");
+}
+
+// The model of the last assistant line of the transcript, or null when the
+// transcript has no such line. A line that does not parse gives no model.
+function lastModel(file: string): string | null {
+    const lines = readFileSync(file, "utf8").split("\n");
+    for (const line of lines.reverse()) {
+        const event = parseLine(line)[0];
+        if (event?.type !== "assistant") continue;
+        const model = event.message?.model;
+        return typeof model === "string" && model !== "" ? model : null;
+    }
+    return null;
+}
+
+// The model and the effort of the main session. The model comes from the
+// transcript `<config>/projects/*/<CLAUDE_CODE_SESSION_ID>.jsonl`, the effort
+// from $CLAUDE_EFFORT. A transcript that the adapter cannot find, read, or
+// parse gives no model. With no $CLAUDE_EFFORT, the effort is `default`.
+export function readClaudeSession(env: Env): SessionValues {
+    const effort = env.CLAUDE_EFFORT || "default";
+    const id = env.CLAUDE_CODE_SESSION_ID;
+    const projects = join(configDir(env), "projects");
+    if (!id || !existsSync(projects)) return { model: null, effort };
+    for (const project of readdirSync(projects)) {
+        const file = join(projects, project, `${id}.jsonl`);
+        if (!existsSync(file)) continue;
+        try {
+            return { model: lastModel(file), effort };
+        } catch {
+            return { model: null, effort };
+        }
+    }
+    return { model: null, effort };
 }
 
 // Copies only the login of Claude Code into the temporary home `home`: the
@@ -297,12 +334,17 @@ async function checkLogin(env: Env): Promise<void> {
     }
 }
 
-async function run(request: RunRequest): Promise<RunRecord> {
-    const options = { skill: request.skill, forced: request.force };
+// The command of a run. With the effort `default`, the command gives no
+// effort, so that the run uses the default of the model.
+export function claudeCommand(
+    request: Pick<
+        RunRequest,
+        "prompt" | "skill" | "force" | "model" | "effort"
+    >,
+): string[] {
     const prompt = request.force
         ? `/${request.skill} ${request.prompt}`
         : request.prompt;
-    const home = makeHome(request.env);
     const cmd = [
         "claude",
         "-p",
@@ -315,6 +357,14 @@ async function run(request: RunRequest): Promise<RunRecord> {
         "--model",
         request.model,
     ];
+    if (request.effort !== "default") cmd.push("--effort", request.effort);
+    return cmd;
+}
+
+async function run(request: RunRequest): Promise<RunRecord> {
+    const options = { skill: request.skill, forced: request.force };
+    const home = makeHome(request.env);
+    const cmd = claudeCommand(request);
     const { proc, exited } = spawnTimed(
         cmd,
         {
@@ -359,6 +409,7 @@ async function run(request: RunRequest): Promise<RunRecord> {
 export const claude: Adapter = {
     platform: "claude",
     checkLogin,
+    readSession: readClaudeSession,
     installSkill(work, source) {
         cpSync(source, join(work, ".claude", "skills", basename(source)), {
             recursive: true,

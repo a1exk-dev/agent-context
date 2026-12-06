@@ -19,9 +19,14 @@ The runner needs [Bun](https://bun.sh) and Git on the host, because it starts th
 
 The runner finds its harness from the marker variable of the harness that started it: `CLAUDECODE=1`, `CODEX_THREAD_ID`, or `OPENCODE=1`. With no marker or more than one marker, the runner stops. Then give the harness with `--platform`, which always wins. Only the `claude` adapter exists now. Each run gets a temporary home with only the login of the harness, so no user-level Skill or configuration reaches the run. When a run in a temporary home cannot log in, the runner stops before the first run and tells you what to do.
 
+The runner has no default model and no default effort. `--model` and `--effort` always win. Without these flags, the runner reads the model and the effort of the main session, the session of the harness that started the runner. On Claude Code, the runner reads the model from the transcript of the main session and the effort from `$CLAUDE_EFFORT`. The runner reads the main session only when the runs use the harness of the main session. With `--platform` for a different harness, or with no marker, give `--model` and `--effort`. When the runner has no model or no effort, it stops before the first run and names the missing flag. The effort `default` passes no effort, so the run uses the default effort of the model. A main session with no effort gives `default`.
+
 ```sh
 bun tests/skills/engineering/git-commit/run-evals.ts --out /tmp/gc-evals/iteration-1
+bun tests/skills/engineering/git-commit/run-evals.ts --out /tmp/gc-evals/iteration-2 --model claude-opus-5-5 --effort high
 ```
+
+`timing.json` of each run and the result file of the load test keep the requested and the actual model and effort of each run and of each subagent. For each actual value that differs from its requested value, the runner prints one warning line. The run still counts. Claude Code does not report the effort of a run, so the runner does not compare the effort on Claude Code.
 
 The runner runs a maximum of 5 runs at the same time (`--jobs 5`), and refuses a `--jobs` value above 5. When a run hits the usage limit, the runner writes a `LIMIT_HIT` file in the folder of the run. Run that test again later.
 

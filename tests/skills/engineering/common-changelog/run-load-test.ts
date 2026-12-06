@@ -22,7 +22,7 @@ const USAGE = `Run the common-changelog load test with \`claude -p\`.
 
 Usage:
   bun run-load-test.ts --out <result.json> [--ids 1,9] [--runs 3] [--jobs 5]
-                       [--model claude-opus-5-5] [--timeout 300]`;
+                       [--model <model>] [--effort <effort>] [--timeout 300]`;
 
 type Request = LoadRequest & { steps?: string[] };
 

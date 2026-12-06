@@ -32,7 +32,7 @@ const USAGE = `Run the common-changelog output tests with \`claude -p\`.
 
 Usage:
   bun run-evals.ts --out <iteration-dir> [--ids 1,3] [--configs with_skill,without_skill]
-                   [--jobs 5] [--model claude-opus-5-5] [--timeout 1800]`;
+                   [--jobs 5] [--model <model>] [--effort <effort>] [--timeout 1800]`;
 
 async function run(ev: Eval, config: string, options: OutputOptions) {
     const evalDir = join(options.out, `eval-${ev.name}`);

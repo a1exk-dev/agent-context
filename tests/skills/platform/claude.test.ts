@@ -4,7 +4,12 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { parseClaude, runEnv } from "./claude.ts";
+import {
+    claudeCommand,
+    parseClaude,
+    readClaudeSession,
+    runEnv,
+} from "./claude.ts";
 import { renderTranscript, type Step } from "./run-record.ts";
 
 const FIXTURES = join(import.meta.dirname, "fixtures/claude");
@@ -223,5 +228,79 @@ describe("parseClaude", () => {
             { skill: "git-commit", forced: false },
         );
         expect(record.outcome).toBe("limit");
+    });
+});
+
+describe("readClaudeSession", () => {
+    // Lines of a real Claude Code 2.1.337 transcript, with the content cut.
+    // The first assistant line had the model claude-opus-5-5, as the other
+    // lines have. The test changed it, to show that only the last line counts.
+    const config = join(FIXTURES, "session");
+    const session = "27b0600d-47b1-4a4b-9119-74a7eb6c3e84";
+
+    it("reads the model of the last assistant line and $CLAUDE_EFFORT", () => {
+        expect(
+            readClaudeSession({
+                CLAUDE_CONFIG_DIR: config,
+                CLAUDE_CODE_SESSION_ID: session,
+                CLAUDE_EFFORT: "high",
+            }),
+        ).toEqual({ model: "claude-opus-5-5", effort: "high" });
+    });
+
+    it("gives the effort default with no $CLAUDE_EFFORT", () => {
+        expect(
+            readClaudeSession({
+                CLAUDE_CONFIG_DIR: config,
+                CLAUDE_CODE_SESSION_ID: session,
+            }),
+        ).toEqual({ model: "claude-opus-5-5", effort: "default" });
+    });
+
+    it.each([
+        [
+            "a transcript that does not parse",
+            "5c1e0a77-0000-4000-8000-000000000001",
+        ],
+        ["no transcript", "00000000-0000-4000-8000-000000000000"],
+        ["no session id", undefined],
+    ])("gives no model for %s", (_, id) => {
+        expect(
+            readClaudeSession({
+                CLAUDE_CONFIG_DIR: config,
+                CLAUDE_CODE_SESSION_ID: id,
+                CLAUDE_EFFORT: "high",
+            }).model,
+        ).toBeNull();
+    });
+
+    it("gives no model when the config folder has no projects folder", () => {
+        expect(
+            readClaudeSession({
+                CLAUDE_CONFIG_DIR: join(FIXTURES, "none"),
+                CLAUDE_CODE_SESSION_ID: session,
+            }).model,
+        ).toBeNull();
+    });
+});
+
+describe("claudeCommand", () => {
+    const request = {
+        prompt: "commit this",
+        skill: "git-commit",
+        force: false,
+        model: "claude-opus-5-5",
+    };
+
+    it("passes the requested model and effort", () => {
+        expect(claudeCommand({ ...request, effort: "high" }).slice(-4)).toEqual(
+            ["--model", "claude-opus-5-5", "--effort", "high"],
+        );
+    });
+
+    it("passes no effort for the effort default", () => {
+        const cmd = claudeCommand({ ...request, effort: "default" });
+        expect(cmd).not.toContain("--effort");
+        expect(cmd.slice(-2)).toEqual(["--model", "claude-opus-5-5"]);
     });
 });

@@ -17,10 +17,19 @@ import {
     spawnTimed,
     type ToolCall,
     toolCalls,
+    usageError,
     writeJson,
     writeTiming,
 } from "../writing/agent-instructions/eval-lib.ts";
+import { claude, parseClaude } from "./claude.ts";
 import { type LoadRequest, type LoadRun, loadResults } from "./loops.ts";
+import {
+    actualValues,
+    requestedValues,
+    type ValueFlags,
+    type Values,
+    valueWarnings,
+} from "./values.ts";
 
 export {
     type LoadRequest,
@@ -29,7 +38,25 @@ export {
     readEvalsIn,
 } from "./loops.ts";
 
-export type LoadOptions = { model: string; timeout: number };
+export type LoadOptions = Values & { timeout: number };
+
+// The requested model and effort of the runs, which run on Claude Code. A
+// missing value stops the runner with a message that names the flag.
+export function legacyValues(usage: string, flags: ValueFlags): Values {
+    try {
+        return requestedValues("claude", flags, process.env, claude);
+    } catch (error) {
+        usageError(usage, (error as Error).message);
+    }
+}
+
+// The model and effort flags of `claude`. With the effort `default`, the
+// run uses the default of the model.
+const valueArgs = (values: Values) => [
+    "--model",
+    values.model,
+    ...(values.effort === "default" ? [] : ["--effort", values.effort]),
+];
 type Decide = (calls: ToolCall[], events: ClaudeEvent[]) => boolean | null;
 
 // Reads the stream-json lines of a run until `decide` gives a decision. Only
@@ -87,8 +114,7 @@ export async function loadRun(
         "project,local",
         "--permission-mode",
         "bypassPermissions",
-        "--model",
-        options.model,
+        ...valueArgs(options),
     ];
     const { proc, exited } = spawnTimed(
         cmd,
@@ -126,13 +152,14 @@ export async function loadTestMain<R extends LoadRequest>(
         ids: { type: "string", default: "" },
         runs: { type: "string", default: "3" },
         jobs: { type: "string", default: "5" },
-        model: { type: "string", default: "claude-opus-5-5" },
+        model: { type: "string" },
+        effort: { type: "string" },
         timeout: { type: "string", default: "300" },
     });
     const jobs = jobsOption(usage, values.jobs);
     const runs = integerOption(usage, "runs", values.runs);
     const options: LoadOptions = {
-        model: values.model,
+        ...legacyValues(usage, values),
         timeout: integerOption(usage, "timeout", values.timeout),
     };
     // --ids selects requests by their position in load-requests.json, from 1.
@@ -146,7 +173,11 @@ export async function loadTestMain<R extends LoadRequest>(
         (request) => runOnce(request, options),
     );
     const { summary, results } = loadResults(requests, outcomes, runs);
-    writeJson(values.out, { model: options.model, summary, results });
+    writeJson(values.out, {
+        requested: { model: options.model, effort: options.effort },
+        summary,
+        results,
+    });
     console.log(`${summary.correct}/${summary.total} correct`);
     for (const result of results) {
         const mark = result.correct ? "ok  " : "FAIL";
@@ -173,7 +204,7 @@ export function tokenCount(usage: Record<string, number> | undefined): number {
     ].reduce((sum, key) => sum + (usage?.[key] ?? 0), 0);
 }
 
-export type OutputOptions = { out: string; model: string; timeout: number };
+export type OutputOptions = Values & { out: string; timeout: number };
 
 // Runs one output test with `claude -p` in the test repository `work`. It
 // writes the transcript, the stderr text, and `report.md` of the run.
@@ -198,8 +229,7 @@ export async function outputRun(
         "project,local",
         "--permission-mode",
         "bypassPermissions",
-        "--model",
-        options.model,
+        ...valueArgs(options),
     ];
     if (forceSkill) cmd.push("--append-system-prompt", forceSkill);
     cmd.push(...extraArgs);
@@ -221,19 +251,25 @@ export async function outputRun(
     writeFileSync(join(runDir, "transcript.md"), renderTranscript(events));
     const result = events.findLast((event) => event.type === "result");
     writeFileSync(join(runDir, "outputs", "report.md"), result?.result ?? "");
-    return { raw, events, result, duration };
+    const requested: Values = { model: options.model, effort: options.effort };
+    return { raw, events, result, duration, requested };
 }
 
 // Writes the timing of a run, and LIMIT_HIT when the run hit the usage limit.
-// Gives the line that the runner prints for the run.
+// The timing keeps the requested and the actual model and effort. Gives the
+// lines that the runner prints for the run: one line for the run, and one
+// warning line for each value that differs from its requested value.
 export function finishRun(
     label: string,
     runDir: string,
     work: string,
     run: Awaited<ReturnType<typeof outputRun>>,
 ): string {
-    const { raw, result, duration } = run;
+    const { raw, result, duration, requested } = run;
+    const record = parseClaude(raw.split("\n"), { skill: "", forced: false });
     writeTiming(runDir, tokenCount(result?.usage), duration, {
+        requested,
+        actual: actualValues(record),
         cost_usd: result?.total_cost_usd ?? null,
         work_dir: work,
     });
@@ -244,7 +280,8 @@ export function finishRun(
             "The run hit the usage limit. Do not grade it.\n",
         );
     }
-    return `${label}: ${duration.toFixed(0)}s, result=${result ? "yes" : "no"}${limit ? ", LIMIT HIT" : ""}`;
+    const line = `${label}: ${duration.toFixed(0)}s, result=${result ? "yes" : "no"}${limit ? ", LIMIT HIT" : ""}`;
+    return [line, ...valueWarnings(label, requested, record)].join("\n");
 }
 
 // The command line of an output-test runner: reads the flags and runs each
@@ -259,13 +296,14 @@ export async function outputTestMain<E>(
         ids: { type: "string", default: "" },
         configs: { type: "string", default: "with_skill,without_skill" },
         jobs: { type: "string", default: "5" },
-        model: { type: "string", default: "claude-opus-5-5" },
+        model: { type: "string" },
+        effort: { type: "string" },
         timeout: { type: "string", default: "1800" },
     });
     const jobs = jobsOption(usage, values.jobs);
     const options: OutputOptions = {
         out: values.out,
-        model: values.model,
+        ...legacyValues(usage, values),
         timeout: integerOption(usage, "timeout", values.timeout),
     };
     const configs = values.configs.split(",");

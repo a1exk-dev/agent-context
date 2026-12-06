@@ -17,13 +17,22 @@ export type RunRequest = {
     // The adapter removes the markers of the other harnesses and sets the
     // temporary home.
     env: Env;
+    // The model and the effort in the form of the harness. With the effort
+    // `default`, the adapter passes no effort, so that the run uses the
+    // default of the model.
     model: string;
+    effort: string;
     timeoutSeconds: number;
     // The folder for the raw files of the run, or null to keep none.
     rawDir: string | null;
     // Stops the run early when it gives true for the record so far.
     stop?: (record: RunRecord) => boolean;
 };
+
+// The model and the effort of the main session in the form of its harness.
+// A value that the adapter cannot read is null. A main session with no
+// effort gives the effort `default`.
+export type SessionValues = { model: string | null; effort: string | null };
 
 export type Adapter = {
     platform: Platform;
@@ -33,5 +42,8 @@ export type Adapter = {
     // Copies the Skill folder `source` into the Skill folder of the harness
     // in the test project `work`.
     installSkill(work: string, source: string): void;
+    // Reads the main session from `env`. The runner calls it only when the
+    // main session runs on the harness of this adapter.
+    readSession(env: Env): SessionValues;
     run(request: RunRequest): Promise<RunRecord>;
 };

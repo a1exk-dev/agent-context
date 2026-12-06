@@ -23,6 +23,13 @@ import {
     type ToolStep,
     toolSteps,
 } from "./run-record.ts";
+import {
+    actualValues,
+    requestedValues,
+    type ValueFlags,
+    type Values,
+    valueWarnings,
+} from "./values.ts";
 
 // The adapters that exist. Codex and OpenCode 2 come with their tickets.
 export const ADAPTERS: Partial<Record<Platform, Adapter>> = { claude };
@@ -49,15 +56,17 @@ export function readEvalsIn<E extends { id: number; assertions: unknown[] }>(
 // What a runner gives each run of a test set.
 export type RunContext = {
     adapter: Adapter;
-    model: string;
+    // The requested model and effort of each run.
+    values: Values;
     timeoutSeconds: number;
 };
 
-// Selects the harness and its adapter, and checks the login before the
-// first run. A problem stops the runner with its message.
+// Selects the harness and its adapter, finds the requested model and effort,
+// and checks the login before the first run. A problem stops the runner with
+// its message.
 async function startContext(
     usage: string,
-    values: { platform?: string; model: string; timeout: string },
+    values: ValueFlags & { platform?: string; timeout: string },
 ): Promise<RunContext> {
     let platform: Platform;
     try {
@@ -67,6 +76,12 @@ async function startContext(
     }
     const adapter = ADAPTERS[platform];
     if (!adapter) usageError(usage, `no adapter for ${platform} exists yet`);
+    let requested: Values;
+    try {
+        requested = requestedValues(platform, values, process.env, adapter);
+    } catch (error) {
+        usageError(usage, (error as Error).message);
+    }
     try {
         await adapter.checkLogin(process.env);
     } catch (error) {
@@ -75,7 +90,7 @@ async function startContext(
     }
     return {
         adapter,
-        model: values.model,
+        values: requested,
         timeoutSeconds: integerOption(usage, "timeout", values.timeout),
     };
 }
@@ -87,17 +102,18 @@ export type OutputRequest = Pick<
 
 // Runs one output test in `runDir`. It keeps the raw files in `raw/`, and
 // writes `run-record.json`, `transcript.md`, `outputs/report.md`, and
-// `timing.json`. A run that hit the usage limit also gets `LIMIT_HIT`.
+// `timing.json`. `timing.json` keeps the requested and the actual model and
+// effort. A run that hit the usage limit also gets `LIMIT_HIT`.
 export async function outputRun(
     context: RunContext,
     request: OutputRequest,
     runDir: string,
-): Promise<{ record: RunRecord; seconds: number }> {
+): Promise<{ record: RunRecord; seconds: number; requested: Values }> {
     mkdirSync(join(runDir, "outputs"), { recursive: true });
     const start = performance.now();
     const record = await context.adapter.run({
         ...request,
-        model: context.model,
+        ...context.values,
         timeoutSeconds: context.timeoutSeconds,
         rawDir: join(runDir, "raw"),
     });
@@ -108,7 +124,8 @@ export async function outputRun(
     const { input, output, cacheRead, cacheWrite } = record.tokens;
     writeTiming(runDir, input + output + cacheRead + cacheWrite, seconds, {
         platform: record.platform,
-        model: record.model,
+        requested: context.values,
+        actual: actualValues(record),
         outcome: record.outcome,
         work_dir: request.work,
     });
@@ -118,15 +135,19 @@ export async function outputRun(
             "The run hit the usage limit. Do not grade it.\n",
         );
     }
-    return { record, seconds };
+    return { record, seconds, requested: context.values };
 }
 
-// The line that the runner prints for an output run.
+// The lines that the runner prints for an output run: one line for the run,
+// and one warning line for each value that differs from its requested value.
 export function runLine(
     label: string,
-    run: { record: RunRecord; seconds: number },
+    run: { record: RunRecord; seconds: number; requested: Values },
 ): string {
-    return `${label}: ${run.seconds.toFixed(0)}s, outcome=${run.record.outcome}${run.record.outcome === "limit" ? ", LIMIT HIT" : ""}`;
+    const line = `${label}: ${run.seconds.toFixed(0)}s, outcome=${run.record.outcome}${run.record.outcome === "limit" ? ", LIMIT HIT" : ""}`;
+    return [line, ...valueWarnings(label, run.requested, run.record)].join(
+        "\n",
+    );
 }
 
 // The command line of an output-test runner: reads the flags and runs each
@@ -147,7 +168,8 @@ export async function outputTestMain<E>(
         configs: { type: "string", default: "with_skill,without_skill" },
         jobs: { type: "string", default: "5" },
         platform: { type: "string" },
-        model: { type: "string", default: "claude-opus-5-5" },
+        model: { type: "string" },
+        effort: { type: "string" },
         timeout: { type: "string", default: "1800" },
     });
     const jobs = jobsOption(usage, values.jobs);
@@ -163,6 +185,12 @@ export async function outputTestMain<E>(
 
 export type LoadRequest = { query: string; should_trigger: boolean };
 export type LoadRun = { hit: boolean; calls: string[] };
+// A load run of an adapter also keeps the actual values and the warning
+// lines of its differences.
+export type AdapterLoadRun = LoadRun & {
+    actual: ReturnType<typeof actualValues>;
+    warnings: string[];
+};
 
 export const MAX_LOAD_CALLS = 8;
 
@@ -189,13 +217,13 @@ export async function loadRun(
     context: RunContext,
     request: { prompt: string; work: string; skill: string; env: Env },
     decide: (record: RunRecord) => boolean,
-): Promise<LoadRun> {
+): Promise<AdapterLoadRun> {
     let record: RunRecord;
     try {
         record = await context.adapter.run({
             ...request,
             force: false,
-            model: context.model,
+            ...context.values,
             timeoutSeconds: context.timeoutSeconds,
             rawDir: null,
             stop: loadStop,
@@ -214,6 +242,12 @@ export async function loadRun(
     return {
         hit: decide(record),
         calls: toolSteps(record.steps).map(summarize),
+        actual: actualValues(record),
+        warnings: valueWarnings(
+            request.prompt.slice(0, 60),
+            context.values,
+            record,
+        ),
     };
 }
 
@@ -247,7 +281,7 @@ export function loadResults(
 export async function loadTestMain<R extends LoadRequest>(
     usage: string,
     dir: string,
-    runOnce: (request: R, context: RunContext) => Promise<LoadRun>,
+    runOnce: (request: R, context: RunContext) => Promise<AdapterLoadRun>,
 ): Promise<void> {
     const values = readOptions(usage, {
         out: { type: "string" },
@@ -255,7 +289,8 @@ export async function loadTestMain<R extends LoadRequest>(
         runs: { type: "string", default: "3" },
         jobs: { type: "string", default: "5" },
         platform: { type: "string" },
-        model: { type: "string", default: "claude-opus-5-5" },
+        model: { type: "string" },
+        effort: { type: "string" },
         timeout: { type: "string", default: "300" },
     });
     const jobs = jobsOption(usage, values.jobs);
@@ -272,13 +307,21 @@ export async function loadTestMain<R extends LoadRequest>(
         (request) => runOnce(request, context),
     );
     const { summary, results } = loadResults(requests, outcomes, runs);
+    const warnings = outcomes.flatMap((outcome) => outcome.warnings);
     writeJson(values.out, {
         platform: context.adapter.platform,
-        model: context.model,
+        requested: context.values,
         summary,
-        results,
+        warnings,
+        results: results.map((result, i) => ({
+            ...result,
+            actual: outcomes
+                .slice(i * runs, (i + 1) * runs)
+                .map((outcome) => outcome.actual),
+        })),
     });
     console.log(`${summary.correct}/${summary.total} correct`);
+    for (const warning of warnings) console.log(warning);
     for (const result of results) {
         const mark = result.correct ? "ok  " : "FAIL";
         console.log(

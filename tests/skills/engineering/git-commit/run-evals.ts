@@ -28,7 +28,7 @@ const USAGE = `Run the git-commit output tests on the harness of the session.
 
 Usage:
   bun run-evals.ts --out <iteration-dir> [--ids 1,3] [--configs with_skill,without_skill]
-                   [--platform claude] [--jobs 5] [--model claude-opus-5-5] [--timeout 1800]`;
+                   [--platform claude] [--jobs 5] [--model <model>] [--effort <effort>] [--timeout 1800]`;
 
 async function run(ev: Eval, config: string, out: string, context: RunContext) {
     const evalDir = join(out, `eval-${ev.name}`);

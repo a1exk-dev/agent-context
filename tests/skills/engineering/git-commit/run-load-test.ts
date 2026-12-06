@@ -28,7 +28,7 @@ const USAGE = `Run the git-commit load test on the harness of the session.
 
 Usage:
   bun run-load-test.ts --out <result.json> [--ids 1,11] [--runs 3] [--jobs 5]
-                       [--platform claude] [--model claude-opus-5-5] [--timeout 300]`;
+                       [--platform claude] [--model <model>] [--effort <effort>] [--timeout 300]`;
 
 const REPO: Eval = {
     id: 0,
