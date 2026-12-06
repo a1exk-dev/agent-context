@@ -7,7 +7,7 @@ The check script of this skill examines each rule that ends with "(script check)
 1. Find the tool that starts a subagent:
    - Claude Code: The tool is the `Agent` tool. Its previous name is `Task`. Do not use a `fork` type, because a subagent of this type gets the session history of the main agent.
    - Codex: The tool is `spawn_agent` with `fork_turns="none"`. Without `fork_turns="none"`, `spawn_agent` copies the full session history. If you do not find `spawn_agent`, search for it with `tool_search`. Codex can show some subagent tools only after you search.
-   - OpenCode: The tool is the `task` tool.
+   - OpenCode: The tool is the `subagent` tool. Its previous name is `task`.
 
    If you do not find the tool, also after the search with `tool_search` on Codex, go to the section "When no subagent is available".
 2. Tell the platform clearly to start a new subagent with an empty context window. Start each subagent from the main agent, because a subagent on Codex or OpenCode cannot start subagents.
@@ -15,6 +15,8 @@ The check script of this skill examines each rule that ends with "(script check)
 4. Give each subagent the absolute paths of the reference files that it uses and of the files that it examines. The reference files are in the `references/` folder next to the `SKILL.md` file of this skill.
 5. Start a new subagent for each check: each reviewer and each confirmer in each round, and each reader task. Do not give a second check to a subagent, because that subagent knows the previous text and findings.
 6. Start the subagents of each round as "When you do a round" tells you.
+7. In the tool call that starts a subagent, give no model and no effort, also when the tool has parameters for them. The platform then gives the subagent the model and the effort that the user selected for the main agent.
+8. After the last message of each subagent, do the steps in "When a subagent gives its model line".
 
 ## When you do a round
 
@@ -37,7 +39,7 @@ Each review round and each reader-test round has these steps:
 3. Wait for the reports of all subagents of the round:
    - Claude Code: Wait for one message for each subagent.
    - Codex: Call `wait_agent` again until each subagent gives its report. Before you get all reports, do not stop, because a stopped main agent gets no report. If the `close_agent` tool is available, close each subagent after its report. The maximum of 3 subagents includes each open subagent.
-   - OpenCode: Wait for the message that gives the reports of all `task` tool calls.
+   - OpenCode: Wait for the message that gives the reports of all `subagent` tool calls.
 4. Before you get all reports of the round, do not change a file that the round examines. This makes sure that all subagents of the round read the same text.
 5. A subagent fails when the tool call that starts it gives an error. A confirmer or a reader also fails when it stops without a report. A reviewer also fails when its last message does not give the report path of its file. Examine the report folder of a reviewer only after its last message. When the report form gives exit code 2 for a missing report path, the reviewer of that file and that report folder also failed. If a subagent fails, do not wait for a report from it. For a reviewer, a confirmer, or a reader, its group is complete without that report. Start the other groups of the round as items 1 and 2 tell you. Then get all other reports of the round. On Codex, if the `close_agent` tool is available, close each failed subagent. Then start one new subagent for each failed subagent, as items 1 to 3 tell you. Start the new reviewers in one message. Give each new reviewer the same prompt and the same report folder as the failed reviewer. With this sequence, a maximum of 3 subagents operate at the same time.
 6. If a new subagent also fails, do these checks as "When no subagent is available" tells you:
@@ -122,7 +124,9 @@ For each Markdown file that you review, save one report as <report folder>/<file
 For example, save the report of skills/x/SKILL.md as <report folder>/skills/x/SKILL.md.md.
 Save each report with one tool call, alone in a new message. Wait for its result before you review the next file.
 If the report folder already has the report of a file, do not review that file again. Also do not change that report.
-After you save all reports, give only the list of the saved paths in your last message.
+Read "When you find your model and effort" in the file in the Report requirements line.
+After you save all reports, write your model line as line 1 of your last message.
+Then give only the list of the saved paths in your last message.
 
 Start each report with the blocking checklist, in this form:
 Blocking checklist:
@@ -190,7 +194,9 @@ For each finding, decide whether the text in the file does not obey the rule.
 If a file that a pointer identifies already gives what the rule asks for, answer "no".
 Give one line for each finding in this form:
 <number>. <"yes" if the text does not obey the rule, or "no">: <one sentence that gives the cause>
-Give only these lines. Do not give the work to a subagent.
+Read "When you find your model and effort" in <absolute path of this review.md file>.
+Write your model line as line 1 of your last message.
+After the model line, give only these lines. Do not give the work to a subagent.
 ```
 
 ### After the last review round
@@ -275,7 +281,9 @@ After `--list` or `-l` in these `git branch` and `git tag` commands, you can giv
 In each of these `git` commands, you can write `-C <folder>` after `git`.
 You can use a loop `for <name> in <words>; do <commands>; done` only when each command in the loop is on this list.
 Do not send the output of a command to a file. You can add only `2>/dev/null` or `2>&1` to a command.
-Give this report in 3 parts. Start each part with its heading line, as this form shows:
+Read "When you find your model and effort" in <absolute path of this review.md file>.
+Write your model line as line 1 of your last message.
+After the model line, give this report in 3 parts. Start each part with its heading line, as this form shows:
 Part 1: Steps
 <number>. <one step for the task. Write the steps in sequence.>
 Part 2: Used parts
@@ -287,7 +295,7 @@ If all of the instruction was clear to you, write "None" in part 3.
 Copy each quote from the files of the readers word for word. A script compares each quote with the files of the readers.
 Quote only the files of the readers. Do not quote this prompt.
 In each line of part 2 and part 3, use quotation marks only around the quote from the instruction.
-Give only these 3 parts. Write each step and each quote from the instruction on a different line. Put long text, for example a prompt, at the end of part 1.
+Give only the model line and these 3 parts. Write each step and each quote from the instruction on a different line. Put long text, for example a prompt, at the end of part 1.
 ```
 
 ### When a reader step does not obey the instruction
@@ -316,7 +324,9 @@ Read the files of the readers from the disk.
 For each step, decide whether the step does not obey its quote from the instruction for this task.
 Give one line for each step in this form:
 <number>. <"yes" if the step does not obey its quote, or "no">: <one sentence that gives the cause>
-Give only these lines. Do not give the work to a subagent.
+Read "When you find your model and effort" in <absolute path of this review.md file>.
+Write your model line as line 1 of your last message.
+After the model line, give only these lines. Do not give the work to a subagent.
 ```
 
 ## After the reader test: the output tests and the manual checks
@@ -454,3 +464,33 @@ The tool calls of a round show which files you saved and which files a command e
   - Write the full absolute path of each file.
   - Do not set or use a shell variable.
   - Do not use `cd` or a loop.
+
+## When you find your model and effort
+
+A subagent writes its model and its effort in its model line. The main agent uses the same sources to find its own values. Read each value only in your own session:
+
+| Platform | Model | Effort |
+|---|---|---|
+| Claude Code | The model in your system prompt | The environment variable `CLAUDE_EFFORT` |
+| Codex | `model` in the last `turn_context` record of your session log | `effort` in the same record |
+| OpenCode | The model in the `# Your Model` block of your system prompt | No source |
+
+The Codex session log is `~/.codex/sessions/YYYY/MM/DD/rollout-<timestamp>-<CODEX_THREAD_ID>.jsonl`. `CODEX_THREAD_ID` is an environment variable of your session.
+
+- Write each value in the form of its source.
+- When you cannot read a value, write `unknown` for that value. Do not guess a value, because a guess can hide a different model.
+
+The model line has this form:
+
+```text
+Model: <model>, effort: <effort>
+```
+
+## When a subagent gives its model line
+
+Line 1 of the last message of each subagent is its model line. Do these steps for each subagent:
+
+1. Find your own model and effort as "When you find your model and effort" tells you.
+2. Compare the model in the model line with your model. Then compare the effort in the model line with your effort.
+3. When a value is `unknown` in the model line or for you, do not compare that value. When the last message has no model line, the 2 values of that subagent are `unknown`.
+4. When a value is different, keep the report and the findings of that subagent. A setting of the platform causes the difference, not the change. Record a warning for that check. Give the check and the 2 different values.
