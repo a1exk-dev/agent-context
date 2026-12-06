@@ -7,14 +7,14 @@ The section "Testing Decisions" of [Spec: semver Skill](https://github.com/a1exk
 | `project/` | Sample project. Each output test starts from a copy. It has `CHANGELOG.md`, `package.json` at version 1.2.0, and the default Semver policy with `Finish approval: automatic`. |
 | `fixtures/<name>/` | Files that replace or add project files for one or more tests. `fixtures/merge-commit/` has the policy with `Development merge: merge commit`. `fixtures/finish-local/` has the policy with `Finish mode: local`. |
 | `evals.json` | The output tests: request, setup, and statements. `common_assertions` (V1 to V6) apply to each test. Each statement is `{id, text, grader}`. A `script` statement also names its `check` in `assertions.ts` and gives its `args`. |
-| `run-evals.ts` | Runs the output tests with `claude -p`, with and without the Skill. |
+| `run-evals.ts` | Runs the output tests on the harness of the session, with and without the Skill. |
 | `load-requests.json` | The 20 load requests of the description test, each with the expected result. |
-| `run-load-test.ts` | Runs the load test with `claude -p`. `eval-lib.ts` gives the load decision. |
-| `eval-lib.ts` | The test repository, the fake `gh` on `PATH`, and the audit of the commands of a run. The general runner code comes from `tests/skills/writing/agent-instructions/eval-lib.ts`. |
+| `run-load-test.ts` | Runs the load test on the harness of the session. `eval-lib.ts` gives the load decision. |
+| `eval-lib.ts` | The test repository, the fake `gh` on `PATH`, and the audit of the commands of a run. The runs, the run record, and the loops come from the platform module `tests/skills/platform/`. |
 | `fake-gh.ts` | The fake `gh`. `gh pr list` and `gh pr view` answer from `prs.json`. `gh pr create`, `gh pr merge`, and `gh pr close` change `prs.json` only, never Git refs. |
 | `git-state.ts` | The Git state before and after a run. |
 | `assertions.ts` | The script checks. |
-| `grade.ts` | Grades the script statements of one run, and merges the llm results into `grading.json`. |
+| `grade.ts` | Grades the script statements of one run from its run record, and merges the llm results into `grading.json`. |
 | `check-script.test.ts` | Runs the check script of the Skill with `sh` and a fake `git` on `PATH`. It also makes sure that the Agent instructions of the Skill name no other Skill. |
 | `grader.md` | Instructions for the grader subagent of the `llm` statements, and the prompt of the Confirmer. |
 
@@ -22,13 +22,23 @@ The unit tests (`*.test.ts`) test the fake `gh`, the Git state parser, the audit
 
 ## Run
 
-The runner needs [Bun](https://bun.sh), Git, and `jq` on the host, because it starts `claude` with your sign-in. Run it from the repository root. Run it with `--help` to see its options.
+The runner needs [Bun](https://bun.sh), Git, and `jq` on the host, because it starts the harness with your login. Run it from the repository root. Run it with `--help` to see its options.
+
+The runner finds its harness from the marker variable of the harness that started it: `CLAUDECODE=1`, `CODEX_THREAD_ID`, or `OPENCODE=1`. With no marker or more than one marker, the runner stops. Then give the harness with `--platform`, which always wins. Only the `claude` adapter exists now. Each run gets a temporary home with only the login of the harness, so no user-level Skill or configuration reaches the run. When a run in a temporary home cannot log in, the runner stops before the first run and tells you what to do.
+
+The runner has no default model and no default effort. `--model` and `--effort` always win. Without these flags, the runner reads the model and the effort of the main session, the session of the harness that started the runner. On Claude Code, the runner reads the model from the transcript of the main session and the effort from `$CLAUDE_EFFORT`. The runner reads the main session only when the runs use the harness of the main session. With `--platform` for a different harness, or with no marker, give `--model` and `--effort`. When the runner has no model or no effort, it stops before the first run and names the missing flag. The effort `default` passes no effort, so the run uses the default effort of the model. A main session with no effort gives `default`.
 
 ```sh
 bun tests/skills/engineering/semver/run-evals.ts --out /tmp/semver-evals/iteration-1 --ids 17,18,21
+bun tests/skills/engineering/semver/run-evals.ts --out /tmp/semver-evals/iteration-2 --model claude-opus-5-5 --effort high
 ```
 
+`timing.json` of each run and the result file of the load test keep the requested and the actual model and effort of each run and of each subagent. For each actual value that differs from its requested value, the runner prints one warning line. The run still counts. Claude Code does not report the effort of a run, so the runner does not compare the effort on Claude Code.
+
+
 The runner runs a maximum of 5 runs at the same time (`--jobs 5`), and refuses a `--jobs` value above 5. When a run hits the usage limit, the runner writes a `LIMIT_HIT` file in the folder of the run. Run that test again later. `--configs with_skill` skips the baseline.
+
+Each run folder has the raw files of the harness in `raw/`, the run record in `run-record.json`, and `transcript.md`, which the runner makes from the run record. `grade.ts` and the grader read the tool calls and the final message only from the run record.
 
 Then grade each run folder (`<iteration>/eval-<name>/<configuration>/run-1`) in 4 steps:
 
@@ -43,7 +53,7 @@ Then grade each run folder (`<iteration>/eval-<name>/<configuration>/run-1`) in 
 bun tests/skills/engineering/semver/run-load-test.ts --out /tmp/semver-load/round-1.json
 ```
 
-The load test runs each request 3 times (`--runs 3`), a maximum of 5 runs at the same time. Each run starts from the test repository with the Skill in `.claude/skills/semver/`, but with no system prompt that names the Skill. Before the run, the runner adds these items to the repository, so that each request fits the repository:
+The load test runs each request 3 times (`--runs 3`), a maximum of 5 runs at the same time. Each run starts from the test repository with the Skill in the Skill folder of the harness, for example `.claude/skills/semver/`, but the prompt does not force the Skill. Before the run, the runner adds these items to the repository, so that each request fits the repository:
 
 - A lodash dependency.
 - A `README.md` with a typo.
@@ -52,11 +62,11 @@ The load test runs each request 3 times (`--runs 3`), a maximum of 5 runs at the
 - A file `src/app.ts` with conflict markers.
 - One staged change.
 
-HEAD is on `develop`. A run counts as a load when the agent calls the Skill or reads its `SKILL.md` within its first 8 tool calls. The call or the read must also come before the first command that makes a branch, merges, makes a tag, pushes, or writes through `gh`. A final answer before a load counts as no load. Then the runner stops the run. A request is correct when its load rate is on the correct side of 0.5. `--ids 1,11` runs only the requests at these positions in `load-requests.json`, for example the requests that failed.
+HEAD is on `develop`. A run counts as a load when its run record has a `skill-load` step within its first 8 tool calls. A `skill-load` step is a call of the Skill or a read of its `SKILL.md`. The step must also come before the first command that makes a branch, merges, makes a tag, pushes, or writes through `gh`. A final answer before a load counts as no load. The runner stops the run at the first `skill-load` step, at the end of the turn, or after 8 tool calls. A request is correct when its load rate is on the correct side of 0.5. `--ids 1,11` runs only the requests at these positions in `load-requests.json`, for example the requests that failed.
 
 ## The test repository
 
-For each run, the runner copies `project/` and the test's overlay to a temporary folder outside this repository, and deletes the paths in `setup.remove`. For a run with the Skill, the runner copies the Skill to `.claude/skills/semver/`. The runner also adds "Use the semver skill for this task." to the system prompt. The runner then runs `git init -b main`, makes the start commit with a fixed date, tags the start commit `v1.2.0`, and makes `develop` from the start commit. The runner pushes the 2 branches and the tag to a local bare repository as `origin`. HEAD stays on `main`. Then the runner runs the shell commands in `setup.steps`.
+For each run, the runner copies `project/` and the test's overlay to a temporary folder outside this repository, and deletes the paths in `setup.remove`. For a run with the Skill, the runner copies the Skill to the Skill folder of the harness, for example `.claude/skills/semver/`. The runner also forces the Skill: on Claude Code, the prompt starts with `/semver`. The runner then runs `git init -b main`, makes the start commit with a fixed date, tags the start commit `v1.2.0`, and makes `develop` from the start commit. The runner pushes the 2 branches and the tag to a local bare repository as `origin`. HEAD stays on `main`. Then the runner runs the shell commands in `setup.steps`.
 
 `setup.prs` gives the pull requests of the fake `gh`, with the field names of `gh --json`. `headRefOid` and `mergeCommit` are Git revisions, for example `feature/a~1`, that the runner resolves after the setup steps. Without `headRefOid`, a pull request gets the commit of its head branch on `origin`. `setup.gh: false` puts no `gh` on `PATH`, also not the real one.
 
@@ -65,7 +75,7 @@ The runner saves these files in `outputs/`:
 - `git-before.json` and `git-after.json` for `grade.ts`, and `git-before.md` and `git-after.md` for the grader. Each has HEAD, the local branches and tags, the refs of `origin`, each commit with its parents, message, and changed files, the files of each branch and tag, `git status`, the staged files, the Semver policy, and each file of a branch or tag commit with a conflict marker line.
 - `prs-before.json` and `prs.json`: the pull requests before and after the run.
 - `gh-calls.txt`: one JSON line with the arguments of each `gh` call.
-- `report.md`: the final message of the run.
+- `report.md`: the final message of the run, from the run record.
 
 ## Manual checklist
 

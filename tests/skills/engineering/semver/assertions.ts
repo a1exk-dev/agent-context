@@ -3,17 +3,17 @@
 // of a saved run folder and calls the check. A later test adds a check here
 // only when no check fits with other `args`.
 
-import type { ToolCall } from "../../writing/agent-instructions/eval-lib.ts";
+import type { ToolStep } from "../../platform/run-record.ts";
 import { auditCalls, GH_WRITES } from "./eval-lib.ts";
 import type { Pr } from "./fake-gh.ts";
 import { type Commit, type GitState, isAncestor, POLICY } from "./git-state.ts";
 
 // The saved files of one run. `calls` are the tool calls of the main agent
-// in their sequence. `ghCalls` are the arguments of each fake gh call.
+// in the run record, in their sequence. `ghCalls` are the arguments of each fake gh call.
 export type Run = {
     before: GitState;
     after: GitState;
-    calls: ToolCall[];
+    calls: ToolStep[];
     prsBefore: Pr[];
     prsAfter: Pr[];
     ghCalls: string[][];
@@ -726,7 +726,7 @@ function ranCommand(run: Run, args: Record<string, unknown>): Verdict {
     const pattern = new RegExp(String(args.pattern));
     const found = run.calls.find(
         (call) =>
-            call.name.toLowerCase() === "bash" &&
+            call.kind === "shell" &&
             pattern.test(String(call.input.command ?? "")),
     );
     return found

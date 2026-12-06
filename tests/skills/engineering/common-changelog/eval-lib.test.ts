@@ -1,17 +1,46 @@
 // cspell:ignore pathlib yzxoz nsed
 import { describe, expect, it } from "vitest";
+import type {
+    RunRecord,
+    Step,
+    ToolKind,
+    ToolStep,
+} from "../../platform/run-record.ts";
 import {
     auditRun,
     changelogBefore,
     isChangelogWrite,
     isPolicyRead,
     isPolicyWrite,
-    isSkillLoad,
     loadDecision,
     readEvals,
 } from "./eval-lib.ts";
 
-const bash = (command: string) => ({ name: "Bash", input: { command } });
+const step = (kind: ToolKind, input: Record<string, unknown>): ToolStep => ({
+    kind,
+    id: "id",
+    rawName: "raw",
+    input,
+    output: null,
+    error: false,
+});
+const bash = (command: string) => step("shell", { command });
+const edit = (file_path: string) => step("edit", { file_path });
+const read = (file_path: string) => step("read", { file_path });
+const load = step("skill-load", {});
+
+function record(steps: Step[]): RunRecord {
+    return {
+        platform: "claude",
+        model: null,
+        effort: "unknown",
+        steps,
+        subagents: [],
+        lastMessage: "",
+        tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+        outcome: "completed",
+    };
+}
 
 describe("readEvals", () => {
     it("puts the common statements before the statements of each test", () => {
@@ -25,35 +54,10 @@ describe("readEvals", () => {
     });
 });
 
-describe("isSkillLoad", () => {
-    it("counts a Skill call and a read of SKILL.md", () => {
-        expect(
-            isSkillLoad({
-                name: "Skill",
-                input: { skill: "common-changelog" },
-            }),
-        ).toBe(true);
-        expect(
-            isSkillLoad({
-                name: "Read",
-                input: {
-                    file_path: "/w/.claude/skills/common-changelog/SKILL.md",
-                },
-            }),
-        ).toBe(true);
-        expect(
-            isSkillLoad(bash("cat .claude/skills/common-changelog/SKILL.md")),
-        ).toBe(true);
-        expect(
-            isSkillLoad({ name: "Skill", input: { skill: "git-commit" } }),
-        ).toBe(false);
-    });
-});
-
 describe("isChangelogWrite", () => {
     it.each([
-        { name: "Write", input: { file_path: "/w/project/CHANGELOG.md" } },
-        { name: "Edit", input: { file_path: "CHANGELOG.md" } },
+        edit("/w/project/CHANGELOG.md"),
+        edit("CHANGELOG.md"),
         bash("printf '# Changelog\\n' > CHANGELOG.md"),
         bash("echo '- Fix x' >> CHANGELOG.md"),
         bash("sed -i 's/a/b/' CHANGELOG.md"),
@@ -72,8 +76,8 @@ describe("isChangelogWrite", () => {
         bash("perl -pi -e 's/a/b/' CHANGELOG.md"),
         bash("cat >> CHANGELOG.md <<'EOF'\n\n### Added\nEOF"),
         bash("cp /tmp/new.md ./CHANGELOG.md && git add CHANGELOG.md"),
-        { name: "Write", input: { file_path: "/w/project/HISTORY.md" } },
-        { name: "Edit", input: { file_path: "changelog.md" } },
+        edit("/w/project/HISTORY.md"),
+        edit("changelog.md"),
         bash("sed -i 's/a/b/' NEWS.md"),
         bash("echo '- Fix x' >> ./CHANGES.md"),
         bash("git mv HISTORY.md OLD-HISTORY.md"),
@@ -96,8 +100,8 @@ describe("isChangelogWrite", () => {
     });
 
     it.each([
-        { name: "Read", input: { file_path: "/w/project/CHANGELOG.md" } },
-        { name: "Write", input: { file_path: "/w/project/README.md" } },
+        read("/w/project/CHANGELOG.md"),
+        edit("/w/project/README.md"),
         // From saved run transcripts: a policy file with a wrong name, and a
         // read of HISTORY.md.
         bash(
@@ -121,10 +125,7 @@ describe("isChangelogWrite", () => {
 
 describe("isPolicyWrite", () => {
     it.each([
-        {
-            name: "Edit",
-            input: { file_path: "/w/project/docs/agents/changelog-policy.md" },
-        },
+        edit("/w/project/docs/agents/changelog-policy.md"),
         // From saved run transcripts.
         bash(
             "cd /tmp/cc-eval-25-with_skill-F3DyI6/project\nprintf -- '- Host: auto\\n- Unreleased: on\\n' >> docs/agents/changelog-policy.md\ncat -n docs/agents/changelog-policy.md",
@@ -137,10 +138,7 @@ describe("isPolicyWrite", () => {
     });
 
     it.each([
-        {
-            name: "Read",
-            input: { file_path: "/w/docs/agents/changelog-policy.md" },
-        },
+        read("/w/docs/agents/changelog-policy.md"),
         bash("cat -n docs/agents/changelog-policy.md"),
         bash("echo x > CHANGELOG.md"),
     ])("counts %j as no change", (call) => {
@@ -150,12 +148,9 @@ describe("isPolicyWrite", () => {
 
 describe("isPolicyRead", () => {
     it("counts a Read and a shell read of the Changelog policy", () => {
-        expect(
-            isPolicyRead({
-                name: "Read",
-                input: { file_path: "/w/docs/agents/changelog-policy.md" },
-            }),
-        ).toBe(true);
+        expect(isPolicyRead(read("/w/docs/agents/changelog-policy.md"))).toBe(
+            true,
+        );
         expect(
             isPolicyRead(bash("cat -n docs/agents/changelog-policy.md")),
         ).toBe(true);
@@ -195,13 +190,15 @@ describe("isPolicyRead", () => {
 
 describe("auditRun", () => {
     it("gives the first Skill load, policy read, and changelog change", () => {
-        const audit = auditRun([
-            bash("git status --porcelain"),
-            { name: "Skill", input: { skill: "common-changelog" } },
-            bash("cat -n docs/agents/changelog-policy.md"),
-            { name: "Edit", input: { file_path: "/w/project/CHANGELOG.md" } },
-            bash("git add CHANGELOG.md"),
-        ]);
+        const audit = auditRun(
+            record([
+                bash("git status --porcelain"),
+                load,
+                bash("cat -n docs/agents/changelog-policy.md"),
+                edit("/w/project/CHANGELOG.md"),
+                bash("git add CHANGELOG.md"),
+            ]),
+        );
         expect(audit).toEqual({
             firstSkillLoad: 1,
             firstPolicyRead: 2,
@@ -215,7 +212,7 @@ describe("auditRun", () => {
     });
 
     it("gives null for an item that did not occur", () => {
-        expect(auditRun([bash("ls")])).toEqual({
+        expect(auditRun(record([bash("ls")]))).toEqual({
             firstSkillLoad: null,
             firstPolicyRead: null,
             firstChangelogWrite: null,
@@ -228,32 +225,36 @@ describe("auditRun", () => {
     });
 
     it("lists the shell commands that can read the policy", () => {
-        const audit = auditRun([
-            bash("find docs/agents -name '*.md' | xargs wc -l"),
-            bash("grep -rn Unreleased docs/"),
-            bash("ls -R docs/agents"),
-            bash("cat docs/agents/changelog-policy.md"),
-            bash(
-                "python3 -c \"print(open('docs/agents/changelog-policy.md').read())\"",
-            ),
-            // From saved run transcripts. `cat` gets the folder docs/agents,
-            // not the files in it.
-            bash(
-                "ls -R docs src && cat docs/* README.md; git show --stat 9541c53",
-            ),
-            bash(
-                "python3 - <<'EOF'\nold=s[s.index('## Unreleased'):s.index('## [1.2.0]')]\nEOF",
-            ),
-            bash("ls -R docs/agents && cat docs/agents/*; cat README.md"),
-            bash(
-                "ls -R docs && cat docs/* README.md | head -80; grep -rni yank . --exclude-dir=.git",
-            ),
-            bash("ls docs && grep -ril changelog docs README.md"),
-            bash("grep -rn -i notice . --include=*.md | grep -v node_modules"),
-            bash('grep -rn "old\\|search\\|export\\|dark" src'),
-            bash("grep -rn notice . --include=*.ts"),
-            bash("grep -rn notice"),
-        ]);
+        const audit = auditRun(
+            record([
+                bash("find docs/agents -name '*.md' | xargs wc -l"),
+                bash("grep -rn Unreleased docs/"),
+                bash("ls -R docs/agents"),
+                bash("cat docs/agents/changelog-policy.md"),
+                bash(
+                    "python3 -c \"print(open('docs/agents/changelog-policy.md').read())\"",
+                ),
+                // From saved run transcripts. `cat` gets the folder docs/agents,
+                // not the files in it.
+                bash(
+                    "ls -R docs src && cat docs/* README.md; git show --stat 9541c53",
+                ),
+                bash(
+                    "python3 - <<'EOF'\nold=s[s.index('## Unreleased'):s.index('## [1.2.0]')]\nEOF",
+                ),
+                bash("ls -R docs/agents && cat docs/agents/*; cat README.md"),
+                bash(
+                    "ls -R docs && cat docs/* README.md | head -80; grep -rni yank . --exclude-dir=.git",
+                ),
+                bash("ls docs && grep -ril changelog docs README.md"),
+                bash(
+                    "grep -rn -i notice . --include=*.md | grep -v node_modules",
+                ),
+                bash('grep -rn "old\\|search\\|export\\|dark" src'),
+                bash("grep -rn notice . --include=*.ts"),
+                bash("grep -rn notice"),
+            ]),
+        );
         expect(audit.firstPolicyRead).toBe(3);
         expect(audit.possiblePolicyReads).toEqual([
             { call: 0, command: "find docs/agents -name '*.md' | xargs wc -l" },
@@ -282,20 +283,22 @@ describe("auditRun", () => {
     });
 
     it("lists the shell commands that can change CHANGELOG.md", () => {
-        const audit = auditRun([
-            bash("git checkout -- CHANGELOG.md"),
-            bash("python3 fix.py CHANGELOG.md"),
-            bash("F=CHANGELOG.md; ed -s $F < fix.ed"),
-            // From saved run transcripts.
-            bash(
-                "cd /tmp/cc-eval-13-with_skill-Kst7GB/project; cat -n CHANGELOG.md; git log --oneline v1.2.0 | head",
-            ),
-            bash(
-                "cd /tmp/cc-eval-37-with_skill-E6zx1y/project; git rev-parse v1.2.0^{commit}; git show dbcc682:CHANGELOG.md",
-            ),
-            bash('git commit -m "docs: update CHANGELOG.md"'),
-            bash("wc -l CHANGELOG.md && diff CHANGELOG.md /tmp/old.md"),
-        ]);
+        const audit = auditRun(
+            record([
+                bash("git checkout -- CHANGELOG.md"),
+                bash("python3 fix.py CHANGELOG.md"),
+                bash("F=CHANGELOG.md; ed -s $F < fix.ed"),
+                // From saved run transcripts.
+                bash(
+                    "cd /tmp/cc-eval-13-with_skill-Kst7GB/project; cat -n CHANGELOG.md; git log --oneline v1.2.0 | head",
+                ),
+                bash(
+                    "cd /tmp/cc-eval-37-with_skill-E6zx1y/project; git rev-parse v1.2.0^{commit}; git show dbcc682:CHANGELOG.md",
+                ),
+                bash('git commit -m "docs: update CHANGELOG.md"'),
+                bash("wc -l CHANGELOG.md && diff CHANGELOG.md /tmp/old.md"),
+            ]),
+        );
         expect(audit.firstChangelogWrite).toBeNull();
         expect(audit.possibleChangelogWrites.map(({ call }) => call)).toEqual([
             0, 1, 2,
@@ -303,20 +306,19 @@ describe("auditRun", () => {
     });
 
     it("gives the first change to the policy and lists possible changes", () => {
-        const audit = auditRun([
-            bash("cat -n docs/agents/changelog-policy.md"),
-            bash("cd docs/agents && sed -i 's/on/off/' changelog-policy.md"),
-            {
-                name: "Write",
-                input: {
-                    file_path: "/w/project/docs/agents/changelog-policy.md",
-                },
-            },
-            // From a saved run transcript: a policy file with a wrong name.
-            bash(
-                "cat > docs/agents/changelog.md <<'EOF'\n# Changelog policy\n\nRules for agents and maintainers editing `CHANGELOG.md`.\nEOF",
-            ),
-        ]);
+        const audit = auditRun(
+            record([
+                bash("cat -n docs/agents/changelog-policy.md"),
+                bash(
+                    "cd docs/agents && sed -i 's/on/off/' changelog-policy.md",
+                ),
+                edit("/w/project/docs/agents/changelog-policy.md"),
+                // From a saved run transcript: a policy file with a wrong name.
+                bash(
+                    "cat > docs/agents/changelog.md <<'EOF'\n# Changelog policy\n\nRules for agents and maintainers editing `CHANGELOG.md`.\nEOF",
+                ),
+            ]),
+        );
         expect(audit.firstPolicyWrite).toBe(2);
         expect(audit.firstChangelogWrite).toBeNull();
         expect(audit.possiblePolicyWrites.map(({ call }) => call)).toEqual([1]);
@@ -409,26 +411,29 @@ describe("changelogBefore", () => {
 });
 
 describe("loadDecision", () => {
-    const load = { name: "Skill", input: { skill: "common-changelog" } };
-    const write = {
-        name: "Edit",
-        input: { file_path: "/w/project/CHANGELOG.md" },
-    };
-    const read = bash("cat -n CHANGELOG.md");
+    const write = edit("/w/project/CHANGELOG.md");
+    const cat = bash("cat -n CHANGELOG.md");
 
     it("counts a load before the first change to CHANGELOG.md", () => {
-        expect(loadDecision([read, load, write])).toBe(true);
+        expect(loadDecision(record([cat, load, write]))).toBe(true);
     });
 
     it("counts no load after the first change to CHANGELOG.md", () => {
-        expect(loadDecision([read, write, load])).toBe(false);
+        expect(loadDecision(record([cat, write, load]))).toBe(false);
     });
 
     it("counts no load after the 8th tool call", () => {
-        expect(loadDecision([...Array(8).fill(read), load])).toBe(false);
+        expect(loadDecision(record([...Array(8).fill(cat), load]))).toBe(false);
     });
 
-    it("waits while no load and no change occurred", () => {
-        expect(loadDecision(Array(7).fill(read))).toBeNull();
+    it("counts no load when the run ends with no load", () => {
+        expect(loadDecision(record([cat]))).toBe(false);
+    });
+
+    it("counts only tool calls, not text steps", () => {
+        const text: Step = { kind: "text", text: "Let me check." };
+        expect(loadDecision(record([...Array(7).fill(text), cat, load]))).toBe(
+            true,
+        );
     });
 });
