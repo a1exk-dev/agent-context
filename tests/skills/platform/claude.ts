@@ -229,12 +229,31 @@ function copyLogin(home: string, env: Env): void {
     }
 }
 
+// The CLAUDE_* variables of a real install that give the login or the
+// provider. The ANTHROPIC_* and cloud variables have other prefixes and stay.
+const LOGIN_VARIABLES = new Set([
+    "CLAUDE_CODE_OAUTH_TOKEN",
+    "CLAUDE_CODE_USE_BEDROCK",
+    "CLAUDE_CODE_USE_VERTEX",
+    "CLAUDE_CODE_USE_FOUNDRY",
+    "CLAUDE_CODE_SKIP_BEDROCK_AUTH",
+    "CLAUDE_CODE_SKIP_VERTEX_AUTH",
+    "CLAUDE_CODE_SKIP_FOUNDRY_AUTH",
+]);
+
 // The environment of a run: `env` with the temporary home and the XDG
-// folders in it, and without CLAUDE_CONFIG_DIR, so that no user-level Skill
-// or configuration reaches the run.
-function runEnv(env: Env, home: string): Env {
+// folders in it, so that no user-level Skill or configuration reaches the
+// run. It drops the markers of the other harnesses, and each CLAUDE* and
+// CCR_* variable of the parent session except the login and provider
+// variables. Examples are CLAUDE_CONFIG_DIR, the session id, and
+// CLAUDE_CODE_SYNC_SKILLS, which brings the account Skills of a cloud
+// container.
+export function runEnv(env: Env, home: string): Env {
     const result = withoutOtherMarkers("claude", env);
-    delete result.CLAUDE_CONFIG_DIR;
+    for (const name of Object.keys(result)) {
+        const session = name.startsWith("CLAUDE") || name.startsWith("CCR_");
+        if (session && !LOGIN_VARIABLES.has(name)) delete result[name];
+    }
     return {
         ...result,
         HOME: home,

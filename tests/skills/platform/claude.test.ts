@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { parseClaude } from "./claude.ts";
+import { parseClaude, runEnv } from "./claude.ts";
 import { renderTranscript, type Step } from "./run-record.ts";
 
 const FIXTURES = join(import.meta.dirname, "fixtures/claude");
@@ -16,6 +16,57 @@ function lines(name: string): string[] {
 const kinds = (steps: Step[]) => steps.map((step) => step.kind);
 const rawNames = (steps: Step[]) =>
     steps.flatMap((step) => (step.kind === "text" ? [] : [step.rawName]));
+
+describe("runEnv", () => {
+    // Saved from a Claude Code session in a cloud container (values cut).
+    const session = {
+        PATH: "/usr/bin",
+        LANG: "C.UTF-8",
+        CLAUDECODE: "1",
+        CLAUDE_CODE_SESSION_ID: "27b0600d",
+        CLAUDE_CODE_REMOTE: "true",
+        CLAUDE_CODE_REMOTE_SESSION_ID: "cse_01Gu",
+        CLAUDE_CODE_SYNC_SKILLS: "1",
+        CLAUDE_CODE_INCLUDE_PARTIAL_MESSAGES: "true",
+        CLAUDE_CONFIG_DIR: "/root/.claude",
+        CLAUDE_EFFORT: "medium",
+        CCR_PRELOAD_CLAUDE: "1",
+        CODEX_THREAD_ID: "019a",
+        OPENCODE: "1",
+    };
+    // The login and provider variables of a real install.
+    const login = {
+        PATH: "/usr/bin",
+        ANTHROPIC_API_KEY: "sk-ant-x",
+        ANTHROPIC_BASE_URL: "https://api.anthropic.com",
+        CLAUDE_CODE_OAUTH_TOKEN: "oat-x",
+        CLAUDE_CODE_USE_BEDROCK: "1",
+        CLAUDE_CODE_USE_VERTEX: "1",
+        CLAUDE_CODE_SKIP_BEDROCK_AUTH: "1",
+        AWS_REGION: "us-east-1",
+        CLOUD_ML_REGION: "us-east5",
+    };
+    const home = "/tmp/claude-home-x";
+    const folders = {
+        HOME: home,
+        XDG_CONFIG_HOME: `${home}/.config`,
+        XDG_DATA_HOME: `${home}/.local/share`,
+        XDG_STATE_HOME: `${home}/.local/state`,
+        XDG_CACHE_HOME: `${home}/.cache`,
+    };
+
+    it("drops the session variables of the parent harness and the markers", () => {
+        expect(runEnv(session, home)).toEqual({
+            PATH: "/usr/bin",
+            LANG: "C.UTF-8",
+            ...folders,
+        });
+    });
+
+    it("keeps the login and provider variables", () => {
+        expect(runEnv(login, home)).toEqual({ ...login, ...folders });
+    });
+});
 
 describe("parseClaude", () => {
     it("records a forced Skill, a subagent, the tokens, and the last message", () => {
