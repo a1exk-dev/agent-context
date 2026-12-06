@@ -3,20 +3,23 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readEvalsIn } from "../../platform/legacy.ts";
+import { readEvalsIn } from "../../platform/loops.ts";
 import type { Statement } from "../human-communication/eval-lib.ts";
 
 export const HERE = dirname(fileURLToPath(import.meta.url));
+export const SKILL = join(HERE, "../../../../skills/writing/wtf");
+export const SKILL_NAME = "wtf";
 
 // `messages` are the paths of the messages that the copy turns put in the
-// session, in sequence. `call` is the last turn of a run with the Skill.
+// session, in sequence. `arguments` is the text after the call of the Skill
+// in the last turn of a run with the Skill, for example `Q2` in `/wtf Q2`.
 // `question` is the question that the message asks the Operator, or null.
 // The grader reads `question` and `facts` from eval_metadata.json.
 export type Eval = {
     id: number;
     name: string;
     messages: string[];
-    call: string;
+    arguments: string;
     question: string | null;
     facts: string[];
     assertions: Statement[];

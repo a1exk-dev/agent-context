@@ -3,7 +3,7 @@
 //
 // 1. `script`: stops on LIMIT_HIT, stops when a copy turn changed its
 //    message, grades the script statements with the checks of
-//    assertions.ts, and writes script-grading.json with the list of the llm
+//    assertions.ts and the run records of the turns, and writes script-grading.json with the list of the llm
 //    statements for the grader subagent.
 // 2. `merge`: reads llm-grading.json of the grader subagent and
 //    confirmers.json of the Confirmers, and writes grading.json. This step
@@ -11,11 +11,8 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import {
-    type ClaudeEvent,
-    parseJsonLines,
-    writeJson,
-} from "../agent-instructions/eval-lib.ts";
+import type { RunRecord } from "../../platform/run-record.ts";
+import { writeJson } from "../agent-instructions/eval-lib.ts";
 import type { Statement } from "../human-communication/eval-lib.ts";
 import { GradeError, mergeStep } from "../human-communication/grade.ts";
 import {
@@ -46,8 +43,12 @@ function readJson<T>(path: string): T {
     }
 }
 
-const readText = (path: string) =>
-    existsSync(path) ? readFileSync(path, "utf8") : "";
+// The last message of the run record of a turn, or "" for a turn with no
+// run record.
+const lastMessage = (dir: string) => {
+    const path = join(dir, "run-record.json");
+    return existsSync(path) ? readJson<RunRecord>(path).lastMessage : "";
+};
 
 // The folders of the copy turns of a run, one for each message.
 const copyDirs = (runDir: string, messages: string[]) =>
@@ -66,9 +67,7 @@ export function scriptStep(runDir: string): number {
         );
         return 1;
     }
-    const replies = turns.map((dir) =>
-        readText(join(dir, "outputs/report.md")),
-    );
+    const replies = turns.map(lastMessage);
     const problems = copyProblems(messages, replies);
     if (problems.length > 0) {
         writeJson(join(runDir, "script-grading.json"), {
@@ -84,9 +83,7 @@ export function scriptStep(runDir: string): number {
     const run: Run = {
         messages,
         rewrite: rewriteText(
-            parseJsonLines<ClaudeEvent>(
-                readText(join(runDir, "transcript.jsonl")),
-            ),
+            readJson<RunRecord>(join(runDir, "run-record.json")),
         ),
         before: readJson(join(outputs, "git-before.json")),
         after: readJson(join(outputs, "git-after.json")),

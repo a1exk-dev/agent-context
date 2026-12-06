@@ -27,6 +27,23 @@ export type RunRequest = {
     rawDir: string | null;
     // Stops the run early when it gives true for the record so far.
     stop?: (record: RunRecord) => boolean;
+    // The question host of the run, or undefined for a run with no question
+    // host. The host answers the questions of the run in sequence with
+    // `answers`, and then with the first option of each question. With
+    // `error`, the host refuses each question with this error, as a harness
+    // with no human does.
+    questions?: QuestionHost;
+};
+
+export type QuestionHost = { answers: string[]; error?: string };
+
+// A session of more than one turn, for example a wtf test. Each run of the
+// session continues the conversation of the earlier runs, in the same
+// temporary home. Each run gives the run record of its own turn only.
+export type Session = {
+    run(request: RunRequest): Promise<RunRecord>;
+    // Deletes the temporary home of the session.
+    close(): Promise<void>;
 };
 
 // The model and the effort of the main session in the form of its harness.
@@ -45,5 +62,8 @@ export type Adapter = {
     // Reads the main session from `env`. The runner calls it only when the
     // main session runs on the harness of this adapter.
     readSession(env: Env): SessionValues;
+    // Starts one run in a session of one turn.
     run(request: RunRequest): Promise<RunRecord>;
+    // Starts a session of more than one turn.
+    session(): Session;
 };

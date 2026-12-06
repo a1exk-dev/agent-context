@@ -1,60 +1,70 @@
 import { describe, expect, it } from "vitest";
-import type { ClaudeEvent } from "../agent-instructions/eval-lib.ts";
+import type { RunRecord, Step, ToolKind } from "../../platform/run-record.ts";
 import { loadDecision } from "./load-decision.ts";
 
-const text = (value: string): ClaudeEvent =>
-    ({
-        type: "assistant",
-        message: { content: [{ type: "text", text: value }] },
-    }) as ClaudeEvent;
+const text = (value: string): Step => ({ kind: "text", text: value });
 const tool = (
-    name: string,
+    kind: ToolKind,
+    rawName: string,
     input: Record<string, unknown>,
-    parent?: string,
-): ClaudeEvent =>
-    ({
-        type: "assistant",
-        parent_tool_use_id: parent ?? null,
-        message: { content: [{ type: "tool_use", name, input }] },
-    }) as ClaudeEvent;
-const LOAD = tool("Skill", { skill: "human-communication" });
-const READ = tool("Read", { file_path: "/w/src/fetch.ts" });
+): Step => ({ kind, id: "1", rawName, input, output: "", error: false });
+const LOAD = tool("skill-load", "Skill", { skill: "human-communication" });
+const READ = tool("read", "Read", { file_path: "/w/src/fetch.ts" });
+
+const record = (steps: Step[], subagent: Step[] = []): RunRecord => ({
+    platform: "claude",
+    model: null,
+    effort: "unknown",
+    steps,
+    subagents: [
+        {
+            id: "task-1",
+            description: "x",
+            model: null,
+            effort: "unknown",
+            steps: subagent,
+            lastMessage: "",
+        },
+    ],
+    lastMessage: "",
+    tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+    outcome: "completed",
+});
 
 describe("loadDecision", () => {
     it("is a load when the Skill loads before the first text", () => {
-        expect(loadDecision([READ, LOAD, text("The retry stops.")])).toBe(true);
+        expect(loadDecision(record([READ, LOAD, text("The retry.")]))).toBe(
+            true,
+        );
     });
 
     it("is a load when the agent reads SKILL.md with a shell command", () => {
-        const cat = tool("Bash", {
+        const cat = tool("shell", "Bash", {
             command: "cat .claude/skills/human-communication/SKILL.md",
         });
-        expect(loadDecision([cat])).toBe(true);
+        expect(loadDecision(record([cat]))).toBe(true);
     });
 
     it("is no load when text, a question, or a document write comes first", () => {
         for (const first of [
             text("Let me look."),
-            tool("AskUserQuestion", { questions: [] }),
-            tool("Write", { file_path: "/w/docs/setup.md", content: "# A" }),
+            tool("question", "AskUserQuestion", { questions: [] }),
+            tool("edit", "Write", { file_path: "/w/docs/setup.md" }),
         ]) {
-            expect(loadDecision([first])).toBe(false);
+            expect(loadDecision(record([first, LOAD]))).toBe(false);
         }
     });
 
     it("is no load when the Skill loads after the first 8 tool calls", () => {
-        const eight = Array(8).fill(READ) as ClaudeEvent[];
-        expect(loadDecision([...eight, LOAD])).toBe(false);
-        expect(loadDecision(eight)).toBe(false);
-        expect(loadDecision([...Array(7).fill(READ), LOAD])).toBe(true);
-    });
-
-    it("gives no decision while the run has fewer than 8 other tool calls", () => {
-        expect(loadDecision([READ, READ])).toBeNull();
+        const eight = Array(8).fill(READ) as Step[];
+        expect(loadDecision(record([...eight, LOAD]))).toBe(false);
+        expect(loadDecision(record(eight))).toBe(false);
+        expect(loadDecision(record([...Array(7).fill(READ), LOAD]))).toBe(true);
     });
 
     it("counts only the main agent", () => {
-        const sub = tool("Write", { file_path: "/w/a.md" }, "task-1");
-        expect(loadDecision([sub, LOAD])).toBe(true);
+        const write = tool("edit", "Write", { file_path: "/w/a.md" });
+        expect(loadDecision(record([LOAD], [write]))).toBe(true);
+        expect(loadDecision(record([], [LOAD]))).toBe(false);
     });
 });

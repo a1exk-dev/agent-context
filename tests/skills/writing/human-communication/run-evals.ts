@@ -1,31 +1,30 @@
-// Runs the human-communication output tests with `claude -p`.
+// Runs the human-communication output tests on the harness of the session.
 //
 // Each run works in a temporary copy of project/ outside this repository, so
 // no CLAUDE.md or AGENTS.md of this repository loads, and no run leaves a
-// file in this repository. `--setting-sources project,local` keeps user
-// skills and user memory out, so human-communication is the only installed
-// Skill. A test with `answers` also gets the question host of
-// question-host.ts in the temporary folder. After the run, the runner copies
-// the changed files and the saved questions to the run folder and deletes
-// the copy.
+// file in this repository. The platform module starts the run in a
+// temporary home with only the login of the harness, so human-communication
+// is the only installed Skill. A test with `answers` also gets the question
+// host of the adapter. After the run, the runner copies the changed files to
+// the run folder and deletes the copy.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-    finishRun,
-    type OutputOptions,
     outputRun,
     outputTestMain,
-} from "../../platform/legacy.ts";
-import { claudeEnv, writeJson } from "../agent-instructions/eval-lib.ts";
+    type RunContext,
+    runLine,
+} from "../../platform/loops.ts";
+import { writeJson } from "../agent-instructions/eval-lib.ts";
 import {
     type Eval,
-    FORCE_SKILL,
-    installHost,
     keepOutputs,
     prepare,
     readEvals,
     readTemplates,
+    SKILL,
+    SKILL_NAME,
 } from "./eval-lib.ts";
 import {
     changedFiles,
@@ -34,11 +33,11 @@ import {
     renderGitState,
 } from "./git-state.ts";
 
-const USAGE = `Run the human-communication output tests with \`claude -p\`.
+const USAGE = `Run the human-communication output tests on the harness of the session.
 
 Usage:
   bun run-evals.ts --out <iteration-dir> [--ids 1,3] [--configs with_skill,without_skill]
-                   [--jobs 5] [--model <model>] [--effort <effort>] [--timeout 1800]`;
+                   [--platform claude] [--jobs 5] [--model <model>] [--effort <effort>] [--timeout 1800]`;
 
 function saveGitState(work: string, outputs: string, name: string): GitState {
     const state = collectGitState(work);
@@ -47,15 +46,15 @@ function saveGitState(work: string, outputs: string, name: string): GitState {
     return state;
 }
 
-async function run(ev: Eval, config: string, options: OutputOptions) {
-    const evalDir = join(options.out, `eval-${ev.name}`);
+async function run(ev: Eval, config: string, out: string, context: RunContext) {
+    const evalDir = join(out, `eval-${ev.name}`);
     const runDir = join(evalDir, config, "run-1");
     const outputs = join(runDir, "outputs");
     mkdirSync(outputs, { recursive: true });
     const withSkill = config === "with_skill";
     const { root, work } = prepare(
         ev,
-        withSkill,
+        withSkill ? (dir) => context.adapter.installSkill(dir, SKILL) : null,
         `hc-eval-${String(ev.id).padStart(2, "0")}-${config}-`,
     );
     let changed: string[] = [];
@@ -70,22 +69,24 @@ async function run(ev: Eval, config: string, options: OutputOptions) {
             templates: readTemplates(ev, work),
             assertions: ev.assertions,
         });
-        const hostArgs = ev.answers
-            ? installHost(root, ev.answers, ev.hostError)
-            : [];
         const before = saveGitState(work, outputs, "git-before");
         const done = await outputRun(
-            ev.prompt,
-            withSkill ? FORCE_SKILL : null,
-            work,
-            claudeEnv(),
-            options,
+            context,
+            {
+                prompt: ev.prompt,
+                work,
+                skill: SKILL_NAME,
+                force: withSkill,
+                env: process.env,
+                questions: ev.answers
+                    ? { answers: ev.answers, error: ev.hostError }
+                    : undefined,
+            },
             runDir,
-            hostArgs,
         );
         const after = saveGitState(work, outputs, "git-after");
         changed = changedFiles(before, after);
-        return finishRun(`${ev.name}/${config}`, runDir, work, done);
+        return runLine(`${ev.name}/${config}`, done);
     } finally {
         keepOutputs(root, work, changed, outputs);
     }

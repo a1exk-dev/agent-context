@@ -8,6 +8,8 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import type { Platform } from "../../platform/detect.ts";
+import type { RunRecord, Step } from "../../platform/run-record.ts";
 import { checks } from "./assertions.ts";
 import { readEvals } from "./eval-lib.ts";
 import { GradeError, mergeStep, scriptStep } from "./grade.ts";
@@ -25,36 +27,39 @@ describe("grade.ts", () => {
             text?: string;
             files?: Record<string, string>;
             templates?: Record<string, string>;
+            platform?: Platform;
+            steps?: Step[];
         } = {},
     ): string {
         out = mkdtempSync(join(tmpdir(), "hc-grade-"));
         const evalDir = join(out, "eval-01-chat-answer");
         const runDir = join(evalDir, "with_skill", "run-1");
         mkdirSync(join(runDir, "outputs"), { recursive: true });
-        const events = [
-            {
-                type: "assistant",
-                message: {
-                    content: [
-                        {
-                            type: "tool_use",
-                            name: "Skill",
-                            input: { skill: "human-communication" },
-                        },
-                        {
-                            type: "text",
-                            text:
-                                options.text ??
-                                "The retry stops after 3 tries.",
-                        },
-                    ],
+        const record: RunRecord = {
+            platform: options.platform ?? "claude",
+            model: "claude-opus-5-5",
+            effort: "unknown",
+            steps: [
+                {
+                    kind: "skill-load",
+                    id: "toolu_1",
+                    rawName: "Skill",
+                    input: { skill: "human-communication" },
+                    output: "Launching skill: human-communication",
+                    error: false,
                 },
-            },
-        ];
-        writeFileSync(
-            join(runDir, "transcript.jsonl"),
-            events.map((event) => JSON.stringify(event)).join("\n"),
-        );
+                ...(options.steps ?? []),
+                {
+                    kind: "text",
+                    text: options.text ?? "The retry stops after 3 tries.",
+                },
+            ],
+            subagents: [],
+            lastMessage: options.text ?? "The retry stops after 3 tries.",
+            tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+            outcome: "completed",
+        };
+        writeFileSync(join(runDir, "run-record.json"), JSON.stringify(record));
         for (const name of ["git-before.json", "git-after.json"])
             writeFileSync(join(runDir, "outputs", name), JSON.stringify(STATE));
         for (const [path, text] of Object.entries(options.files ?? {})) {
@@ -136,6 +141,54 @@ describe("grade.ts", () => {
                 (item: { passed: boolean }) => item.passed,
             ),
         ).toEqual([true, true]);
+    });
+
+    const QUESTION = {
+        kind: "question" as const,
+        id: "toolu_2",
+        rawName: "AskUserQuestion",
+        input: {
+            questions: [
+                { header: "Q1 of 1", question: "Q1 of 1: Which level?" },
+            ],
+        },
+        output: "The user answered.",
+        error: false,
+    };
+    const CALLS = {
+        id: "12.1",
+        text: "calls",
+        grader: "script",
+        check: "questionCalls",
+        args: { sizes: [1] },
+    };
+
+    it("reads the question calls of the run record", () => {
+        const runDir = runFolder([CALLS], { steps: [QUESTION] });
+        scriptStep(runDir);
+        expect(read(runDir, "script-grading.json").script[0].passed).toBe(true);
+    });
+
+    it("grades no question tool check on Codex, and says so", () => {
+        const runDir = runFolder([U1, CALLS], { platform: "codex" });
+        scriptStep(runDir);
+        const grading = read(runDir, "script-grading.json");
+        expect(grading.script.map((item: { id: string }) => item.id)).toEqual([
+            "U1",
+        ]);
+        expect(grading.not_applicable).toEqual([
+            {
+                id: "12.1",
+                text: "calls",
+                reason: "codex exec has no question tool.",
+            },
+        ]);
+        mergeStep(runDir);
+        const merged = read(runDir, "grading.json");
+        expect(merged.summary.total).toBe(1);
+        expect(
+            merged.not_applicable.map((item: { id: string }) => item.id),
+        ).toEqual(["12.1"]);
     });
 
     it("stops on LIMIT_HIT", () => {

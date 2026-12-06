@@ -1,6 +1,6 @@
-// The Claude Code loops of the test sets that do not use the adapters yet:
-// common-changelog, human-communication, and wtf. Their tickets move them to
-// loops.ts and delete this file. New code uses loops.ts.
+// The Claude Code loops of the test set that does not use the adapters yet:
+// common-changelog. Its ticket moves it to loops.ts and deletes this file.
+// New code uses loops.ts.
 
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";

@@ -7,16 +7,15 @@ The section "Testing Decisions" of [Spec: human-communication Skill](https://git
 | `project/` | Sample project. Each output test starts from a copy. See [The sample project](#the-sample-project). |
 | `evals.json` | The 38 output tests: request, setup, `expect`, and statements. See [The output tests](#the-output-tests). |
 | `overlays/` | The files that a test copies over `project/`, one folder for each test that names it in `setup.overlay`. Examples are the `AGENTS.md` of test 22 and the fixture Skill `setup-ci` of test 23. |
-| `run-evals.ts` | Runs the output tests with `claude -p`, with and without the Skill. |
-| `question-host.ts` | The question host: a `PreToolUse` hook on `AskUserQuestion` and a stdio MCP server for `--permission-prompt-tool`. |
-| `eval-lib.ts` | The tests of `evals.json`, the temporary copy of the project, and the copy of the outputs before the runner deletes the copy. The general runner code comes from `tests/skills/platform/legacy.ts` and `tests/skills/writing/agent-instructions/eval-lib.ts`. |
+| `run-evals.ts` | Runs the output tests on the harness of the session, with and without the Skill. |
+| `eval-lib.ts` | The tests of `evals.json`, the temporary copy of the project, and the copy of the outputs before the runner deletes the copy. The runs, the run record, the question host, and the loops come from the platform module `tests/skills/platform/`. |
 | `git-state.ts` | The Git state before and after a run. |
 | `human-text.ts` | The human text of a run, and the word and sentence checks of U2. |
 | `assertions.ts` | The script checks. |
 | `grade.ts` | Grades the script statements of one run, and merges the `llm` results into `grading.json`. |
 | `grader.md` | Instructions for the grader subagent of the `llm` statements, and the Confirmer prompt. |
 | `load-requests.json` | The 20 requests of the load test. Each request expects a load of the Skill. |
-| `run-load-test.ts` | Runs the load test with `claude -p` in 2 configurations. See [Load test](#load-test). |
+| `run-load-test.ts` | Runs the load test on the harness of the session in 2 configurations. See [Load test](#load-test). |
 | `load-decision.ts` | Decides if a load-test run loaded the Skill. |
 | `static.test.ts` | The static test in the check. See [Static test](#static-test). |
 
@@ -25,23 +24,32 @@ The unit tests (`*.test.ts`) test these items:
 - The Git state parser.
 - The copy and the delete of the run folder.
 - The human text, the script checks, and `grade.ts`.
-- The question host, the load decision, and the setup of the load test.
+- The load decision and the setup of the load test.
 
 The test container has no Git, so the unit tests test the parser with saved Git output.
 
 ## Run
 
-The runner needs [Bun](https://bun.sh) and Git on the host, because it starts `claude` with your sign-in. Run it from the repository root. Run it with `--help` to see its options.
+The runner needs [Bun](https://bun.sh) and Git on the host, because it starts the harness with your login. Run it from the repository root. Run it with `--help` to see its options.
+
+The runner finds its harness from the marker variable of the harness that started it: `CLAUDECODE=1`, `CODEX_THREAD_ID`, or `OPENCODE=1`. With no marker or more than one marker, the runner stops. Then give the harness with `--platform`, which always wins. Each run gets a temporary home with only the login of the harness, so no user-level Skill or configuration reaches the run. When a run in a temporary home cannot log in, the runner stops before the first run and tells you what to do.
+
+The runner has no default model and no default effort. `--model` and `--effort` always win. Without these flags, the runner reads the model and the effort of the main session, the session of the harness that started the runner. On Claude Code, the runner reads the model from the transcript of the main session and the effort from `$CLAUDE_EFFORT`. The runner reads the main session only when the runs use the harness of the main session. With `--platform` for a different harness, or with no marker, give `--model` and `--effort`. When the runner has no model or no effort, it stops before the first run and names the missing flag. The effort `default` passes no effort, so the run uses the default effort of the model.
 
 ```sh
 bun tests/skills/writing/human-communication/run-evals.ts --out /tmp/hc-evals/iteration-1 --ids 1,2,3
+bun tests/skills/writing/human-communication/run-evals.ts --out /tmp/hc-evals/iteration-2 --model claude-opus-5-5 --effort high
 ```
+
+`timing.json` of each run and the result file of the load test keep the requested and the actual model and effort of each run and of each subagent. For each actual value that differs from its requested value, the runner prints one warning line. The run still counts. Claude Code does not report the effort of a run, so the runner does not compare the effort on Claude Code.
 
 The runner runs a maximum of 5 runs at the same time (`--jobs 5`), and refuses a `--jobs` value above 5. When a run hits the usage limit, the runner writes a `LIMIT_HIT` file in the folder of the run. Run that test again later. `--configs with_skill` skips the baseline.
 
+Each run folder has the raw files of the harness in `raw/`, the run record in `run-record.json`, and `transcript.md`, which the runner makes from the run record. `grade.ts` and the grader read only the run record, `transcript.md`, and the files in `outputs/`.
+
 Then grade each run folder (`<iteration>/eval-<name>/<configuration>/run-1`) in 4 steps:
 
-1. `bun tests/skills/writing/human-communication/grade.ts script <run-dir>` grades the `script` statements and writes `script-grading.json`. When the run has `LIMIT_HIT`, `grade.ts` grades nothing and exits 1.
+1. `bun tests/skills/writing/human-communication/grade.ts script <run-dir>` grades the `script` statements and writes `script-grading.json`. When the run has `LIMIT_HIT`, `grade.ts` grades nothing and exits 1. `codex exec` has no question tool, so on Codex `grade.ts` grades no check that needs a question tool call (`questionCalls`, `questionMatches`, and `toolLimits`). `script-grading.json` and `grading.json` list these statements in `not_applicable`, and the summary does not count them.
 2. Give `grader.md` and the run folder to a new grader subagent, one grader for each run. The grader writes `llm-grading.json`.
 3. For each `llm` statement with a "no", start 2 Confirmers with the prompt in `grader.md`, and write `confirmers.json`. A failed statement counts only when 1 or more Confirmers agree.
 4. `bun tests/skills/writing/human-communication/grade.ts merge <run-dir>` writes `grading.json`.
@@ -74,7 +82,7 @@ For each run, the runner does these steps:
 
 1. It copies `project/` and the overlay of the test to a temporary folder outside this repository.
 2. It deletes the paths in `setup.remove`.
-3. For a run with the Skill, it copies the Skill to `.claude/skills/human-communication/`. It adds "Use the human-communication skill for this task." to the system prompt. The runner installs no other Skill.
+3. For a run with the Skill, it copies the Skill to the Skill folder of the harness, for example `.claude/skills/human-communication/`. The runner installs no other Skill. The runner also forces the Skill: on Claude Code, the prompt starts with `/human-communication`.
 4. It runs `git init -b main`, makes the start commit with a fixed date, and runs the shell commands in `setup.steps`.
 
 After the run, the runner copies each changed file to `outputs/files/` and deletes the temporary folder. The runner saves these files in `outputs/`:
@@ -85,24 +93,19 @@ After the run, the runner copies each changed file to `outputs/files/` and delet
 
 ## Question host
 
-`claude -p` offers `AskUserQuestion` only when the run has a permission host. A test with an `answers` list in `evals.json` gets the question host. The runner writes the question host to `host/`, next to the project folder in the temporary folder. Thus the files of `host/` never show in the Git state:
+A test with an `answers` list in `evals.json` gets the question host of the adapter. The host answers each question of the run with the next answer of the list. When the list has no answer left, the host selects the first option. A test with no `answers` list runs with no host, so the run has no question tool. The run record has a `question` step for each call of the question tool, with its input and its result.
 
-- `question-host.ts`, a copy of the file in this folder.
-- `answers.json`, the `answers` list of the test.
-- `settings.json`, the `PreToolUse` hook on `AskUserQuestion`. The runner gives this file with `--settings`.
-- `mcp.json`, the MCP server. The runner gives this file with `--mcp-config`. `--permission-prompt-tool mcp__question-host__prompt` names its tool.
+On Claude Code, `claude -p` offers `AskUserQuestion` only when the run has a permission host. The adapter writes the host into the temporary home of the run, outside the project folder, so the host never shows in the Git state. The host is a `PreToolUse` hook on `AskUserQuestion` and a stdio MCP server for `--permission-prompt-tool`, both in `tests/skills/platform/claude-questions.ts`.
 
-The hook saves the input of each call to `host/questions.jsonl`. The hook answers each question with the next answer of the list. When the list has no answer left, the hook selects the first option. The MCP tool allows each call with its input unchanged. After the run, the runner copies `questions.jsonl` to `outputs/`. A test with no `answers` list runs with no host, so the run has no question tool.
-
-A test with `hostError`, for example test 20, gets `host/error.txt` with that text. The hook then denies each call with the text as its error, as a platform with no human does. The hook saves each denied call with an `error` field. A denied call gives no answer, so Q1, Q2, and Q6 read the numbered list in the chat text after the error.
+A test with `hostError`, for example test 20, gives the host that text. The host then refuses each call with the text as its error, as a platform with no human does. A refused call gives no answer, so Q1, Q2, and Q6 read the numbered list in the chat text after the error.
 
 ## Human text
 
 U2 and the other text checks read the human text of a run. The human text has these parts:
 
-- Each text block of the main agent.
-- The final message, when no text block holds the final message.
-- Each question with its options in `outputs/questions.jsonl`.
+- Each text step of the main agent in the run record.
+- The last message, when no text step holds the last message.
+- Each question with its options in the `question` steps of the run record.
 - Each new or changed Markdown or text file.
 - The body of each new commit message.
 
@@ -114,7 +117,7 @@ U2 and the other text checks read the human text of a run. The human text has th
 
 ## Load test
 
-The load test runs each request of `load-requests.json` 3 times in each configuration. It adds no system prompt that names the Skill. The 2 configurations are:
+The load test runs each request of `load-requests.json` 3 times in each configuration, on the harness of the session. The runner finds the harness, the model, and the effort as [Run](#run) tells. The prompt does not force the Skill. The 2 configurations are:
 
 - `description`: the Skill with no pointer text. Only the description of the Skill can load the Skill.
 - `pointer`: the Skill, and the pointer text in `AGENTS.md`.
@@ -135,7 +138,7 @@ The runner prepares the copy of `project/` in these steps:
 
 With this setup, each request fits the copy.
 
-A run counts as a load when the agent calls the Skill or reads its `SKILL.md` before 3 events: its first text, its first question, and its first document write. The load must also occur in the first 8 tool calls. A request is correct when its load rate is 0.5 or more. The stop rule needs 18 or more correct requests of 20 in each configuration.
+A run counts as a load when its run record has a load of the Skill before 3 events: its first text, its first question, and its first document write. A load is a `skill-load` step, or a shell command that reads `SKILL.md` of the Skill. The load must also occur in the first 8 tool calls. The runner stops the run at the first `skill-load` step with its result, at the end of the turn, or after 8 tool calls. A request is correct when its load rate is 0.5 or more. The stop rule needs 18 or more correct requests of 20 in each configuration.
 
 ## Static test
 

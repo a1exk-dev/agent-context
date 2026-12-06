@@ -303,4 +303,39 @@ describe("claudeCommand", () => {
         expect(cmd).not.toContain("--effort");
         expect(cmd.slice(-2)).toEqual(["--model", "claude-opus-5-5"]);
     });
+
+    it("starts the first turn of a session with its id, and resumes it later", () => {
+        const first = claudeCommand(
+            { ...request, effort: "high" },
+            {
+                id: "0b5c",
+                resume: false,
+            },
+        );
+        expect(first.join(" ")).toContain("--session-id 0b5c");
+        const later = claudeCommand(
+            { ...request, effort: "high" },
+            {
+                id: "0b5c",
+                resume: true,
+            },
+        );
+        expect(later.join(" ")).toContain("--resume 0b5c");
+        expect(later).not.toContain("--session-id");
+    });
+
+    it("loads the question host from its folder", () => {
+        const cmd = claudeCommand(
+            { ...request, effort: "high" },
+            null,
+            "/tmp/home/question-host",
+        ).join(" ");
+        expect(cmd).toContain(
+            "--settings /tmp/home/question-host/settings.json",
+        );
+        expect(cmd).toContain("--mcp-config /tmp/home/question-host/mcp.json");
+        expect(cmd).toContain(
+            "--permission-prompt-tool mcp__question-host__prompt",
+        );
+    });
 });
