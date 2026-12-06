@@ -124,7 +124,7 @@ For each Markdown file that you review, save one report as <report folder>/<file
 For example, save the report of skills/x/SKILL.md as <report folder>/skills/x/SKILL.md.md.
 Save each report with one tool call, alone in a new message. Wait for its result before you review the next file.
 If the report folder already has the report of a file, do not review that file again. Also do not change that report.
-Read "When you find your model and effort" in the file in the Report requirements line.
+Before you write your last message, read "When you find your model and effort" in the file in the Report requirements line.
 After you save all reports, write your model line as line 1 of your last message.
 Then give only the list of the saved paths in your last message.
 
@@ -194,7 +194,7 @@ For each finding, decide whether the text in the file does not obey the rule.
 If a file that a pointer identifies already gives what the rule asks for, answer "no".
 Give one line for each finding in this form:
 <number>. <"yes" if the text does not obey the rule, or "no">: <one sentence that gives the cause>
-Read "When you find your model and effort" in <absolute path of this review.md file>.
+Before you write your last message, read "When you find your model and effort" in <absolute path of this review.md file>.
 Write your model line as line 1 of your last message.
 After the model line, give only these lines. Do not give the work to a subagent.
 ```
@@ -281,7 +281,7 @@ After `--list` or `-l` in these `git branch` and `git tag` commands, you can giv
 In each of these `git` commands, you can write `-C <folder>` after `git`.
 You can use a loop `for <name> in <words>; do <commands>; done` only when each command in the loop is on this list.
 Do not send the output of a command to a file. You can add only `2>/dev/null` or `2>&1` to a command.
-Read "When you find your model and effort" in <absolute path of this review.md file>.
+Before you write your last message, read "When you find your model and effort" in <absolute path of this review.md file>.
 Write your model line as line 1 of your last message.
 After the model line, give this report in 3 parts. Start each part with its heading line, as this form shows:
 Part 1: Steps
@@ -324,7 +324,7 @@ Read the files of the readers from the disk.
 For each step, decide whether the step does not obey its quote from the instruction for this task.
 Give one line for each step in this form:
 <number>. <"yes" if the step does not obey its quote, or "no">: <one sentence that gives the cause>
-Read "When you find your model and effort" in <absolute path of this review.md file>.
+Before you write your last message, read "When you find your model and effort" in <absolute path of this review.md file>.
 Write your model line as line 1 of your last message.
 After the model line, give only these lines. Do not give the work to a subagent.
 ```
@@ -467,7 +467,7 @@ The tool calls of a round show which files you saved and which files a command e
 
 ## When you find your model and effort
 
-A subagent writes its model and its effort in its model line. The main agent uses the same sources to find its own values. Read each value only in your own session:
+Use this section when you write your model line as a subagent. Also use this section when you compare a model line as the main agent. Read each value only in your own session:
 
 | Platform | Model | Effort |
 |---|---|---|

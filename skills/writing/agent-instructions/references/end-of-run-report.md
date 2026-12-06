@@ -54,7 +54,7 @@ In the Warnings part, add one item for each of these warnings that is applicable
 - A technical noun that is not in the base list and not in the glossary. Give the recommended glossary entry.
 - A Skill folder that a target platform does not load, with that platform.
 - In the edit job, a Skill that has no `agents/openai.yaml`, with the full text of the recommended file.
-- Each check whose model line gives a different model or effort. Give one line for each check: the check, your value, and the value of the check. Write that the findings of the check stay. When you write this item, find these checks in "When a subagent gives its model line" in `references/review.md`.
+- Each check whose model line gives a different model or effort. When you write this item, find these checks in "When a subagent gives its model line" in `references/review.md`. Then give one line for each check: the check, your value, and the value of the check. Write that the findings of the check stay.
 
 Obey these rules for the moved text and the extraction candidates:
 
