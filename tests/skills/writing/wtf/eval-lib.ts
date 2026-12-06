@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readEvalsIn } from "../../engineering/eval-lib.ts";
+import { readEvalsIn } from "../../platform/legacy.ts";
 import type { Statement } from "../human-communication/eval-lib.ts";
 
 export const HERE = dirname(fileURLToPath(import.meta.url));

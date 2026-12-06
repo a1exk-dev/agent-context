@@ -1,0 +1,227 @@
+// The Claude Code parser with transcripts of real `claude -p` runs
+// (Claude Code 2.1.337) in the git-commit test project.
+
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { parseClaude, runEnv } from "./claude.ts";
+import { renderTranscript, type Step } from "./run-record.ts";
+
+const FIXTURES = join(import.meta.dirname, "fixtures/claude");
+
+function lines(name: string): string[] {
+    return readFileSync(join(FIXTURES, name), "utf8").split("\n");
+}
+
+const kinds = (steps: Step[]) => steps.map((step) => step.kind);
+const rawNames = (steps: Step[]) =>
+    steps.flatMap((step) => (step.kind === "text" ? [] : [step.rawName]));
+
+describe("runEnv", () => {
+    // Saved from a Claude Code session in a cloud container (values cut).
+    const session = {
+        PATH: "/usr/bin",
+        LANG: "C.UTF-8",
+        CLAUDECODE: "1",
+        CLAUDE_CODE_SESSION_ID: "27b0600d",
+        CLAUDE_CODE_REMOTE: "true",
+        CLAUDE_CODE_REMOTE_SESSION_ID: "cse_01Gu",
+        CLAUDE_CODE_SYNC_SKILLS: "1",
+        CLAUDE_CODE_INCLUDE_PARTIAL_MESSAGES: "true",
+        CLAUDE_CONFIG_DIR: "/root/.claude",
+        CLAUDE_EFFORT: "medium",
+        CCR_PRELOAD_CLAUDE: "1",
+        CODEX_THREAD_ID: "019a",
+        OPENCODE: "1",
+    };
+    // The login and provider variables of a real install.
+    const login = {
+        PATH: "/usr/bin",
+        ANTHROPIC_API_KEY: "sk-ant-x",
+        ANTHROPIC_BASE_URL: "https://api.anthropic.com",
+        CLAUDE_CODE_OAUTH_TOKEN: "oat-x",
+        CLAUDE_CODE_USE_BEDROCK: "1",
+        CLAUDE_CODE_USE_VERTEX: "1",
+        CLAUDE_CODE_SKIP_BEDROCK_AUTH: "1",
+        AWS_REGION: "us-east-1",
+        CLOUD_ML_REGION: "us-east5",
+    };
+    const home = "/tmp/claude-home-x";
+    const folders = {
+        HOME: home,
+        XDG_CONFIG_HOME: `${home}/.config`,
+        XDG_DATA_HOME: `${home}/.local/share`,
+        XDG_STATE_HOME: `${home}/.local/state`,
+        XDG_CACHE_HOME: `${home}/.cache`,
+    };
+
+    it("drops the session variables of the parent harness and the markers", () => {
+        expect(runEnv(session, home)).toEqual({
+            PATH: "/usr/bin",
+            LANG: "C.UTF-8",
+            ...folders,
+        });
+    });
+
+    it("keeps the login and provider variables", () => {
+        expect(runEnv(login, home)).toEqual({ ...login, ...folders });
+    });
+});
+
+describe("parseClaude", () => {
+    it("records a forced Skill, a subagent, the tokens, and the last message", () => {
+        const record = parseClaude(lines("forced-subagent.jsonl"), {
+            skill: "git-commit",
+            forced: true,
+        });
+        expect(record.platform).toBe("claude");
+        expect(record.model).toBe("claude-opus-5-5");
+        expect(kinds(record.steps)).toEqual([
+            "skill-load",
+            "text",
+            "subagent",
+            "shell",
+            "text",
+            "shell",
+            "text",
+        ]);
+        expect(rawNames(record.steps)).toEqual([
+            "/git-commit",
+            "Agent",
+            "Bash",
+            "Bash",
+        ]);
+        expect(record.subagents).toHaveLength(1);
+        const [subagent] = record.subagents;
+        expect(subagent?.id).toBe("toolu_013ebA257LLHwH4gQm4LM7CG");
+        expect(subagent?.description).toBe("Report exports of strings.ts");
+        expect(subagent?.model).toBe("claude-opus-5-5");
+        expect(kinds(subagent?.steps ?? [])).toEqual(["read"]);
+        expect(subagent?.lastMessage).toContain("slugify");
+        expect(record.tokens).toEqual({
+            input: 6,
+            output: 1128,
+            cacheRead: 73914,
+            cacheWrite: 15559,
+        });
+        expect(record.outcome).toBe("completed");
+        expect(record.lastMessage).toMatch(
+            /^I committed the change to `src\/strings.ts`\./,
+        );
+    });
+
+    it("gives the command, the output, and the error flag of a shell step", () => {
+        const record = parseClaude(lines("load-skill-call.jsonl"), {
+            skill: "git-commit",
+            forced: false,
+        });
+        const shell = record.steps[1];
+        expect(shell).toMatchObject({
+            kind: "shell",
+            rawName: "Bash",
+            input: {
+                command:
+                    "cat -n docs/agents/commit-policy.md; git status --porcelain",
+            },
+            error: false,
+        });
+        expect(shell?.kind !== "text" && shell?.output).toMatch(
+            /^ {5}1\t# Commit policy/,
+        );
+    });
+
+    it("counts a Skill call as skill-load only for the Skill under test", () => {
+        const own = parseClaude(lines("load-skill-call.jsonl"), {
+            skill: "git-commit",
+            forced: false,
+        });
+        expect(kinds(own.steps)).toEqual([
+            "skill-load",
+            "shell",
+            "shell",
+            "shell",
+            "text",
+        ]);
+        const other = parseClaude(lines("load-skill-call.jsonl"), {
+            skill: "tdd",
+            forced: false,
+        });
+        expect(other.steps[0]?.kind).toBe("other");
+    });
+
+    it("gives the read and edit kinds", () => {
+        const record = parseClaude(lines("edit-write.jsonl"), {
+            skill: "git-commit",
+            forced: false,
+        });
+        expect(kinds(record.steps)).toEqual([
+            "text",
+            "shell",
+            "read",
+            "edit",
+            "edit",
+            "text",
+        ]);
+        expect(rawNames(record.steps)).toEqual([
+            "Bash",
+            "Read",
+            "Write",
+            "Edit",
+        ]);
+    });
+
+    it("gives the error outcome for a run that ends with an error", () => {
+        const record = parseClaude(lines("error-model.jsonl"), {
+            skill: "git-commit",
+            forced: false,
+        });
+        expect(record.outcome).toBe("error");
+        expect(record.model).toBe("claude-no-such-model");
+    });
+
+    it("gives the steps so far of a stream that has no result yet", () => {
+        const all = lines("load-skill-call.jsonl");
+        const firstBash = all.findIndex((line) =>
+            line.includes('"name":"Bash"'),
+        );
+        const record = parseClaude(all.slice(0, firstBash + 1), {
+            skill: "git-commit",
+            forced: false,
+        });
+        expect(kinds(record.steps)).toEqual(["skill-load", "shell"]);
+        expect(record.outcome).toBe("error");
+        expect(record.lastMessage).toBe("");
+    });
+
+    it("gives a transcript with the subagent steps after the subagent call", () => {
+        const record = parseClaude(lines("forced-subagent.jsonl"), {
+            skill: "git-commit",
+            forced: true,
+        });
+        const text = renderTranscript(record);
+        const call = text.indexOf("TOOL CALL subagent Agent");
+        const inner = text.indexOf(
+            "[subagent Report exports of strings.ts] TOOL CALL read Read",
+        );
+        const result = text.indexOf(
+            "TOOL RESULT (for toolu_013ebA257LLHwH4gQm4LM7CG)",
+        );
+        expect(text.startsWith("TOOL CALL skill-load /git-commit")).toBe(true);
+        expect(call).toBeGreaterThan(-1);
+        expect(inner).toBeGreaterThan(call);
+        expect(result).toBeGreaterThan(inner);
+        expect(text).toContain("FINAL RESULT (completed):\nI committed");
+    });
+
+    // Synthetic: no recorded run hit the usage limit. The text has the form
+    // of the limit message of Claude Code.
+    it("gives the limit outcome for a run that hit the usage limit", () => {
+        const record = parseClaude(
+            [
+                '{"type":"result","subtype":"success","is_error":true,"result":"You\'ve hit your session limit · resets 5pm"}',
+            ],
+            { skill: "git-commit", forced: false },
+        );
+        expect(record.outcome).toBe("limit");
+    });
+});

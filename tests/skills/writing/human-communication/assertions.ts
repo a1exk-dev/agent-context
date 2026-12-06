@@ -3,7 +3,7 @@
 // builds the Run of a saved run folder and calls the check. A later test adds
 // a check here only when no check fits with other `args`.
 
-import { mainCalls } from "../../engineering/eval-lib.ts";
+import { mainCalls } from "../../platform/legacy.ts";
 import {
     type ClaudeEvent,
     type ToolCall,

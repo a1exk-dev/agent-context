@@ -19,7 +19,7 @@ import {
     type LoadRequest,
     loadResults,
     loadRun,
-} from "../../engineering/eval-lib.ts";
+} from "../../platform/legacy.ts";
 import {
     claudeEnv,
     integerOption,

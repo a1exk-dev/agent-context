@@ -10,7 +10,7 @@ The section "Testing Decisions" of [Spec: common-changelog Skill](https://github
 | `run-evals.ts` | Runs the output tests with `claude -p`, with and without the Skill. |
 | `load-requests.json` | The 20 load requests of the description test, each with the expected result. Some requests also give `steps` for the test repository. |
 | `run-load-test.ts` | Runs the load test with `claude -p`. `eval-lib.ts` gives the load decision. |
-| `eval-lib.ts` | The test repository, the repository state, the tool-call audit, and the load decision. `eval-lib.test.ts` tests them. The general runner code comes from `tests/skills/engineering/eval-lib.ts` and `tests/skills/writing/agent-instructions/eval-lib.ts`. |
+| `eval-lib.ts` | The test repository, the repository state, the tool-call audit, and the load decision. `eval-lib.test.ts` tests them. The general runner code comes from `tests/skills/platform/legacy.ts` and `tests/skills/writing/agent-instructions/eval-lib.ts`. |
 | `grader.md` | Instructions for the grader subagent that checks each statement. |
 
 ## Run

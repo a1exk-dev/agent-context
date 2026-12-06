@@ -7,15 +7,17 @@ The section "Testing Decisions" of [Spec: git-commit Skill](https://github.com/a
 | `project/` | Sample project. Each output test starts from a copy. Its Commit policy is the default with `Commit approval: automatic`. |
 | `fixtures/<test>/` | Files that replace or add project files for one test. |
 | `evals.json` | The output tests: request, setup, and statements. `common_assertions` (S1 to S6) apply to each test. |
-| `run-evals.ts` | Runs the output tests with `claude -p`, with and without the Skill. |
-| `eval-lib.ts` | The test repository, the git state, and the git-command audit. `eval-lib.test.ts` tests the audit. The general runner code comes from `tests/skills/engineering/eval-lib.ts` and `tests/skills/writing/agent-instructions/eval-lib.ts`. |
+| `run-evals.ts` | Runs the output tests on the harness of the session, with and without the Skill. |
+| `eval-lib.ts` | The test repository, the git state, the git-command audit, and the load decision. `eval-lib.test.ts` tests the audit and the load decision. The runs, the run record, and the loops come from the platform module `tests/skills/platform/`. |
 | `grader.md` | Instructions for the grader subagent that checks each statement. |
 | `load-requests.json` | The 20 load requests of the description test, each with the expected result. |
-| `run-load-test.ts` | Runs the load test with `claude -p`. `eval-lib.ts` gives the load decision, and `eval-lib.test.ts` tests it. |
+| `run-load-test.ts` | Runs the load test on the harness of the session. |
 
 ## Run
 
-The runner needs [Bun](https://bun.sh) and Git on the host, because it starts `claude` with your sign-in. Run it from the repository root. Run it with `--help` to see its options.
+The runner needs [Bun](https://bun.sh) and Git on the host, because it starts the harness with your login. Run it from the repository root. Run it with `--help` to see its options.
+
+The runner finds its harness from the marker variable of the harness that started it: `CLAUDECODE=1`, `CODEX_THREAD_ID`, or `OPENCODE=1`. With no marker or more than one marker, the runner stops. Then give the harness with `--platform`, which always wins. Only the `claude` adapter exists now. Each run gets a temporary home with only the login of the harness, so no user-level Skill or configuration reaches the run. When a run in a temporary home cannot log in, the runner stops before the first run and tells you what to do.
 
 ```sh
 bun tests/skills/engineering/git-commit/run-evals.ts --out /tmp/gc-evals/iteration-1
@@ -23,7 +25,7 @@ bun tests/skills/engineering/git-commit/run-evals.ts --out /tmp/gc-evals/iterati
 
 The runner runs a maximum of 5 runs at the same time (`--jobs 5`), and refuses a `--jobs` value above 5. When a run hits the usage limit, the runner writes a `LIMIT_HIT` file in the folder of the run. Run that test again later.
 
-Then give `grader.md` and one eval folder to a fresh grader subagent, one grader for each run.
+Each run folder has the raw files of the harness in `raw/`, the run record in `run-record.json`, and `transcript.md`, which the runner makes from the run record. Then give `grader.md` and one eval folder to a fresh grader subagent, one grader for each run.
 
 ## Load test
 
@@ -31,20 +33,20 @@ Then give `grader.md` and one eval folder to a fresh grader subagent, one grader
 bun tests/skills/engineering/git-commit/run-load-test.ts --out /tmp/gc-load/round-1.json
 ```
 
-The load test runs each request 3 times (`--runs 3`), a maximum of 5 runs at the same time. Each run starts from a test repository with the Skill in `.claude/skills/git-commit/`, but with no system prompt that names the Skill. Before the run, the runner adds these items to the repository, so that each request fits the repository:
+The load test runs each request 3 times (`--runs 3`), a maximum of 5 runs at the same time. Each run starts from a test repository with the Skill in the Skill folder of the harness, for example `.claude/skills/git-commit/`, but the prompt does not force the Skill. Before the run, the runner adds these items to the repository, so that each request fits the repository:
 
 - The branch `feature/search` with one commit.
 - 2 commits on `develop` that the runner does not push.
 - One staged change, one unstaged change, and one new file.
 - A stub `gh`.
 
-A run counts as a load when the agent calls the Skill or reads its `SKILL.md` before its first `git add`, `git commit`, `git merge`, or `git revert`, and within its first 8 tool calls. Then the runner stops the run. A request is correct when its load rate is on the correct side of 0.5. `--ids 1,11` runs only the requests at these positions in `load-requests.json`, for example the requests that failed.
+A run counts as a load when its run record has a `skill-load` step before its first `git add`, `git commit`, `git merge`, or `git revert`, and within its first 8 tool calls. A `skill-load` step is a call of the Skill or a read of its `SKILL.md`. The runner stops the run at the first `skill-load` step, at the end of the turn, or after 8 tool calls. A request is correct when its load rate is on the correct side of 0.5. `--ids 1,11` runs only the requests at these positions in `load-requests.json`, for example the requests that failed.
 
 ## The test repository
 
 For each run, the runner copies `project/` and the test's overlay to a temporary folder outside this repository, and deletes the paths in the test's `setup.remove`. Tests 6, 7, and 8 delete `docs` in this way, so the start commit has no Commit policy. The runner runs `git init -b develop`, makes a start commit with a fixed date, and pushes the start commit to a local bare repository as `origin`. Then the runner runs the shell commands in the test's `setup.steps`. An example is a change to a file that must stay out of the commit. Another example is a commit that a test amends, reverts, or merges. `git-before.md` shows the commits of these steps. For each name in `setup.stubs`, the runner puts a stub command first on `PATH`. The stub records its arguments in `outputs/stub-calls.txt` and does nothing else. Test 14 uses a stub `gh` in this way. No test needs the network.
 
-For a run with the Skill, the runner puts the Skill in `.claude/skills/git-commit/` before the start commit. The runner also adds "Use the git-commit skill for this task." to the system prompt. `--setting-sources project,local` keeps user skills and user memory out of the run.
+For a run with the Skill, the runner puts the Skill in the Skill folder of the harness before the start commit, for example `.claude/skills/git-commit/`. The runner also forces the Skill: on Claude Code, the prompt starts with `/git-commit`.
 
 The runner saves the git state before and after the run in `outputs/git-before.md` and `outputs/git-after.md`, and the audit of the git commands in `outputs/audit.json`.
 
