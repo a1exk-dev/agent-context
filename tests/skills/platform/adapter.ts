@@ -1,6 +1,6 @@
 // The adapter of a harness: it checks the login, installs the Skill in the
 // test project, starts one run, keeps its raw files, and gives the run
-// record. The adapters of Codex and OpenCode 2 come with their tickets.
+// record. The adapter of Codex comes with its ticket.
 
 import type { Env, Platform } from "./detect.ts";
 import type { RunRecord } from "./run-record.ts";
@@ -27,6 +27,11 @@ export type RunRequest = {
     rawDir: string | null;
     // Stops the run early when it gives true for the record so far.
     stop?: (record: RunRecord) => boolean;
+    // The question host: the answers of the questions of the run in
+    // sequence, or the error text that refuses each question. Only the
+    // OpenCode adapter reads them now.
+    answers?: string[];
+    hostError?: string;
 };
 
 // The model and the effort of the main session in the form of its harness.
