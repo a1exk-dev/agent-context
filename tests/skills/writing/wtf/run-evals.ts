@@ -24,7 +24,7 @@ import {
     type OutputOptions,
     outputRun,
     outputTestMain,
-} from "../../engineering/eval-lib.ts";
+} from "../../platform/legacy.ts";
 import { claudeEnv, writeJson } from "../agent-instructions/eval-lib.ts";
 import {
     keepOutputs,

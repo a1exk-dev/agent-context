@@ -3,7 +3,7 @@
 // text, its first question, and its first document write, and within its
 // first 8 tool calls. Only the main agent counts.
 
-import { mainCalls } from "../../engineering/eval-lib.ts";
+import { mainCalls } from "../../platform/legacy.ts";
 import type { ClaudeEvent } from "../agent-instructions/eval-lib.ts";
 import { isSkillLoad, steps } from "./assertions.ts";
 

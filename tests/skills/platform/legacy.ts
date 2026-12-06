@@ -1,5 +1,6 @@
-// Shared parts of the output-test and load-test runners of the engineering
-// Skills. Each Skill keeps its own test repository, audit, and load decision.
+// The Claude Code loops of the test sets that do not use the adapters yet:
+// common-changelog, human-communication, and wtf. Their tickets move them to
+// loops.ts and delete this file. New code uses loops.ts.
 
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -9,7 +10,6 @@ import {
     integerOption,
     jobsOption,
     lines,
-    loadVerdict,
     parseJsonLines,
     readOptions,
     renderTranscript,
@@ -20,29 +20,16 @@ import {
     writeJson,
     writeTiming,
 } from "../writing/agent-instructions/eval-lib.ts";
+import { type LoadRequest, type LoadRun, loadResults } from "./loops.ts";
 
-// Reads the tests of `<dir>/evals.json` with the given ids, or all tests with
-// no ids. Each test gets the common statements first.
-export function readEvalsIn<E extends { id: number; assertions: unknown[] }>(
-    dir: string,
-    ids: string,
-): E[] {
-    const wanted = ids.split(",").filter(Boolean).map(Number);
-    const file = JSON.parse(readFileSync(join(dir, "evals.json"), "utf8")) as {
-        common_assertions: E["assertions"];
-        evals: E[];
-    };
-    return file.evals
-        .filter((ev) => wanted.length === 0 || wanted.includes(ev.id))
-        .map((ev) => ({
-            ...ev,
-            assertions: [...file.common_assertions, ...ev.assertions],
-        }));
-}
+export {
+    type LoadRequest,
+    type LoadRun,
+    loadResults,
+    readEvalsIn,
+} from "./loops.ts";
 
-export type LoadRequest = { query: string; should_trigger: boolean };
 export type LoadOptions = { model: string; timeout: number };
-export type LoadRun = { hit: boolean; calls: string[] };
 type Decide = (calls: ToolCall[], events: ClaudeEvent[]) => boolean | null;
 
 // Reads the stream-json lines of a run until `decide` gives a decision. Only
@@ -125,31 +112,6 @@ export async function loadRun(
         );
     }
     return { hit, calls: calls.map(summarize) };
-}
-
-// The verdict of each request from its `runs` outcomes, in request order.
-export function loadResults(
-    requests: LoadRequest[],
-    outcomes: LoadRun[],
-    runs: number,
-) {
-    const results = requests.map((request, i) => {
-        const own = outcomes.slice(i * runs, (i + 1) * runs);
-        return {
-            query: request.query,
-            should_trigger: request.should_trigger,
-            ...loadVerdict(
-                own.map((outcome) => outcome.hit),
-                request.should_trigger,
-            ),
-            first_tools: own.map((outcome) => outcome.calls.slice(0, 4)),
-        };
-    });
-    const summary = {
-        correct: results.filter((result) => result.correct).length,
-        total: results.length,
-    };
-    return { summary, results };
 }
 
 // The command line of a load-test runner: reads the flags, runs each request

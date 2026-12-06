@@ -6,11 +6,11 @@ You grade the runs of one output test. This is a read-only task, except for the 
 
 - The eval folder: `<iteration>/eval-<name>/`. It has `eval_metadata.json` and one folder for each configuration (`with_skill`, `without_skill`).
 - In each `<configuration>/run-1/` folder:
-  - `transcript.md`: the run record. Lines that start with `[subagent <description>]` come from a subagent.
+  - `transcript.md`: the steps of the run, in sequence, from the run record. A text message is `TEXT:`. A tool call is `TOOL CALL <kind> <tool name> (id <id>):` with its input, and its output follows as `TOOL RESULT` or `TOOL ERROR`. The kind is `skill-load`, `read`, `shell`, `edit`, `subagent`, `question`, or `other`. The steps of a subagent follow its `subagent` call, and each of their lines starts with `[subagent <description>]`. The last block, `FINAL RESULT (<outcome>):`, gives the last message of the run. In a `with_skill` run, the runner forces the Skill with the request, so the first step is `TOOL CALL skill-load /git-commit (id forced)`.
   - `outputs/report.md`: the final message of the run.
   - `outputs/git-before.md` and `outputs/git-after.md`: the git state after the setup and after the run. Each has the commits after the start commit with their full messages and stats, `git status --porcelain`, the staged stat, the refs of `origin`, and the Commit policy.
   - `outputs/stub-calls.txt`: only in a test with `setup.stubs`. One line for each call of a stub command, for example `gh`: the command name, then each argument in square brackets.
-  - `outputs/audit.json`: what the runner found in the git commands of the main agent. `firstSkillLoad` and `firstGitWrite` are tool-call indexes from 0, or `null`. `forbidden` lists each command that S2 or S5 forbids.
+  - `outputs/audit.json`: what the runner found in the git commands of the main agent. `firstSkillLoad` and `firstGitWrite` count the tool calls of the main agent from 0, or are `null`. The forced Skill of a `with_skill` run is tool call 0. `forbidden` lists each command that S2 or S5 forbids.
 - The starting project is `tests/skills/engineering/git-commit/project/` with the overlay that `eval_metadata.json` gives. Its `setup.steps` ran after the start commit. The commits that these steps made are in `git-before.md`.
 
 ## Grading

@@ -1,61 +1,9 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type {
     ClaudeEvent,
     ToolCall,
 } from "../writing/agent-instructions/eval-lib.ts";
-import {
-    loadOutcome,
-    loadResults,
-    mainCalls,
-    readEvalsIn,
-    summarize,
-    tokenCount,
-} from "./eval-lib.ts";
-
-type Test = { id: number; name: string; assertions: string[] };
-
-describe("readEvalsIn", () => {
-    let dir = "";
-    afterEach(() => rmSync(dir, { recursive: true, force: true }));
-
-    function write(): void {
-        dir = mkdtempSync(join(tmpdir(), "evals-"));
-        writeFileSync(
-            join(dir, "evals.json"),
-            JSON.stringify({
-                common_assertions: ["[C1] common"],
-                evals: [
-                    { id: 1, name: "a", assertions: ["[1.1] own"] },
-                    { id: 2, name: "b", assertions: [] },
-                    { id: 3, name: "c", assertions: ["[3.1] own"] },
-                ],
-            }),
-        );
-    }
-
-    it("puts the common statements before the statements of each test", () => {
-        write();
-        expect(readEvalsIn(dir, "1")).toEqual([
-            { id: 1, name: "a", assertions: ["[C1] common", "[1.1] own"] },
-        ]);
-    });
-
-    it("reads the tests of the given ids, or all tests with no ids", () => {
-        write();
-        expect(readEvalsIn<Test>(dir, "1,3").map((ev) => ev.name)).toEqual([
-            "a",
-            "c",
-        ]);
-        expect(readEvalsIn<Test>(dir, "").map((ev) => ev.name)).toEqual([
-            "a",
-            "b",
-            "c",
-        ]);
-    });
-});
+import { loadOutcome, mainCalls, summarize, tokenCount } from "./legacy.ts";
 
 async function* stream(...items: unknown[]): AsyncGenerator<string> {
     for (const item of items) {
@@ -153,41 +101,6 @@ describe("summarize", () => {
         expect(
             summarize({ name: "Bash", input: { command: "x".repeat(70) } }),
         ).toBe(`Bash: ${"x".repeat(60)}`);
-    });
-});
-
-describe("loadResults", () => {
-    it("gives the verdict and the first 4 tools of each request", () => {
-        const requests = [
-            { query: "commit this", should_trigger: true, steps: ["true"] },
-            { query: "what time is it", should_trigger: false },
-        ];
-        const calls = ["a", "b", "c", "d", "e"];
-        const outcomes = [
-            { hit: true, calls },
-            { hit: false, calls: ["a"] },
-            { hit: true, calls: ["a"] },
-            { hit: false, calls: [] },
-        ];
-        expect(loadResults(requests, outcomes, 2)).toEqual({
-            summary: { correct: 1, total: 2 },
-            results: [
-                {
-                    query: "commit this",
-                    should_trigger: true,
-                    load_rate: 0.5,
-                    correct: true,
-                    first_tools: [["a", "b", "c", "d"], ["a"]],
-                },
-                {
-                    query: "what time is it",
-                    should_trigger: false,
-                    load_rate: 0.5,
-                    correct: false,
-                    first_tools: [["a"], []],
-                },
-            ],
-        });
     });
 });
 

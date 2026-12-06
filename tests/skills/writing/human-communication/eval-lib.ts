@@ -1,7 +1,7 @@
 // Shared code for the human-communication eval runners: the tests of
 // evals.json, the temporary copy of the sample project, and the copy of the
 // outputs before the runner deletes that copy. The general runner code comes
-// from tests/skills/engineering/eval-lib.ts.
+// from tests/skills/platform/legacy.ts.
 
 import { spawnSync } from "node:child_process";
 import {
@@ -17,7 +17,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readEvalsIn } from "../../engineering/eval-lib.ts";
+import { readEvalsIn } from "../../platform/legacy.ts";
 import { PERMISSION_TOOL, SERVER } from "./question-host.ts";
 
 export const HERE = dirname(fileURLToPath(import.meta.url));

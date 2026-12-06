@@ -9,16 +9,16 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-    claudeEnv,
-    writeJson,
-} from "../../writing/agent-instructions/eval-lib.ts";
-import {
     finishRun,
     mainCalls,
     type OutputOptions,
     outputRun,
     outputTestMain,
-} from "../eval-lib.ts";
+} from "../../platform/legacy.ts";
+import {
+    claudeEnv,
+    writeJson,
+} from "../../writing/agent-instructions/eval-lib.ts";
 import {
     auditRun,
     type Eval,

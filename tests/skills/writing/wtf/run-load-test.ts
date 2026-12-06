@@ -20,7 +20,7 @@ import {
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import type { LoadRequest } from "../../engineering/eval-lib.ts";
+import type { LoadRequest } from "../../platform/legacy.ts";
 import {
     type ClaudeEvent,
     claudeEnv,

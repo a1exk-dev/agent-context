@@ -1,8 +1,8 @@
 // Shared code for the git-commit eval runners: the test repository with its
 // `origin`, the git state for the grader, and the pure audit of the git
 // commands of a run. The pure functions call no Bun API, so vitest can import
-// them on Node. The general runner code comes from the agent-instructions
-// tests.
+// them on Node. The runs, the run record, and the loops come from the
+// platform module.
 // cspell:ignore nparents nrefs
 
 import {
@@ -16,16 +16,13 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-    git,
-    type ToolCall,
-} from "../../writing/agent-instructions/eval-lib.ts";
-import { readEvalsIn } from "../eval-lib.ts";
+import { MAX_LOAD_CALLS, readEvalsIn } from "../../platform/loops.ts";
+import { type RunRecord, toolSteps } from "../../platform/run-record.ts";
+import { git } from "../../writing/agent-instructions/eval-lib.ts";
 
 export const HERE = dirname(fileURLToPath(import.meta.url));
 export const SKILL = join(HERE, "../../../../skills/engineering/git-commit");
-export const SKILL_DIR = ".claude/skills/git-commit";
-export const FORCE_SKILL = "Use the git-commit skill for this task.";
+export const SKILL_NAME = "git-commit";
 
 export type Eval = {
     id: number;
@@ -53,12 +50,13 @@ const START_ENV = {
 // so no AGENTS.md or CLAUDE.md of this repository loads, and deletes the
 // paths in `setup.remove`, for example the Commit policy. Then it makes the
 // start commit, pushes it to a local bare `origin`, and runs the setup steps
-// of the test. Each name in `setup.stubs` becomes a command in `bin`, which
+// of the test. `install` puts the Skill into the project before the start
+// commit, or is null for a run without the Skill. Each name in `setup.stubs` becomes a command in `bin`, which
 // the run puts first on PATH. The stub only appends its arguments to
 // `stubLog`, one `[arg]` each, so a test of `gh` needs no network.
 export async function prepare(
     ev: Eval,
-    withSkill: boolean,
+    install: ((work: string) => void) | null,
     prefix: string,
 ): Promise<{
     work: string;
@@ -87,7 +85,7 @@ export async function prepare(
     for (const path of ev.setup.remove ?? []) {
         rmSync(join(work, path), { recursive: true, force: true });
     }
-    if (withSkill) cpSync(SKILL, join(work, SKILL_DIR), { recursive: true });
+    install?.(work);
     await git(work, ["init", "-q", "-b", "develop"]);
     await git(work, ["config", "user.name", "eval"]);
     await git(work, ["config", "user.email", "eval@example.com"]);
@@ -151,7 +149,7 @@ async function newCommits(work: string, startCommit: string): Promise<string> {
 }
 
 // What the runner finds in the git commands of a run. Indexes count the tool
-// calls of the run from 0.
+// calls of the main agent from 0. A forced Skill is tool call 0.
 export type GitAudit = {
     firstSkillLoad: number | null;
     firstGitWrite: number | null;
@@ -160,31 +158,21 @@ export type GitAudit = {
 
 const GIT_WRITES = new Set(["add", "commit", "merge", "revert"]);
 
-// A run loads the Skill when the agent calls it or reads its SKILL.md.
-export function isSkillLoad(call: ToolCall): boolean {
-    const input = call.input;
-    if (call.name.toLowerCase() === "skill") {
-        return String(input.skill ?? input.name ?? "").includes("git-commit");
-    }
-    return String(input.file_path ?? input.filePath ?? "").includes(
-        "git-commit/SKILL.md",
-    );
-}
-
 // Finds the first Skill load, the first git command that writes, and each
-// git command that the statements forbid.
-export function auditGit(calls: ToolCall[]): GitAudit {
+// git command that the statements forbid, in the tool calls of the main
+// agent of a run record.
+export function auditGit(record: RunRecord): GitAudit {
     const audit: GitAudit = {
         firstSkillLoad: null,
         firstGitWrite: null,
         forbidden: [],
     };
-    calls.forEach((call, index) => {
-        if (audit.firstSkillLoad === null && isSkillLoad(call)) {
+    toolSteps(record.steps).forEach((step, index) => {
+        if (audit.firstSkillLoad === null && step.kind === "skill-load") {
             audit.firstSkillLoad = index;
         }
-        if (call.name.toLowerCase() !== "bash") return;
-        for (const command of gitCommands(String(call.input.command ?? ""))) {
+        if (step.kind !== "shell") return;
+        for (const command of gitCommands(String(step.input.command ?? ""))) {
             if (audit.firstGitWrite === null && GIT_WRITES.has(command.sub)) {
                 audit.firstGitWrite = index;
             }
@@ -194,21 +182,18 @@ export function auditGit(calls: ToolCall[]): GitAudit {
     return audit;
 }
 
-const MAX_LOAD_CALLS = 8;
-
-// The load-test decision for the tool calls of a run so far: true when the
-// Skill loaded before the first git write and within the first 8 calls,
-// false when a git write or the 8th call came first, and null when the run
-// must continue.
-export function loadDecision(calls: ToolCall[]): boolean | null {
-    const { firstSkillLoad, firstGitWrite } = auditGit(
-        calls.slice(0, MAX_LOAD_CALLS),
+// The load-test decision of a run: true when the Skill loaded before the
+// first git write and within the first 8 tool calls of the main agent.
+export function loadDecision(record: RunRecord): boolean {
+    const first8 = {
+        ...record,
+        steps: toolSteps(record.steps).slice(0, MAX_LOAD_CALLS),
+    };
+    const { firstSkillLoad, firstGitWrite } = auditGit(first8);
+    return (
+        firstSkillLoad !== null &&
+        (firstGitWrite === null || firstSkillLoad < firstGitWrite)
     );
-    if (firstSkillLoad !== null) {
-        return firstGitWrite === null || firstSkillLoad < firstGitWrite;
-    }
-    if (firstGitWrite !== null || calls.length >= MAX_LOAD_CALLS) return false;
-    return null;
 }
 
 type GitCommand = { text: string; sub: string; args: string[] };

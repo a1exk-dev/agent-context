@@ -17,7 +17,7 @@ An output test shows if a `/wtf` rewrite is clearer than the original message, a
 | `grade.ts` | Grades the script statements of one run, and merges the `llm` results into `grading.json`. |
 | `grader.md` | Instructions for the grader subagent of the `llm` statements, and the Confirmer prompt. |
 
-The runner and `grade.ts` reuse the runner code of the human-communication tests and of `tests/skills/engineering/eval-lib.ts`. The unit tests (`*.test.ts`) test the script checks, the check of the copy turns, `grade.ts`, and `evals.json`. The unit tests run no Git, because the check container has no Git.
+The runner and `grade.ts` reuse the runner code of the human-communication tests and of `tests/skills/platform/legacy.ts`. The unit tests (`*.test.ts`) test the script checks, the check of the copy turns, `grade.ts`, and `evals.json`. The unit tests run no Git, because the check container has no Git.
 
 ### How a run works
 
