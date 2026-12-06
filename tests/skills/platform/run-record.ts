@@ -45,7 +45,9 @@ export type Outcome = "completed" | "limit" | "error" | "timeout";
 export type SubagentRecord = {
     id: string;
     description: string;
+    // The actual values of the subagent, as in the run record.
     model: string | null;
+    effort: string;
     steps: Step[];
     lastMessage: string;
 };

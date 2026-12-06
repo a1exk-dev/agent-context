@@ -38,7 +38,7 @@ const USAGE = `Run the human-communication output tests with \`claude -p\`.
 
 Usage:
   bun run-evals.ts --out <iteration-dir> [--ids 1,3] [--configs with_skill,without_skill]
-                   [--jobs 5] [--model claude-opus-5-5] [--timeout 1800]`;
+                   [--jobs 5] [--model <model>] [--effort <effort>] [--timeout 1800]`;
 
 function saveGitState(work: string, outputs: string, name: string): GitState {
     const state = collectGitState(work);

@@ -16,6 +16,21 @@ const MARKERS: Record<
     opencode: { name: "OPENCODE", set: (value) => value === "1" },
 };
 
+// The harnesses whose marker `env` has.
+function markers(env: Env): Platform[] {
+    return PLATFORMS.filter((platform) => {
+        const value = env[MARKERS[platform].name];
+        return value !== undefined && MARKERS[platform].set(value);
+    });
+}
+
+// The harness of the main session: the harness of the only marker in `env`,
+// or null with no marker or more than one marker.
+export function markerPlatform(env: Env): Platform | null {
+    const found = markers(env);
+    return found.length === 1 ? (found[0] as Platform) : null;
+}
+
 // The harness of the runner: the `--platform` value when it is given, else
 // the harness of the only marker in `env`. No marker or more than one marker
 // stops the runner, because a run never guesses the harness.
@@ -28,10 +43,7 @@ export function detectPlatform(flag: string | undefined, env: Env): Platform {
         }
         return flag as Platform;
     }
-    const found = PLATFORMS.filter((platform) => {
-        const value = env[MARKERS[platform].name];
-        return value !== undefined && MARKERS[platform].set(value);
-    });
+    const found = markers(env);
     if (found.length !== 1) {
         const names = PLATFORMS.map((p) => MARKERS[p].name).join(", ");
         throw new Error(

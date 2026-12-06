@@ -17,6 +17,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import {
     type LoadRequest,
+    legacyValues,
     loadResults,
     loadRun,
 } from "../../platform/legacy.ts";
@@ -36,7 +37,7 @@ const USAGE = `Run the human-communication load test with \`claude -p\`.
 
 Usage:
   bun run-load-test.ts --out <result.json> [--ids 1,5] [--configs description,pointer]
-                       [--runs 3] [--jobs 5] [--model claude-opus-5-5] [--timeout 300]`;
+                       [--runs 3] [--jobs 5] [--model <model>] [--effort <effort>] [--timeout 300]`;
 
 const POINTER_STEP = `printf '\\n' >> AGENTS.md && cat ${SKILL_DIR}/references/agents-md-pointer.md >> AGENTS.md && git commit -q -am 'docs: load the human-communication Skill'`;
 
@@ -71,13 +72,14 @@ if (import.meta.main) {
         configs: { type: "string", default: "description,pointer" },
         runs: { type: "string", default: "3" },
         jobs: { type: "string", default: "5" },
-        model: { type: "string", default: "claude-opus-5-5" },
+        model: { type: "string" },
+        effort: { type: "string" },
         timeout: { type: "string", default: "300" },
     });
     const jobs = jobsOption(USAGE, values.jobs);
     const runs = integerOption(USAGE, "runs", values.runs);
     const options = {
-        model: values.model,
+        ...legacyValues(USAGE, values),
         timeout: integerOption(USAGE, "timeout", values.timeout),
     };
     const configs = values.configs.split(",").filter(Boolean);
@@ -121,7 +123,10 @@ if (import.meta.main) {
             loadResults(requests, outcomes.slice(i * per, (i + 1) * per), runs),
         ]),
     );
-    writeJson(values.out, { model: options.model, configs: report });
+    writeJson(values.out, {
+        requested: { model: options.model, effort: options.effort },
+        configs: report,
+    });
     for (const [config, { summary, results }] of Object.entries(report)) {
         console.log(`${config}: ${summary.correct}/${summary.total} correct`);
         for (const result of results) {
