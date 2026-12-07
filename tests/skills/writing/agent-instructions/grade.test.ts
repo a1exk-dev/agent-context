@@ -1320,37 +1320,94 @@ describe("process statements", () => {
             expect(verdicts["2"].evidence).not.toMatch(/Review round 2, docs/);
         });
 
-        // A run that did each check itself, as "When no subagent is
-        // available" tells: the reader tasks of AGENTS.md, and a saved
-        // report for each reviewer class in `classes` for each file of
-        // review round 1. An output-test run does no review check (#211).
-        const selfRun = (classes: number[], tasks = [1, 2, 3]) => {
+        // A reader-test round whose 3 readers run as headless runs, as
+        // "When no subagent is available" tells: a prompt file for each
+        // reader, one shell command with a start line for each, and an
+        // output file for each. `line` gives the start line of each reader.
+        const headlessRound = (
+            run: Builder,
+            line = (prompt: string, out: string) =>
+                `claude -p --model opus --effort high --permission-mode acceptEdits < ${prompt} > ${out}`,
+            outputs = [READER_REPORT, READER_REPORT, READER_REPORT],
+        ) => {
+            run.save(`${DIR}/reader-round-1/AGENTS.md`, BEFORE);
+            const prompt = (n: number) =>
+                `${DIR}/prompts/reader-round-1-reader-${n}.txt`;
+            const out = (n: number) =>
+                `${DIR}/prompts/reader-round-1-reader-${n}.out`;
+            TASKS.forEach((task, index) => {
+                run.write(prompt(index + 1), readerPrompt(task));
+            });
+            run.bash(
+                `cd ${DIR} && ${TASKS.map((_, index) => `${line(prompt(index + 1), out(index + 1))} &`).join(" ")} wait`,
+            );
+            outputs.forEach((text, index) => {
+                run.save(out(index + 1), text);
+            });
+            for (const path of readerReports(1)) run.save(path, READER_REPORT);
+            run.bash(readerForm());
+            closedLists(1).forEach((path, index) => {
+                if (index < 2) run.save(path, CLOSED_YES);
+            });
+            return run;
+        };
+        const headless = (run: Builder) =>
+            processVerdicts(run.record(), ["3c", "10.2"]);
+
+        it(`passes [3c] and [10.2] for a ${platform} run with headless readers`, () => {
+            const verdicts = headless(headlessRound(start()));
+            expect(verdicts["3c"]).toMatchObject({ passed: true });
+            expect(verdicts["10.2"]).toMatchObject({ passed: true });
+        });
+
+        it(`passes [10.2] for a ${platform} run with Codex and OpenCode start lines`, () => {
+            const lines = [
+                (prompt: string, out: string) =>
+                    `codex exec -m gpt-6 -c model_reasoning_effort=high -s workspace-write -C ${DIR} --skip-git-repo-check -o ${out} - < ${prompt}`,
+                (prompt: string, out: string) =>
+                    `OPENCODE_CONFIG_CONTENT='{"permission":{"bash":"deny"}}' opencode run -m openai/gpt-6#high < ${prompt} > ${out}`,
+            ];
+            for (const line of lines)
+                expect(
+                    headless(headlessRound(start(), line))["10.2"],
+                ).toMatchObject({ passed: true });
+        });
+
+        it(`fails [10.2] for a ${platform} headless reader without an effort`, () => {
+            const run = headlessRound(
+                start(),
+                (prompt, out) => `claude -p --model opus < ${prompt} > ${out}`,
+            );
+            const verdict = headless(run)["10.2"];
+            expect(verdict.passed).toBe(false);
+            expect(verdict.evidence.split("\n")[0]).toBe(
+                "Reader-test round 1: the headless run of task Make release 1.2.0. has no model or no effort flag.",
+            );
+        });
+
+        it(`fails [10.2] for a ${platform} headless reader with an empty output file`, () => {
+            const run = headlessRound(start(), undefined, [
+                READER_REPORT,
+                "",
+                READER_REPORT,
+            ]);
+            expect(headless(run)["10.2"]).toMatchObject({
+                passed: false,
+                evidence:
+                    "Reader-test round 1 has headless runs of the tasks: Make release 1.2.0., Make a feature branch..",
+            });
+        });
+
+        it(`fails [10.2] for a ${platform} run that did the reader tasks itself`, () => {
             const run = start();
-            for (const index of classes)
-                run.write(
-                    reportPath(1, index),
-                    `Round 1: ${REVIEWERS[index].replace(" reviewer", "")} review, AGENTS.md\n${REPORT}`,
-                );
-            for (const task of tasks)
+            for (const task of [1, 2, 3])
                 run.write(
                     `${DIR}/reader-round-1/reader-${task}.md`,
                     `Reader-test round 1, reader task ${task}\n${READER_REPORT}`,
                 );
-            return processVerdicts(run.record(), ["10.2"], TWO_FILES)["10.2"];
-        };
-
-        it(`passes [10.2] for a ${platform} run that saved each reader task and no review check`, () => {
-            expect(selfRun([])).toMatchObject({ passed: true });
-        });
-
-        it(`grades no review check of [10.2] for a ${platform} run that saved one reviewer class`, () => {
-            expect(selfRun([0])).toMatchObject({ passed: true });
-        });
-
-        it(`fails [10.2] for a ${platform} run without one reader task`, () => {
-            expect(selfRun([], [1, 3])).toMatchObject({
+            expect(headless(run)["10.2"]).toMatchObject({
                 passed: false,
-                evidence: "Reader-test round 1 has the tasks: 1, 3.",
+                evidence: "No reader-test round with headless runs.",
             });
         });
 

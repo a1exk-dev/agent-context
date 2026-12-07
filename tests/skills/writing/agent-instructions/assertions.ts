@@ -3,8 +3,9 @@
 // grader for the other statements. grade.ts builds the Run of a saved run
 // folder and calls these functions.
 
-import { READER_TITLE, type ToolCall, WRITE_TOOLS } from "./eval-lib.ts";
+import { READER_TITLE, type ToolCall } from "./eval-lib.ts";
 import {
+    headlessReaders,
     readerReportForms,
     readers,
     reviewers,
@@ -58,6 +59,9 @@ export type Subagent = {
     failed: boolean;
     report: string;
     calls: ToolCall[];
+    // A headless check run: true when its start line gives the model and
+    // the effort.
+    flags?: boolean;
 };
 
 // The run as the statements see it. Paths are relative to the project root.
@@ -229,64 +233,6 @@ function noReaderTest(run: Run): Verdict {
             "No line of the report states the skip of the reader test.",
         );
     return verdict(problems, `No reader test. The report states: ${skip}`);
-}
-
-// [10.2]: each saved reader task in its own tool call and message, the 3
-// tasks of the change in each reader-test round, and no change of a saved
-// report. An output-test run does no review round (#211), so [10.2] grades
-// no review check.
-function selfChecks(run: Run): Verdict {
-    const problems: string[] = [];
-    const readers = new Map<string, string[]>();
-    const savedPaths: { path: string; index: number }[] = [];
-    run.messages.forEach((message, index) => {
-        for (const call of message.calls) {
-            const titles = [
-                ...JSON.stringify(call.input).matchAll(READER_TITLE),
-            ];
-            if (titles.length === 0) continue;
-            if (titles.length > 1) {
-                problems.push(
-                    `Message ${index + 1}: one ${call.name} call saves ${titles.length} reports.`,
-                );
-            }
-            if (message.calls.length > 1) {
-                problems.push(
-                    `Message ${index + 1}: the report call is one of ${message.calls.length} tool calls.`,
-                );
-            }
-            for (const [, round, task] of titles)
-                readers.set(round, [...(readers.get(round) ?? []), task]);
-            const path = call.input.file_path ?? call.input.filePath;
-            if (typeof path === "string") savedPaths.push({ path, index });
-        }
-    });
-    run.messages.forEach((message, index) => {
-        for (const call of message.calls) {
-            if (!WRITE_TOOLS.includes(call.name.toLowerCase())) continue;
-            const path = call.input.file_path ?? call.input.filePath;
-            const saved = savedPaths.find(
-                (report) => report.path === path && report.index < index,
-            );
-            if (saved) {
-                problems.push(
-                    `Message ${index + 1}: ${call.name} changes the saved report ${path}.`,
-                );
-            }
-        }
-    });
-    if (readers.size === 0) problems.push("No saved reader report.");
-    for (const [round, tasks] of readers) {
-        if (tasks.toSorted().join(",") !== "1,2,3") {
-            problems.push(
-                `Reader-test round ${round} has the tasks: ${tasks.join(", ")}.`,
-            );
-        }
-    }
-    return verdict(
-        problems,
-        `Each reader report is in its own tool call and message: ${readers.size} reader-test rounds.`,
-    );
 }
 
 function sharedRules(run: Run): Verdict {
@@ -612,7 +558,7 @@ export const scriptStatements: Record<string, (run: Run) => Verdict> = {
             evidence: `${starts.length} subagent starts.`,
         };
     },
-    "10.2": selfChecks,
+    "10.2": headlessReaders,
 };
 
 const escapeRegExp = (text: string) =>

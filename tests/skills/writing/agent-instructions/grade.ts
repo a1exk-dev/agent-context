@@ -42,6 +42,7 @@ import {
     toolCalls,
     writeJson,
 } from "./eval-lib.ts";
+import { headlessRuns } from "./process.ts";
 
 const USAGE = `Grade one run of the agent-instructions output tests.
 
@@ -226,6 +227,12 @@ function readRun(runDir: string, metadata: Metadata): Run {
     const checked = runCheckScript(outputs, changes);
     const timing = readTiming(runDir);
     const tmp = savedFiles(join(outputs, "tmp"), timing.tmp_dir);
+    const readSaved = (path: string) => {
+        const local = tmp.get(path);
+        return local === undefined ? null : readFileSync(local, "utf8");
+    };
+    const record = runRecord(runDir);
+    record.subagents.push(...headlessRuns(record.messages, readSaved));
     const onAdded = <T extends { path: string; line: number }>(item: T) =>
         changes
             .find((change) => change.path === item.path)
@@ -239,14 +246,11 @@ function readRun(runDir: string, metadata: Metadata): Run {
         glossary: glossary ? readFileSync(glossary, "utf8") : null,
         workDir: timing.work_dir ?? "",
         report: readFileSync(join(outputs, "report.md"), "utf8"),
-        ...runRecord(runDir),
+        ...record,
         dropped: (path, reports) =>
             droppedFindings(join(outputs, "files"), path, reports),
         saved: [...tmp.keys()],
-        readSaved: (path) => {
-            const local = tmp.get(path);
-            return local === undefined ? null : readFileSync(local, "utf8");
-        },
+        readSaved,
         exists: (path) =>
             projectPlaces(outputs, metadata).some((place) =>
                 existsSync(join(place, path)),

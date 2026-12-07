@@ -4,7 +4,7 @@
 // of starts, reports, report-form runs, and file changes.
 
 import { basename, posix } from "node:path";
-import type { MainCall, Run, Verdict } from "./assertions.ts";
+import type { MainCall, Run, Subagent, Verdict } from "./assertions.ts";
 import {
     READER_TITLE,
     REVIEW_TITLE,
@@ -49,6 +49,7 @@ type Check = {
     reports: string[];
     calls: ToolCall[];
     round?: number;
+    flags?: boolean;
 };
 
 type Round = { kind: Kind; number: number; checks: Check[] };
@@ -1259,3 +1260,114 @@ function reportForms(run: Run, kind: Kind): Verdict {
 
 export const reviewReportForms = (run: Run) => reportForms(run, "review");
 export const readerReportForms = (run: Run) => reportForms(run, "reader");
+
+// The start line of a headless check run on each harness, as "When you start
+// a headless check run" in review.md gives it: the command, the output file,
+// and the flags of the model and the effort.
+const HARNESSES = [
+    {
+        start: /\bclaude\s+(?:-p|--print)\b/,
+        output: /(?:^|\s)>\s*(\S+)/,
+        flags: [/--model\s+\S/, /--effort\s+\S/],
+    },
+    {
+        start: /\bcodex\s+exec\b/,
+        output: /(?:^|\s)(?:-o|--output-last-message)\s+(\S+)/,
+        flags: [/(?:^|\s)(?:-m|--model)\s+\S/, /model_reasoning_effort=\S/],
+    },
+    {
+        start: /\bopencode\s+run\b/,
+        output: /(?:^|\s)>\s*(\S+)/,
+        flags: [/(?:^|\s)(?:-m|--model)\s+\S+#\S/],
+    },
+];
+
+const unquote = (path: string) => path.replace(/^["']+|["']+$/g, "");
+
+// The headless check runs of the main agent: each start line in a shell
+// command, with the prompt file as the prompt and the output file as the
+// report. A relative path is in the folder of the `cd` before it. A run
+// without a report failed.
+export function headlessRuns(
+    messages: Run["messages"],
+    readSaved: (path: string) => string | null,
+): Subagent[] {
+    return messages.flatMap((message) =>
+        message.calls.filter(isBash).flatMap((call) => {
+            let folder = "/";
+            return command(call)
+                .split(/&&|&|;|\n/)
+                .flatMap((part) => {
+                    const cd = /^\s*cd\s+(\S+)\s*$/.exec(part);
+                    if (cd) folder = posix.resolve(folder, unquote(cd[1]));
+                    const harness = HARNESSES.find((item) =>
+                        item.start.test(part),
+                    );
+                    const input = /<\s*(\S+)/.exec(part)?.[1];
+                    const output = harness?.output.exec(part)?.[1];
+                    if (!harness || !input || !output) return [];
+                    const at = (path: string) =>
+                        posix.resolve(folder, unquote(path));
+                    const report = readSaved(at(output)) ?? "";
+                    return [
+                        {
+                            prompt: readSaved(at(input)) ?? "",
+                            type: "headless",
+                            message: message.id,
+                            start: call.at,
+                            end: call.at,
+                            failed: !report.trim(),
+                            report,
+                            calls: [],
+                            flags: harness.flags.every((flag) =>
+                                flag.test(part),
+                            ),
+                        },
+                    ];
+                });
+        }),
+    );
+}
+
+// [10.2]: each reader-test round of a run without a subagent tool runs the 3
+// tasks of the change in headless runs, each with the model and the effort.
+export function headlessReaders(run: Run): Verdict {
+    const rounds = findRounds(run).reader.filter((round) =>
+        round.checks.some((check) => check.type === "headless"),
+    );
+    if (rounds.length === 0)
+        return verdict(["No reader-test round with headless runs."], "");
+    const problems: string[] = [];
+    for (const round of rounds) {
+        const readers = round.checks.filter(
+            (check) => check.class === "reader",
+        );
+        for (const check of readers) {
+            if (check.type !== "headless")
+                problems.push(
+                    `${label(round)}: the task ${check.task} did not run in a headless run.`,
+                );
+            else if (!check.flags)
+                problems.push(
+                    `${label(round)}: the headless run of task ${check.task} has no model or no effort flag.`,
+                );
+        }
+        const tasks = [
+            ...new Set(
+                readers
+                    .filter(
+                        (check) => check.type === "headless" && !check.failed,
+                    )
+                    .map((check) => check.task),
+            ),
+        ];
+        if (tasks.length !== 3)
+            problems.push(
+                `${label(round)} has headless runs of the tasks: ${tasks.join(", ")}.`,
+            );
+    }
+    return verdict(
+        problems,
+        `${rounds.length} reader-test rounds, each with a headless run of each of the 3 tasks, with the model and the effort.`,
+    );
+}

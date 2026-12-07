@@ -434,12 +434,18 @@ The temporary file has one or both of these 2 lines:
 - Effort: <effort>
 ```
 
-When the user gives a model or an effort in a later prompt, write that value to the temporary file. When the folder of the file is not there, make the folder. Keep the other line of the file. The temporary file is not a policy of the project. A reboot deletes the temporary file, so an old value does not stay after the user changes the model or the effort.
+The temporary file is not a policy of the project. A reboot deletes the temporary file, so an old value does not stay after the user changes the model or the effort.
+
+### When the user gives a model or an effort in a later prompt
+
+1. Write that value to the temporary file of "When you find the model and the effort for a headless run".
+2. When the folder of the file is not there, make the folder.
+3. Keep the other line of the file.
 
 ### When you start a headless check run
 
 1. Save the full prompt text of the check from this file, with its `Check class:` line, to a prompt file. Save it as `<round folder>/prompts/<check>.txt` with the file-write tool. `<check>` is a name without `/`. The name gives the round, the check class, and the number of the file in the round list. An example is `round-1-ste-review-1`.
-2. Start the headless runs of a group in one shell command, with the start line of your platform for each run. Each run reads its prompt file as its input and writes its last message to `<round folder>/prompts/<check>.out`:
+2. Write one shell command for the headless runs of a group. Start the shell command with `cd <round folder> &&`. Then write the start line of your platform for each run. End each start line with `&`, and end the shell command with `wait`. Each run reads its prompt file as its input and writes its last message to `<round folder>/prompts/<check>.out`:
 
    | Platform | Start line of one check |
    |---|---|
@@ -453,9 +459,9 @@ When the user gives a model or an effort in a later prompt, write that value to 
    {"permission":{"read":"allow","grep":"allow","glob":"allow","list":"allow","external_directory":"allow","edit":{"*":"deny","<round folder>/**":"allow"},"bash":"deny","webfetch":"deny"}}
    ```
 
-3. Start the shell command with `cd <round folder> &&`. End each start line with `&`, and end the shell command with `wait`. In this shell command only, you can use `cd`, `&`, `wait`, and the environment variable of the start line. The work folder of each run is the round folder. Each run can read all files, but it can write only in the round folder.
-4. Give the shell command the longest time limit of your shell tool, because a headless check run can take many minutes.
-5. A headless run fails when its exit code is not 0 or its output file gives no report. A reviewer run also fails when its report folder has no report of its file. When a headless run fails, start one new headless run for that check, as item 5 of "When you do a round" tells you.
+3. In this shell command only, you can use `cd`, `&`, `wait`, and the environment variable of the start line. The work folder of each run is the round folder. Each run can read all files, but it can write only in the round folder.
+4. Run the shell command with the longest time limit of your shell tool. A headless check run can take many minutes.
+5. A headless run fails when its exit code is not 0 or its output file gives no report. A headless run of a reviewer also fails when the report folder of that reviewer has no report of the file under review. When a headless run fails, start one new headless run for that check, as item 5 of "When you do a round" tells you.
 6. After each headless run, use its output file as the last message of a subagent. Then do the steps in "When a subagent gives its model line".
 
 ### When you do a check yourself
