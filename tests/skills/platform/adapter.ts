@@ -1,6 +1,6 @@
 // The adapter of a harness: it checks the login, installs the Skill in the
 // test project, starts one run, keeps its raw files, and gives the run
-// record. The adapters of Codex and OpenCode 2 come with their tickets.
+// record. The adapter of Codex comes with its ticket.
 
 import type { Env, Platform } from "./detect.ts";
 import type { RunRecord } from "./run-record.ts";
@@ -27,22 +27,21 @@ export type RunRequest = {
     rawDir: string | null;
     // Stops the run early when it gives true for the record so far.
     stop?: (record: RunRecord) => boolean;
-    // The question host of the run, or undefined for a run with no question
-    // host. The host answers the questions of the run in sequence with
-    // `answers`, and then with the first option of each question. With
-    // `error`, the host refuses each question with this error, as a harness
-    // with no human does.
-    questions?: QuestionHost;
+    // The question host of the run. With `answers`, the host answers the
+    // questions of the run in sequence, and then with the first option of
+    // each question. With `hostError`, the host refuses each question with
+    // this error, as a harness with no human does. With neither, the run has
+    // no question host.
+    answers?: string[];
+    hostError?: string;
 };
-
-export type QuestionHost = { answers: string[]; error?: string };
 
 // A session of more than one turn, for example a wtf test. Each run of the
 // session continues the conversation of the earlier runs, in the same
 // temporary home. Each run gives the run record of its own turn only.
 export type Session = {
     run(request: RunRequest): Promise<RunRecord>;
-    // Deletes the temporary home of the session.
+    // Ends the session and deletes its temporary home.
     close(): Promise<void>;
 };
 

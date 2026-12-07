@@ -78,9 +78,8 @@ async function run(ev: Eval, config: string, out: string, context: RunContext) {
                 skill: SKILL_NAME,
                 force: withSkill,
                 env: process.env,
-                questions: ev.answers
-                    ? { answers: ev.answers, error: ev.hostError }
-                    : undefined,
+                answers: ev.answers,
+                hostError: ev.hostError,
             },
             runDir,
         );

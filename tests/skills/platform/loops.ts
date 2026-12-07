@@ -17,6 +17,7 @@ import {
 import type { Adapter, RunRequest, Session } from "./adapter.ts";
 import { claude } from "./claude.ts";
 import { detectPlatform, type Env, type Platform } from "./detect.ts";
+import { opencode } from "./opencode.ts";
 import {
     type RunRecord,
     renderTranscript,
@@ -31,8 +32,11 @@ import {
     valueWarnings,
 } from "./values.ts";
 
-// The adapters that exist. Codex and OpenCode 2 come with their tickets.
-export const ADAPTERS: Partial<Record<Platform, Adapter>> = { claude };
+// The adapters that exist. Codex comes with its ticket.
+export const ADAPTERS: Partial<Record<Platform, Adapter>> = {
+    claude,
+    opencode,
+};
 
 // Reads the tests of `<dir>/evals.json` with the given ids, or all tests with
 // no ids. Each test gets the common statements first.
@@ -97,7 +101,7 @@ async function startContext(
 
 export type OutputRequest = Pick<
     RunRequest,
-    "prompt" | "work" | "skill" | "force" | "env" | "questions"
+    "prompt" | "work" | "skill" | "force" | "env" | "answers" | "hostError"
 >;
 
 // Runs one output test in `runDir`. It keeps the raw files in `raw/`, and

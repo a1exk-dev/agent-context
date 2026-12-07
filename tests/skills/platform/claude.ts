@@ -21,13 +21,7 @@ import {
     spawnTimed,
     lines as streamLines,
 } from "../writing/agent-instructions/eval-lib.ts";
-import type {
-    Adapter,
-    QuestionHost,
-    RunRequest,
-    Session,
-    SessionValues,
-} from "./adapter.ts";
+import type { Adapter, RunRequest, Session, SessionValues } from "./adapter.ts";
 import { PERMISSION_TOOL, SERVER } from "./claude-questions.ts";
 import { type Env, withoutOtherMarkers } from "./detect.ts";
 import {
@@ -392,15 +386,19 @@ const HOST_SCRIPT = join(import.meta.dirname, "claude-questions.ts");
 // Writes the question host to `<home>/question-host`, outside the test
 // project, so that the host never shows in the Git state of the project.
 // Gives the folder of the host.
-function installHost(home: string, questions: QuestionHost): string {
+function installHost(
+    home: string,
+    request: Pick<RunRequest, "answers" | "hostError">,
+): string {
     const host = join(home, "question-host");
     mkdirSync(host, { recursive: true });
     writeFileSync(
         join(host, "answers.json"),
-        JSON.stringify(questions.answers),
+        JSON.stringify(request.answers ?? []),
     );
-    if (questions.error)
-        writeFileSync(join(host, "error.txt"), questions.error);
+    if (request.hostError !== undefined) {
+        writeFileSync(join(host, "error.txt"), request.hostError);
+    }
     const hook = [process.execPath, HOST_SCRIPT, "hook", host]
         .map((part) => JSON.stringify(part))
         .join(" ");
@@ -437,9 +435,10 @@ async function runTurn(
 ): Promise<RunRecord> {
     const options = { skill: request.skill, forced: request.force };
     rmSync(join(home, "question-host"), { recursive: true, force: true });
-    const host = request.questions
-        ? installHost(home, request.questions)
-        : null;
+    const host =
+        request.answers !== undefined || request.hostError !== undefined
+            ? installHost(home, request)
+            : null;
     const cmd = claudeCommand(request, turn, host);
     const { proc, exited } = spawnTimed(
         cmd,
