@@ -56,13 +56,16 @@ export function actualValues(record: RunRecord) {
     };
 }
 
+// The actual values of a run: a run record, or `actual` of timing.json.
+export type ActualValues = ReturnType<typeof actualValues>;
+
 // One warning line for each actual value of the run or of a subagent that
 // differs from its requested value. The runner does not compare an unknown
 // value, or the requested effort `default`, which has no value to compare.
 export function valueWarnings(
     label: string,
     requested: Values,
-    record: RunRecord,
+    record: ActualValues,
 ): string[] {
     const runs = [
         { who: label, model: record.model, effort: record.effort },

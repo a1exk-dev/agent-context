@@ -72,6 +72,14 @@ Guidance: Run only the failed output tests until every statement of these tests 
 
 Reason: The Operator wants agents to fix failures before they repeat tests that passed. The full matrix then checks the other topics. The full matrix runs one time at the end of an effort, because it costs too many tokens for one change. See "Spec: agent-instructions reviews that stop" (#256).
 
+## The full matrix gets half of one 5-hour window
+
+Applies when: running the full matrix of the test sets in `tests/skills/`, or changing what the full matrix runs.
+
+Guidance: Keep the full matrix at a maximum of 50% of one 5-hour window, about $150 at API prices. Count the output runs, the graders, the Confirmers, the load-test runs, and the main session. Start the full matrix with `tests/skills/run-matrix.ts`, as "The full matrix" in the README of each test set tells. When the summary total and the main session cost more than $150, stop the reruns and ask the Operator. When the full matrix must cost less, take tokens first from the graders, then from the load tests.
+
+Reason: One window is rarely empty when the full matrix starts. In the measurement of #331, the window was at 19.3% before the runs. The reruns of "Fix failed output tests before the full matrix" need room in the same window. A run that hits the usage limit does not count. The graders cost the most for the smallest change to what the output tests examine. See "Which part of one window does the full matrix get?" (#336).
+
 ## Output-test runs skip the review rounds
 
 Applies when: changing the runner prompt or the statements of the output tests of the agent-instructions Skill.

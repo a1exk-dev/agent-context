@@ -111,6 +111,34 @@ bun tests/skills/writing/wtf/grade.ts merge <run-dir>
 
 `script-grading.json` gives the word counts of the messages and of the rewrite in `words`. When you run the baseline, compare the word counts and the W5 facts of the baseline with the runs with the Skill. The stop rule uses only the runs with the Skill: stop when each statement is true. After 5 rounds, stop and report each statement that is still false.
 
+## The full matrix
+
+At the end of an effort, the main session runs the full matrix of all test sets in `tests/skills/` with one script. The full matrix gets a maximum of about $150, with the main session included. See "The full matrix gets half of one 5-hour window" in `MEMORY.md`. The main session writes no driver script. It does these steps:
+
+1. Start the script in the background from the repository root. The script takes only `--out`:
+
+   ```sh
+   bun tests/skills/run-matrix.ts --out /tmp/matrix/round-1
+   ```
+
+2. When the script ends, read `matrix-summary.md` in the folder of `--out`.
+3. Run each wrong load request again with the flags that the summary gives, for example `--runs 3 --ids 4`. The verdict of the 3 runs counts.
+4. Run the failed output tests as "Fix failed output tests before the full matrix" in `MEMORY.md` tells.
+5. Add the cost of the main session to the total of the summary, and write the report.
+
+When the total of the summary and the main session goes above $150, stop the reruns and ask the Operator.
+
+The script finds the harness, the model, and the effort as each runner does, and gives them to each runner. The script runs on the harness of the main session only. It starts one runner after the other: first each output runner with `--configs with_skill`, then each load-test runner. The load tests get `--runs 1` on Claude Code, and `--runs 3` on Codex and OpenCode 2. Each runner runs a maximum of 5 runs at the same time, graders and Confirmers included.
+
+The script writes these files in the folder of `--out`:
+
+| File | Content |
+|---|---|
+| `matrix-summary.md` and `matrix-summary.json` | For each test set: the failed statements after the Confirmers, the runs that are "not graded", the runs with `LIMIT_HIT`, the wrong load requests, each warning about the model or the effort, and each runner that exited with an error. The cost of each part: output runs, graders, Confirmers, and load-test runs. A part is `null` when the harness gave no cost for a run of that part. |
+| `<test set>/output/` | The `--out` folder of the output runner. |
+| `<test set>/load.json` | The result file of the load test. |
+| `<test set>/output.log` and `<test set>/load.log` | The output of each runner. |
+
 ## Load tests
 
 The load tests show that a plain request never loads `wtf`, and that the call of the Operator always loads `wtf`. The load tests run on the harness of the session.

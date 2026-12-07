@@ -143,6 +143,34 @@ U2 and the other text checks read the human text of a run. The human text has th
 2. It removes the code blocks.
 3. It puts 1 word in place of each code span, URL, path, and quoted text, because the writing rules do not apply to them.
 
+## The full matrix
+
+At the end of an effort, the main session runs the full matrix of all test sets in `tests/skills/` with one script. The full matrix gets a maximum of about $150, with the main session included. See "The full matrix gets half of one 5-hour window" in `MEMORY.md`. The main session writes no driver script. It does these steps:
+
+1. Start the script in the background from the repository root. The script takes only `--out`:
+
+   ```sh
+   bun tests/skills/run-matrix.ts --out /tmp/matrix/round-1
+   ```
+
+2. When the script ends, read `matrix-summary.md` in the folder of `--out`.
+3. Run each wrong load request again with the flags that the summary gives, for example `--runs 3 --ids 4`. The verdict of the 3 runs counts.
+4. Run the failed output tests as "Fix failed output tests before the full matrix" in `MEMORY.md` tells.
+5. Add the cost of the main session to the total of the summary, and write the report.
+
+When the total of the summary and the main session goes above $150, stop the reruns and ask the Operator.
+
+The script finds the harness, the model, and the effort as each runner does, and gives them to each runner. The script runs on the harness of the main session only. It starts one runner after the other: first each output runner with `--configs with_skill`, then each load-test runner. The load tests get `--runs 1` on Claude Code, and `--runs 3` on Codex and OpenCode 2. Each runner runs a maximum of 5 runs at the same time, graders and Confirmers included.
+
+The script writes these files in the folder of `--out`:
+
+| File | Content |
+|---|---|
+| `matrix-summary.md` and `matrix-summary.json` | For each test set: the failed statements after the Confirmers, the runs that are "not graded", the runs with `LIMIT_HIT`, the wrong load requests, each warning about the model or the effort, and each runner that exited with an error. The cost of each part: output runs, graders, Confirmers, and load-test runs. A part is `null` when the harness gave no cost for a run of that part. |
+| `<test set>/output/` | The `--out` folder of the output runner. |
+| `<test set>/load.json` | The result file of the load test. |
+| `<test set>/output.log` and `<test set>/load.log` | The output of each runner. |
+
 ## Load test
 
 The load test runs each request of `load-requests.json` 3 times in each configuration, on the harness of the session. The runner finds the harness, the model, and the effort as [Run](#run) tells. The prompt does not force the Skill. The 2 configurations are:
