@@ -16,6 +16,7 @@
         "actioned",
         "agentskills",
         "Aliaksandr",
+        "CLAUDECODE",
         "Codeberg",
         "confirmer",
         "confirmers",
@@ -45,6 +46,7 @@
         "vitest",
         "wayfinder",
         "wayfinding",
+        "webfetch",
         "worktrees"
     ]
 }

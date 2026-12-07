@@ -1,47 +1,44 @@
-// Runs the git-commit output tests with `claude -p`.
+// Runs the git-commit output tests on the harness of the session.
 //
 // Each run starts from a fresh copy of project/ in a temporary folder outside
 // this repository, with a local bare `origin`, so no CLAUDE.md or AGENTS.md of
-// this repository loads and no test needs the network.
-// `--setting-sources project,local` keeps user skills and user memory out.
+// this repository loads and no test needs the network. The platform module
+// starts the run in a temporary home with only the login of the harness.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { writeJson } from "../../platform/lib.ts";
 import {
-    claudeEnv,
-    writeJson,
-} from "../../writing/agent-instructions/eval-lib.ts";
-import {
-    finishRun,
-    mainCalls,
-    type OutputOptions,
     outputRun,
     outputTestMain,
-} from "../eval-lib.ts";
+    type RunContext,
+    runLine,
+} from "../../platform/loops.ts";
 import {
     auditGit,
     type Eval,
-    FORCE_SKILL,
     gitState,
     prepare,
     readEvals,
+    SKILL,
+    SKILL_NAME,
 } from "./eval-lib.ts";
 
-const USAGE = `Run the git-commit output tests with \`claude -p\`.
+const USAGE = `Run the git-commit output tests on the harness of the session.
 
 Usage:
   bun run-evals.ts --out <iteration-dir> [--ids 1,3] [--configs with_skill,without_skill]
-                   [--jobs 5] [--model claude-opus-5-5] [--timeout 1800]`;
+                   [--platform claude] [--jobs 5] [--model <model>] [--effort <effort>] [--timeout 1800]`;
 
-async function run(ev: Eval, config: string, options: OutputOptions) {
-    const evalDir = join(options.out, `eval-${ev.name}`);
+async function run(ev: Eval, config: string, out: string, context: RunContext) {
+    const evalDir = join(out, `eval-${ev.name}`);
     const runDir = join(evalDir, config, "run-1");
     const outputs = join(runDir, "outputs");
     mkdirSync(outputs, { recursive: true });
     const withSkill = config === "with_skill";
     const { work, startCommit, bin, stubLog } = await prepare(
         ev,
-        withSkill,
+        withSkill ? (dir) => context.adapter.installSkill(dir, SKILL) : null,
         `gc-eval-${String(ev.id).padStart(2, "0")}-${config}-`,
     );
     writeFileSync(
@@ -49,11 +46,14 @@ async function run(ev: Eval, config: string, options: OutputOptions) {
         await gitState(work, startCommit),
     );
     const done = await outputRun(
-        ev.prompt,
-        withSkill ? FORCE_SKILL : null,
-        work,
-        { ...claudeEnv(), PATH: `${bin}:${process.env.PATH}` },
-        options,
+        context,
+        {
+            prompt: ev.prompt,
+            work,
+            skill: SKILL_NAME,
+            force: withSkill,
+            env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+        },
         runDir,
     );
     writeFileSync(
@@ -68,7 +68,7 @@ async function run(ev: Eval, config: string, options: OutputOptions) {
                 : "(no calls)\n",
         );
     }
-    writeJson(join(outputs, "audit.json"), auditGit(mainCalls(done.events)));
+    writeJson(join(outputs, "audit.json"), auditGit(done.record));
     writeJson(join(evalDir, "eval_metadata.json"), {
         eval_id: ev.id,
         eval_name: ev.name,
@@ -76,7 +76,7 @@ async function run(ev: Eval, config: string, options: OutputOptions) {
         setup: ev.setup,
         assertions: ev.assertions,
     });
-    return finishRun(`${ev.name}/${config}`, runDir, work, done);
+    return runLine(`${ev.name}/${config}`, done);
 }
 
 if (import.meta.main) {

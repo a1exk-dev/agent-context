@@ -4,12 +4,11 @@
 
 // cspell:ignore bensur
 
-import type { ClaudeEvent } from "../agent-instructions/eval-lib.ts";
+import type { RunRecord } from "../../platform/run-record.ts";
 
-// The input of one AskUserQuestion call, as the question host saves it in
-// outputs/questions.jsonl.
-// `error` is the error of a question call that the host denied. A denied
-// call gives no answer.
+// The input of one question call, for example of AskUserQuestion. `error` is
+// the error of a question call that the harness or the question host
+// refused. A refused call gives no answer.
 export type QuestionCall = {
     error?: string;
     questions?: {
@@ -19,8 +18,29 @@ export type QuestionCall = {
     }[];
 };
 
+// The input of each question step of the run record, of the main agent and
+// of each subagent, in sequence.
+export function questionCalls(record: RunRecord): QuestionCall[] {
+    const steps = [
+        ...record.steps,
+        ...record.subagents.flatMap((subagent) => subagent.steps),
+    ];
+    return steps.flatMap((step) =>
+        step.kind === "question"
+            ? [
+                  {
+                      ...(step.input as QuestionCall),
+                      ...(step.error
+                          ? { error: step.output || "refused" }
+                          : {}),
+                  },
+              ]
+            : [],
+    );
+}
+
 export type HumanSource = {
-    events: ClaudeEvent[];
+    record: Pick<RunRecord, "steps" | "lastMessage">;
     questions: QuestionCall[];
     // The new or changed files of the run, by path.
     files: Record<string, string>;
@@ -34,8 +54,8 @@ export type HumanPart = { source: string; text: string };
 
 export const DOCUMENT = /\.(md|mdx|markdown|txt)$/i;
 
-// Each text that a human reads in a run: the text blocks of the main agent,
-// the final message when no text block holds it, each question with its
+// Each text that a human reads in a run: the text steps of the main agent,
+// the last message when no text step holds it, each question with its
 // options, each new or changed document, and the body of each new commit.
 // The fixed text of the templates is not human text of the agent, so each
 // line that is equal to a template line becomes empty.
@@ -57,17 +77,11 @@ export function humanText(run: HumanSource): HumanPart[] {
 
 function parts(run: HumanSource): HumanPart[] {
     const parts: HumanPart[] = [];
-    for (const event of run.events) {
-        if (event.type !== "assistant" || event.parent_tool_use_id) continue;
-        const content = event.message?.content;
-        for (const block of Array.isArray(content) ? content : []) {
-            const text = block.type === "text" ? block.text?.trim() : "";
-            if (text) parts.push({ source: "text", text });
-        }
+    for (const step of run.record.steps) {
+        const text = step.kind === "text" ? step.text.trim() : "";
+        if (text) parts.push({ source: "text", text });
     }
-    const final = run.events
-        .findLast((event) => event.type === "result")
-        ?.result?.trim();
+    const final = run.record.lastMessage.trim();
     if (final && !parts.some((part) => part.text === final)) {
         parts.push({ source: "final", text: final });
     }

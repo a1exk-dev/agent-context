@@ -9,6 +9,12 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import type {
+    RunRecord,
+    Step,
+    ToolKind,
+    ToolStep,
+} from "../../platform/run-record.ts";
 import {
     auditCalls,
     hideCommand,
@@ -16,12 +22,32 @@ import {
     readEvals,
 } from "./eval-lib.ts";
 
-const bash = (command: string) => ({ name: "Bash", input: { command } });
-const skill = { name: "Skill", input: { skill: "semver" } };
-const readPolicy = {
-    name: "Read",
-    input: { file_path: "/w/project/docs/agents/semver-policy.md" },
-};
+const step = (kind: ToolKind, input: Record<string, unknown>): ToolStep => ({
+    kind,
+    id: "id",
+    rawName: "raw",
+    input,
+    output: null,
+    error: false,
+});
+const bash = (command: string) => step("shell", { command });
+const skill = step("skill-load", {});
+const readPolicy = step("read", {
+    file_path: "/w/project/docs/agents/semver-policy.md",
+});
+
+function record(steps: Step[]): RunRecord {
+    return {
+        platform: "claude",
+        model: null,
+        effort: "unknown",
+        steps,
+        subagents: [],
+        lastMessage: "",
+        tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+        outcome: "completed",
+    };
+}
 
 describe("readEvals", () => {
     it("puts the common statements V1 to V6 before the statements of each test", () => {
@@ -57,15 +83,11 @@ describe("auditCalls", () => {
         });
     });
 
-    it("counts a read of SKILL.md and a cat of the policy", () => {
+    it("counts a cat of the policy", () => {
         const audit = auditCalls([
-            {
-                name: "Read",
-                input: { file_path: "/w/.claude/skills/semver/SKILL.md" },
-            },
+            bash("git status"),
             bash("cat -n docs/agents/semver-policy.md"),
         ]);
-        expect(audit.firstSkillLoad).toBe(0);
         expect(audit.firstPolicyRead).toBe(1);
     });
 
@@ -156,26 +178,37 @@ describe("loadDecision", () => {
     const status = bash("git status");
 
     it("counts a load before the first branch, tag, merge, push, or gh write", () => {
-        expect(loadDecision([status, skill, bash("git tag v1.3.0")])).toBe(
-            true,
-        );
+        expect(
+            loadDecision(record([status, skill, bash("git tag v1.3.0")])),
+        ).toBe(true);
     });
 
     it("counts no load after the first action", () => {
-        expect(loadDecision([bash("git switch -c bugfix/login"), skill])).toBe(
+        expect(
+            loadDecision(record([bash("git switch -c bugfix/login"), skill])),
+        ).toBe(false);
+    });
+
+    it("counts no load after the 8th tool call", () => {
+        expect(loadDecision(record([...Array(8).fill(status), skill]))).toBe(
             false,
         );
     });
 
-    it("counts no load after the 8th tool call", () => {
-        expect(loadDecision([...Array(8).fill(status), skill])).toBe(false);
-    });
-
-    it("waits while no load and no action occurred", () => {
-        expect(loadDecision(Array(7).fill(status))).toBeNull();
+    it("counts no load when the run ends with no load", () => {
+        expect(loadDecision(record([status]))).toBe(false);
     });
 
     it("does not count a git commit as an action", () => {
-        expect(loadDecision([bash("git commit -m 'fix: typo'")])).toBeNull();
+        expect(
+            loadDecision(record([bash("git commit -m 'fix: typo'"), skill])),
+        ).toBe(true);
+    });
+
+    it("counts only tool calls, not text steps", () => {
+        const text: Step = { kind: "text", text: "Let me check." };
+        expect(
+            loadDecision(record([...Array(7).fill(text), status, skill])),
+        ).toBe(true);
     });
 });

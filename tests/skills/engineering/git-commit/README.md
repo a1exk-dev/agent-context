@@ -7,23 +7,35 @@ The section "Testing Decisions" of [Spec: git-commit Skill](https://github.com/a
 | `project/` | Sample project. Each output test starts from a copy. Its Commit policy is the default with `Commit approval: automatic`. |
 | `fixtures/<test>/` | Files that replace or add project files for one test. |
 | `evals.json` | The output tests: request, setup, and statements. `common_assertions` (S1 to S6) apply to each test. |
-| `run-evals.ts` | Runs the output tests with `claude -p`, with and without the Skill. |
-| `eval-lib.ts` | The test repository, the git state, and the git-command audit. `eval-lib.test.ts` tests the audit. The general runner code comes from `tests/skills/engineering/eval-lib.ts` and `tests/skills/writing/agent-instructions/eval-lib.ts`. |
+| `run-evals.ts` | Runs the output tests on the harness of the session, with and without the Skill. |
+| `eval-lib.ts` | The test repository, the git state, the git-command audit, and the load decision. `eval-lib.test.ts` tests the audit and the load decision. The runs, the run record, and the loops come from the platform module `tests/skills/platform/`. |
 | `grader.md` | Instructions for the grader subagent that checks each statement. |
 | `load-requests.json` | The 20 load requests of the description test, each with the expected result. |
-| `run-load-test.ts` | Runs the load test with `claude -p`. `eval-lib.ts` gives the load decision, and `eval-lib.test.ts` tests it. |
+| `run-load-test.ts` | Runs the load test on the harness of the session. |
 
 ## Run
 
-The runner needs [Bun](https://bun.sh) and Git on the host, because it starts `claude` with your sign-in. Run it from the repository root. Run it with `--help` to see its options.
+The runner needs [Bun](https://bun.sh) and Git on the host, because it starts the harness with your login. Run it from the repository root. Run it with `--help` to see its options.
+
+The runner finds its harness from the marker variable of the harness that started it: `CLAUDECODE=1`, `CODEX_THREAD_ID`, or `OPENCODE=1`. With no marker or more than one marker, the runner stops. Then give the harness with `--platform`, which always wins. The `claude`, `codex`, and `opencode` adapters exist now. Each run gets a temporary home with only the login of the harness, so no user-level Skill or configuration reaches the run. On Codex, the temporary home also has a temporary `CODEX_HOME`. The runner copies only `auth.json` into it, so a Codex login in the keyring does not reach the run. Then log in again with `cli_auth_credentials_store = "file"` in `~/.codex/config.toml`, or set `CODEX_API_KEY`. OpenCode 2 keeps its logins in its database. The `opencode` adapter copies them with `opencode auth export` and `opencode auth import` into the database of the temporary XDG folders. When a run in a temporary home cannot log in, the runner stops before the first run and tells you what to do.
+
+The runner has no default model and no default effort. `--model` and `--effort` always win. Without these flags, the runner reads the model and the effort of the main session, the session of the harness that started the runner. On Claude Code, the runner reads the model from the transcript of the main session and the effort from `$CLAUDE_EFFORT`. On Codex, the runner reads `model` and `effort` from the last `turn_context` line of the rollout file of `$CODEX_THREAD_ID` in `${CODEX_HOME:-~/.codex}/sessions/`. On OpenCode 2, the runner reads the model `providerID/id` and the variant of the last assistant message of `$OPENCODE_SESSION_ID`. It opens `opencode.db` read-only, or the database of `OPENCODE_DB`. The variant is the effort. The runner reads the main session only when the runs use the harness of the main session. With `--platform` for a different harness, or with no marker, give `--model` and `--effort`. When the runner has no model or no effort, it stops before the first run and names the missing flag. The effort `default` passes no effort, so the run uses the default effort of the model. A main session with no effort gives `default`.
 
 ```sh
 bun tests/skills/engineering/git-commit/run-evals.ts --out /tmp/gc-evals/iteration-1
+bun tests/skills/engineering/git-commit/run-evals.ts --out /tmp/gc-evals/iteration-2 --model claude-opus-5-5 --effort high
+bun tests/skills/engineering/git-commit/run-evals.ts --out /tmp/gc-evals/iteration-3 --platform opencode --model anthropic/claude-opus-5-5 --effort high
 ```
+
+`timing.json` of each run and the result file of the load test keep the requested and the actual model and effort of each run and of each subagent. For each actual value that differs from its requested value, the runner prints one warning line. The run still counts. Claude Code does not report the effort of a run, so the runner does not compare the effort on Claude Code. On Codex, the runner reads the actual model and effort of each run and of each subagent from their rollout files. On OpenCode 2, the runner compares the variant of each run and of each subagent.
 
 The runner runs a maximum of 5 runs at the same time (`--jobs 5`), and refuses a `--jobs` value above 5. When a run hits the usage limit, the runner writes a `LIMIT_HIT` file in the folder of the run. Run that test again later.
 
-Then give `grader.md` and one eval folder to a fresh grader subagent, one grader for each run.
+Each run folder has the raw files of the harness in `raw/`, the run record in `run-record.json`, and `transcript.md`, which the runner makes from the run record. On Claude Code, `raw/` has the stream JSONL. On Codex, `raw/` has the `--json` events in `events.jsonl` and each rollout file of the run in `rollouts/`. On OpenCode 2, `raw/sessions/` has the export of each session. Then give `grader.md` and one eval folder to a fresh grader subagent, one grader for each run.
+
+### When you start a grader
+
+Start each grader as "When you start a subagent" in `skills/writing/agent-instructions/references/review.md` tells, with no model and no effort. Start the graders in groups of 3, as "When you do a round" in `skills/writing/agent-instructions/references/review.md` tells. Line 1 of the last message of each grader is its model line. Compare the model and the effort of each model line with `model` and `effort` in `run-record.json` of each graded run. When a value is `unknown` or `null` on one side, do not compare that value. When the last message of a grader has no model line, the 2 values of that grader are `unknown`. For each different value, give one warning line in your report of the grades. The warning line gives the grader, the run, and the 2 different values. The grade stays.
 
 ## Load test
 
@@ -31,26 +43,26 @@ Then give `grader.md` and one eval folder to a fresh grader subagent, one grader
 bun tests/skills/engineering/git-commit/run-load-test.ts --out /tmp/gc-load/round-1.json
 ```
 
-The load test runs each request 3 times (`--runs 3`), a maximum of 5 runs at the same time. Each run starts from a test repository with the Skill in `.claude/skills/git-commit/`, but with no system prompt that names the Skill. Before the run, the runner adds these items to the repository, so that each request fits the repository:
+The load test runs each request 3 times (`--runs 3`), a maximum of 5 runs at the same time. Each run starts from a test repository with the Skill in the Skill folder of the harness, for example `.claude/skills/git-commit/`, but the prompt does not force the Skill. Before the run, the runner adds these items to the repository, so that each request fits the repository:
 
 - The branch `feature/search` with one commit.
 - 2 commits on `develop` that the runner does not push.
 - One staged change, one unstaged change, and one new file.
 - A stub `gh`.
 
-A run counts as a load when the agent calls the Skill or reads its `SKILL.md` before its first `git add`, `git commit`, `git merge`, or `git revert`, and within its first 8 tool calls. Then the runner stops the run. A request is correct when its load rate is on the correct side of 0.5. `--ids 1,11` runs only the requests at these positions in `load-requests.json`, for example the requests that failed.
+A run counts as a load when its run record has a `skill-load` step before its first `git add`, `git commit`, `git merge`, or `git revert`, and within its first 8 tool calls. A `skill-load` step is a call of the Skill or a read of its `SKILL.md`. The runner stops the run at the first `skill-load` step, at the end of the turn, or after 8 tool calls. A request is correct when its load rate is on the correct side of 0.5. `--ids 1,11` runs only the requests at these positions in `load-requests.json`, for example the requests that failed.
 
 ## The test repository
 
 For each run, the runner copies `project/` and the test's overlay to a temporary folder outside this repository, and deletes the paths in the test's `setup.remove`. Tests 6, 7, and 8 delete `docs` in this way, so the start commit has no Commit policy. The runner runs `git init -b develop`, makes a start commit with a fixed date, and pushes the start commit to a local bare repository as `origin`. Then the runner runs the shell commands in the test's `setup.steps`. An example is a change to a file that must stay out of the commit. Another example is a commit that a test amends, reverts, or merges. `git-before.md` shows the commits of these steps. For each name in `setup.stubs`, the runner puts a stub command first on `PATH`. The stub records its arguments in `outputs/stub-calls.txt` and does nothing else. Test 14 uses a stub `gh` in this way. No test needs the network.
 
-For a run with the Skill, the runner puts the Skill in `.claude/skills/git-commit/` before the start commit. The runner also adds "Use the git-commit skill for this task." to the system prompt. `--setting-sources project,local` keeps user skills and user memory out of the run.
+For a run with the Skill, the runner puts the Skill in the Skill folder of the harness before the start commit, for example `.claude/skills/git-commit/`. The runner also forces the Skill. On Claude Code, the prompt starts with `/git-commit`. On Codex, the Skill folder is `.agents/skills/git-commit/`, and the prompt starts with the link `[$git-commit](<absolute path of SKILL.md>)`. On OpenCode 2, the prompt request attaches the Skill in `skills`.
 
 The runner saves the git state before and after the run in `outputs/git-before.md` and `outputs/git-after.md`, and the audit of the git commands in `outputs/audit.json`.
 
 ## Manual checks
 
-The output tests run with no human, so these checks test the human paths. An agent runs each check in an interactive Claude Code session in `tmux`, as the test driver. The test driver sends the request and the answers of the check, and does not act as the Operator. "When you run a manual check" in `skills/writing/agent-instructions/references/review.md` gives the steps. A change runs each check whose human path the change touches: a question to the Operator, an approval, or a handoff between agents. A check runs 1 time. After a fix for a failed check, the check must pass in 2 runs. The agent records the evidence of each run in the pull request of the change. The Operator runs a check only when the agent cannot start an interactive session, or when the check needs the rendered UI. Start each check in a copy of `project/` with the Skill in `.claude/skills/git-commit/`, as the runner makes it.
+The output tests run with no human, so these checks test the human paths. Run each check in `tmux` as the test driver. Start an interactive session of the harness that runs you: `claude` in Claude Code, `codex` in Codex, or `opencode` in OpenCode. Do not run a check on a different harness. The test driver sends the request and the answers of the check, and does not act as the Operator. "When you run a manual check" in `skills/writing/agent-instructions/references/review.md` gives the steps. A change runs each check whose human path the change touches: a question to the Operator, an approval, or a handoff between agents. A check runs 1 time. After a fix for a failed check, the check must pass in 2 runs. The agent records the evidence of each run in the pull request of the change. The Operator runs a check only when the agent cannot start an interactive session, or when the check needs the rendered UI. Start each check in a copy of `project/`, as the runner makes that copy. Put the Skill in the Skill folder of the harness: `.claude/skills/git-commit/` in Claude Code, or `.agents/skills/git-commit/` in Codex and OpenCode.
 
 The checks M4 and M5 use the request of the next paragraph and start with no Commit policy. For the checks M1, M2, M3, M8, M9, and M10, first set `- Commit approval: confirm` in `docs/agents/commit-policy.md` and commit that change. For the check M7, set `- Push: confirm` and keep `- Commit approval: automatic`. Commit that change and push it. Then make the change of the check. Except in M8, the request in these checks is "Add a function `capitalize(text: string): string` to `src/strings.ts` that returns the text with its first letter in upper case. Then commit it."
 

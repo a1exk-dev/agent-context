@@ -48,28 +48,19 @@ describe("copyProblems", () => {
 });
 
 describe("rewriteText", () => {
-    it("joins the text blocks of the main agent and skips subagents", () => {
-        const events = [
-            {
-                type: "assistant",
-                message: { content: [{ type: "text", text: "Where we are." }] },
-            },
-            {
-                type: "assistant",
-                parent_tool_use_id: "toolu_1",
-                message: { content: [{ type: "text", text: "sub" }] },
-            },
-            {
-                type: "assistant",
-                message: { content: [{ type: "text", text: "The rewrite." }] },
-            },
-            { type: "result", result: "The rewrite." },
-        ];
-        expect(rewriteText(events)).toBe("Where we are.\n\nThe rewrite.");
+    it("joins the text steps of the main agent", () => {
+        const record = {
+            steps: [
+                { kind: "text" as const, text: "Where we are." },
+                { kind: "text" as const, text: "The rewrite." },
+            ],
+            lastMessage: "The rewrite.",
+        };
+        expect(rewriteText(record)).toBe("Where we are.\n\nThe rewrite.");
     });
 
-    it("uses the final result when the run has no text block", () => {
-        expect(rewriteText([{ type: "result", result: "Only this." }])).toBe(
+    it("uses the last message when the turn has no text step", () => {
+        expect(rewriteText({ steps: [], lastMessage: "Only this." })).toBe(
             "Only this.",
         );
     });

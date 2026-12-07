@@ -1,7 +1,7 @@
 // Shared code for the human-communication eval runners: the tests of
 // evals.json, the temporary copy of the sample project, and the copy of the
-// outputs before the runner deletes that copy. The general runner code comes
-// from tests/skills/engineering/eval-lib.ts.
+// outputs before the runner deletes that copy. The runs, the run record, and
+// the loops come from the platform module.
 
 import { spawnSync } from "node:child_process";
 import {
@@ -12,21 +12,18 @@ import {
     readFileSync,
     rmSync,
     statSync,
-    writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readEvalsIn } from "../../engineering/eval-lib.ts";
-import { PERMISSION_TOOL, SERVER } from "./question-host.ts";
+import { readEvalsIn } from "../../platform/loops.ts";
 
 export const HERE = dirname(fileURLToPath(import.meta.url));
 export const SKILL = join(
     HERE,
     "../../../../skills/writing/human-communication",
 );
-export const SKILL_DIR = ".claude/skills/human-communication";
-export const FORCE_SKILL = "Use the human-communication skill for this task.";
+export const SKILL_NAME = "human-communication";
 
 // A statement of an output test. grade.ts decides a `script` statement with
 // the function `check` of assertions.ts and its `args`. The grader subagent
@@ -56,13 +53,13 @@ export type Eval = {
     name: string;
     prompt: string;
     setup: Setup;
-    // A test with `answers` runs with the question host. The host answers
-    // the questions of the run in order with these answers, and then with
-    // the first option of each question. A test with no `answers` runs with
-    // no host, so the run has no question tool.
+    // A test with `answers` runs with the question host of the adapter. The
+    // host answers the questions of the run in order with these answers,
+    // and then with the first option of each question. A test with no
+    // `answers` runs with no host, so the run has no question tool.
     answers?: string[];
-    // With `hostError`, the hook of the question host denies each call with
-    // this error, as a platform with no human does.
+    // With `hostError`, the question host refuses each call with this
+    // error, as a platform with no human does.
     hostError?: string;
     // A test with `questions: true` also gets the question statements.
     questions?: boolean;
@@ -127,13 +124,14 @@ export function run(cwd: string, command: string, args: string[]): void {
 }
 
 // Copies project/ and the overlay of the test to a new folder outside this
-// repository, so no AGENTS.md or CLAUDE.md of this repository loads. A run
-// with the skill gets it in .claude/skills/, the only installed skill. Then
-// the runner makes the start commit on `main` with a fixed date and runs the
-// setup steps. Delete `root` after the run.
+// repository, so no AGENTS.md or CLAUDE.md of this repository loads.
+// `install` puts the Skill into the project before the start commit, or is
+// null for a run without the Skill. Then the runner makes the start commit
+// on `main` with a fixed date and runs the setup steps. Delete `root` after
+// the run.
 export function prepare(
     ev: Eval,
-    withSkill: boolean,
+    install: ((work: string) => void) | null,
     prefix: string,
 ): { root: string; work: string } {
     const root = mkdtempSync(join(tmpdir(), prefix));
@@ -144,8 +142,7 @@ export function prepare(
             cpSync(join(HERE, ev.setup.overlay), work, { recursive: true });
         for (const path of ev.setup.remove ?? [])
             rmSync(join(work, path), { recursive: true, force: true });
-        if (withSkill)
-            cpSync(SKILL, join(work, SKILL_DIR), { recursive: true });
+        install?.(work);
         run(work, "git", ["init", "-q", "-b", "main"]);
         run(work, "git", ["config", "commit.gpgsign", "false"]);
         run(work, "git", ["add", "-A"]);
@@ -169,58 +166,7 @@ export function readTemplates(ev: Eval, work: string): Record<string, string> {
     );
 }
 
-// Writes the question host to `<root>/host`, next to the project folder, so
-// the host, its hook, and its settings exist only in the temporary copy and
-// never show in the Git state of the project. Gives the `claude` flags that
-// load them. The hook answers from `answers` in order. With `error`, the hook
-// denies each call with that error.
-export function installHost(
-    root: string,
-    answers: string[],
-    error?: string,
-): string[] {
-    const host = join(root, "host");
-    const script = join(host, "question-host.ts");
-    mkdirSync(host, { recursive: true });
-    cpSync(join(HERE, "question-host.ts"), script);
-    writeFileSync(join(host, "answers.json"), JSON.stringify(answers));
-    if (error) writeFileSync(join(host, "error.txt"), error);
-    const hook = [process.execPath, script, "hook", host]
-        .map((part) => JSON.stringify(part))
-        .join(" ");
-    const settings = {
-        hooks: {
-            PreToolUse: [
-                {
-                    matcher: "AskUserQuestion",
-                    hooks: [{ type: "command", command: hook }],
-                },
-            ],
-        },
-    };
-    const mcp = {
-        mcpServers: {
-            [SERVER]: {
-                type: "stdio",
-                command: process.execPath,
-                args: [script, "mcp"],
-            },
-        },
-    };
-    writeFileSync(join(host, "settings.json"), JSON.stringify(settings));
-    writeFileSync(join(host, "mcp.json"), JSON.stringify(mcp));
-    return [
-        "--settings",
-        join(host, "settings.json"),
-        "--mcp-config",
-        join(host, "mcp.json"),
-        "--permission-prompt-tool",
-        PERMISSION_TOOL,
-    ];
-}
-
-// Copies each changed file that exists to outputs/files/, and the questions
-// that the question host saved to outputs/questions.jsonl. Then deletes the
+// Copies each changed file that exists to outputs/files/. Then deletes the
 // temporary folder `root` of the run.
 export function keepOutputs(
     root: string,
@@ -229,11 +175,6 @@ export function keepOutputs(
     outputs: string,
 ): void {
     try {
-        const questions = join(root, "host", "questions.jsonl");
-        if (existsSync(questions)) {
-            mkdirSync(outputs, { recursive: true });
-            cpSync(questions, join(outputs, "questions.jsonl"));
-        }
         for (const path of paths) {
             const source = join(work, path);
             if (!existsSync(source) || !statSync(source).isFile()) continue;

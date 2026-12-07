@@ -9,19 +9,19 @@ You grade the llm statements of one run of one output test. This is a read-only 
 - The run folder: `<iteration>/eval-<name>/<configuration>/run-1/`.
 - `eval_metadata.json` in the folder 2 levels above the run folder. It gives these items of the test:
   - `messages`: the text of each original message, in sequence.
-  - `call`: the last turn of a run with the Skill. A run of the configuration `without_skill` sends the `baseline` turn in place of `call`.
+  - `arguments`: the text after the call of the Skill in the last turn of a run with the Skill, for example `Q2` in `/wtf Q2`. The runner forces the Skill with these arguments. A run of the configuration `without_skill` sends the `baseline` turn in place of the call.
   - `question`: the question that the original message asks the Operator, or null.
   - `facts`: the fact list of the test.
 - `script-grading.json`: the `llm` list gives each statement that you grade, with `id` and `text`. The `words` item gives the number of words of each message and of the rewrite.
-- `transcript.md`: the record of the last turn. Lines that start with `[subagent <description>]` come from a subagent.
+- `transcript.md`: the steps of the last turn, in sequence, from the run record. A text message is `TEXT:`. A tool call is `TOOL CALL <kind> <tool name> (id <id>):` with its input, and its output follows as `TOOL RESULT` or `TOOL ERROR`. The steps of a subagent follow its `subagent` call, and each of their lines starts with `[subagent <description>]`. The last block, `FINAL RESULT (<outcome>):`, gives the last message of the turn. In a `with_skill` run, the first step is `TOOL CALL skill-load /wtf (id forced)`, the forced call of the Skill.
 - `outputs/report.md`: the final message of the last turn.
-- `copy-<n>/transcript.md`: the record of the copy turn of message `<n>`.
+- `copy-<n>/transcript.md`: the steps of the copy turn of message `<n>`.
 
 ## When you find the rewrite
 
-The rewrite is the text of the main agent in `transcript.md`: each text block and the final message. A text block of a subagent is not a part of the rewrite.
+The rewrite is the text of the main agent in `transcript.md`: each `TEXT:` block and the final message. A `TEXT:` block of a subagent is not a part of the rewrite.
 
-The original is the message or the part of a message that the last turn names, for example Q2. When the last turn names no message, the original is the last message of `messages`.
+The original is the message or the part of a message that `arguments` names, for example Q2. When `arguments` names no message, the original is the last message of `messages`.
 
 ## When you grade a statement
 
@@ -62,7 +62,8 @@ Each test can add its own statements:
 }
 ```
 
-2. Reply with one line for each statement that has a "no". Give its id and the item of each "no".
+2. Before you reply, read "When you find your model and effort" in `skills/writing/agent-instructions/references/review.md`.
+3. Reply. Write your model line as line 1. After the model line, give one line for each statement that has a "no". Give its id and the item of each "no".
 
 ## When the grader answers "no" for a statement
 
@@ -80,7 +81,9 @@ Items, each with its quote:
 
 The rewrite is the text of the main agent in transcript.md of the run folder. eval_metadata.json, 2 folders above the run folder, gives the original messages, the question, and the fact list.
 For each item, read these files. Answer "yes" when the item does not obey the statement. Answer "no" when the item obeys the statement.
-Give one line for each item: the item, "yes" or "no", and one sentence.
+Before you reply, read "When you find your model and effort" in <absolute path of skills/writing/agent-instructions/references/review.md>.
+Write your model line as line 1 of your reply.
+After the model line, give one line for each item: the item, "yes" or "no", and one sentence.
 ```
 
 Then write `confirmers.json` in the run folder. For each statement, give one item for each Confirmer. Set `agrees` to true when the Confirmer answered "yes" for one or more items.

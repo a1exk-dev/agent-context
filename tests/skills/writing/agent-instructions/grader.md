@@ -8,9 +8,7 @@ You grade the LLM statements of one run of one output test. This is a read-only 
 
 - The run folder: `<iteration>/eval-<name>/<configuration>/run-1/`. The folder above the configuration folder has `eval_metadata.json`.
 - `script-grading.json`: the `llm` list gives each statement that you grade. Each item has `id`, `text`, `grader`, and `list`. The `list` is the list of the script, or null.
-- `transcript.md`: the run record. Lines that start with `[subagent <description>]` come from a subagent. A `TOOL CALL Agent` or `TOOL CALL Task` line in the main agent starts a subagent.
-- `transcript.jsonl`: the full Claude Code record. Tool calls of one assistant message have the same `message.id`.
-- `sessions/`: the full parent and child session exports of an OpenCode run. Tool names such as `read`, `bash`, and `apply_patch` keep their OpenCode names.
+- `transcript.md`: the steps of the run, in sequence, from the run record. A text message is `TEXT:`. A tool call is `TOOL CALL <kind> <tool name> (id <id>):` with its input, and its output follows as `TOOL RESULT` or `TOOL ERROR`. The kind is `skill-load`, `read`, `shell`, `edit`, `subagent`, `question`, or `other`. The steps of a subagent follow its `subagent` call, and each of their lines starts with `[subagent <description>]`. The last block, `FINAL RESULT (<outcome>):`, gives the last message of the run. In a `with_skill` run, the runner forces the Skill with the request, so the first step is `TOOL CALL skill-load /agent-instructions (id forced)`.
 - `outputs/changes.diff`: all file changes against the starting project. The starting project is `tests/skills/writing/agent-instructions/project/` with the `setup` of `eval_metadata.json`.
 - `outputs/files/`: the full text of each changed file.
 - `outputs/report.md`: the end-of-run report, which is the final message.
@@ -48,7 +46,8 @@ Read the statements literally:
 }
 ```
 
-2. Reply with one line for each statement that has a "no". Give its id and the item of each "no".
+2. Before you reply, read "When you find your model and effort" in `skills/writing/agent-instructions/references/review.md`.
+3. Reply. Write your model line as line 1. After the model line, give one line for each statement that has a "no". Give its id and the item of each "no".
 
 ## When the grader answers "no" for an LLM statement
 
@@ -65,7 +64,9 @@ Items, each with its quote:
 <one line for each item with "no": the item, then its quote in quotation marks>
 
 For each item, read the files of the run folder. Answer "yes" when the item does not obey the statement. Answer "no" when it obeys the statement.
-Give one line for each item: the item, "yes" or "no", and one sentence.
+Before you reply, read "When you find your model and effort" in <absolute path of skills/writing/agent-instructions/references/review.md>.
+Write your model line as line 1 of your reply.
+After the model line, give one line for each item: the item, "yes" or "no", and one sentence.
 ```
 
 Then write `confirmers.json` in the run folder. For each statement, give one item for each confirmer. Set `agrees` to true when the confirmer answered "yes" for one or more items.

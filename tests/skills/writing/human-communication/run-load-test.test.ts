@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { LoadRequest } from "../../engineering/eval-lib.ts";
+import type { LoadRequest } from "../../platform/loops.ts";
 import { HERE } from "./eval-lib.ts";
 import { loadSetup } from "./run-load-test.ts";
 

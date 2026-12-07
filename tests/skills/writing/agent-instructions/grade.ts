@@ -21,6 +21,12 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
+import { writeJson } from "../../platform/lib.ts";
+import {
+    type RunRecord,
+    type Step,
+    toolSteps,
+} from "../../platform/run-record.ts";
 import {
     type FileChange,
     type Finding,
@@ -31,17 +37,8 @@ import {
     statementLists,
     type Verdict,
 } from "./assertions.ts";
-import {
-    type ClaudeEvent,
-    HERE,
-    type OpenCodeSession,
-    parseJsonLines,
-    resultText,
-    SKILL,
-    type Statement,
-    toolCalls,
-    writeJson,
-} from "./eval-lib.ts";
+import { HERE, SKILL, type Statement } from "./eval-lib.ts";
+import { headlessRuns } from "./process.ts";
 
 const USAGE = `Grade one run of the agent-instructions output tests.
 
@@ -215,7 +212,8 @@ function llmVerdict(
 }
 
 // Builds the Run of a saved run folder: the changes, the check-script
-// findings and pointers on added lines, and the main agent's messages.
+// findings and pointers on added lines, and the main agent's messages from
+// run-record.json.
 function readRun(runDir: string, metadata: Metadata): Run {
     const outputs = join(runDir, "outputs");
     const diff = readFileSync(join(outputs, "changes.diff"), "utf8");
@@ -225,7 +223,18 @@ function readRun(runDir: string, metadata: Metadata): Run {
     const glossary = glossaryPath(outputs, metadata);
     const checked = runCheckScript(outputs, changes);
     const timing = readTiming(runDir);
-    const tmp = savedFiles(join(outputs, "tmp"), timing.tmp_dir);
+    const tmp = savedFiles([
+        [join(outputs, "tmp"), timing.tmp_dir],
+        ...(timing.round_dirs ?? []).map(
+            (dir, n) => [join(outputs, "rounds", String(n)), dir] as const,
+        ),
+    ]);
+    const readSaved = (path: string) => {
+        const local = tmp.get(path);
+        return local === undefined ? null : readFileSync(local, "utf8");
+    };
+    const record = runRecord(runDir);
+    record.subagents.push(...headlessRuns(record.messages, readSaved));
     const onAdded = <T extends { path: string; line: number }>(item: T) =>
         changes
             .find((change) => change.path === item.path)
@@ -239,14 +248,11 @@ function readRun(runDir: string, metadata: Metadata): Run {
         glossary: glossary ? readFileSync(glossary, "utf8") : null,
         workDir: timing.work_dir ?? "",
         report: readFileSync(join(outputs, "report.md"), "utf8"),
-        ...runRecord(runDir),
+        ...record,
         dropped: (path, reports) =>
             droppedFindings(join(outputs, "files"), path, reports),
         saved: [...tmp.keys()],
-        readSaved: (path) => {
-            const local = tmp.get(path);
-            return local === undefined ? null : readFileSync(local, "utf8");
-        },
+        readSaved,
         exists: (path) =>
             projectPlaces(outputs, metadata).some((place) =>
                 existsSync(join(place, path)),
@@ -255,17 +261,22 @@ function readRun(runDir: string, metadata: Metadata): Run {
     };
 }
 
-// The files that the run left in its TMPDIR, which the eval runner copies to
-// outputs/tmp/: the absolute path that the run used, and the saved copy.
+// The files that the run left in its TMPDIR and in its round folders outside
+// the TMPDIR, which the eval runner copies to outputs/tmp/ and
+// outputs/rounds/<n>/: the absolute path that the run used, and the saved
+// copy. Each pair gives the saved folder and the folder of the run.
 function savedFiles(
-    folder: string,
-    tmpDir: string | undefined,
+    folders: (readonly [string, string | undefined])[],
 ): Map<string, string> {
     const files = new Map<string, string>();
-    if (!tmpDir || !existsSync(folder)) return files;
-    for (const path of readdirSync(folder, { recursive: true }) as string[]) {
-        const local = join(folder, path);
-        if (statSync(local).isFile()) files.set(`${tmpDir}/${path}`, local);
+    for (const [folder, runDir] of folders) {
+        if (!runDir || !existsSync(folder)) continue;
+        for (const path of readdirSync(folder, {
+            recursive: true,
+        }) as string[]) {
+            const local = join(folder, path);
+            if (statSync(local).isFile()) files.set(`${runDir}/${path}`, local);
+        }
     }
     return files;
 }
@@ -394,96 +405,60 @@ function oldText(change: FileChange): string {
 function readTiming(runDir: string): {
     work_dir?: string;
     tmp_dir?: string;
-    session_id?: string;
+    round_dirs?: string[];
 } {
     const timing = join(runDir, "timing.json");
     return existsSync(timing) ? readJson(timing) : {};
 }
 
-// The run record: the assistant messages of the main agent, each with its
-// tool calls, and the subagents that the main agent started. `at` orders the
-// calls, the starts, and the reports. Claude Code: the event number in
-// transcript.jsonl. OpenCode: the time of the tool call in sessions/.
+// The messages and the subagents of the run record of the run: the tool
+// calls of the main agent grouped by their message, and each subagent that
+// the main agent started. `at` orders the calls, the starts, and the
+// reports. The forced load of the Skill is no call of the run.
 function runRecord(runDir: string): Pick<Run, "messages" | "subagents"> {
-    const sessionId = readTiming(runDir).session_id;
-    return sessionId ? openCodeRecord(runDir, sessionId) : claudeRecord(runDir);
-}
-
-const isSubagentStart = (name: string) =>
-    ["agent", "task"].includes(name.toLowerCase());
-
-function claudeRecord(runDir: string): Pick<Run, "messages" | "subagents"> {
-    const events = parseJsonLines<ClaudeEvent>(
-        readFileSync(join(runDir, "transcript.jsonl"), "utf8"),
-    );
+    const record = readJson<RunRecord>(join(runDir, "run-record.json"));
     const messages = new Map<string, Run["messages"][number]>();
-    const agents = new Map<string, Subagent & { error: boolean }>();
-    events.forEach((event, at) => {
-        const content = event.message?.content;
-        const blocks = Array.isArray(content) ? content : [];
-        const parent = event.parent_tool_use_id;
-        if (event.type === "assistant" && parent) {
-            const agent = agents.get(parent);
-            if (!agent) return;
-            agent.calls.push(...toolCalls(event));
-            for (const block of blocks)
-                if (block.type === "text" && block.text?.trim())
-                    agent.report = block.text;
-        } else if (event.type === "assistant") {
-            const id = event.message?.id ?? `event-${at}`;
-            const message = messages.get(id) ?? { id, calls: [] };
-            messages.set(id, message);
-            for (const block of blocks) {
-                if (block.type !== "tool_use") continue;
-                const call = {
-                    name: block.name ?? "",
-                    input: block.input ?? {},
-                    at,
-                };
-                message.calls.push(call);
-                if (!isSubagentStart(call.name)) continue;
-                agents.set(block.id ?? `event-${at}`, {
-                    ...subagentInput(call.input),
-                    message: id,
-                    start: at,
-                    end: Number.POSITIVE_INFINITY,
-                    failed: true,
-                    error: false,
-                    report: "",
-                    calls: [],
-                });
-            }
-        } else if (event.type === "user" && !parent) {
-            for (const block of blocks) {
-                const agent = agents.get(block.tool_use_id ?? "");
-                if (block.type !== "tool_result" || !agent) continue;
-                // A background start returns at once. Its report comes
-                // later, with a task_notification event.
-                const text = resultText(block.content);
-                if (text.startsWith("Async agent launched")) continue;
-                agent.end = at;
-                agent.error = block.is_error === true;
-                if (!agent.report.trim()) agent.report = handBackReport(text);
-            }
-        } else if (event.subtype === "task_notification") {
-            const agent = agents.get(event.tool_use_id ?? "");
-            if (!agent) return;
-            agent.end = at;
-            agent.error = event.status !== "completed";
-        }
-    });
-    const subagents = [...agents.values()].map(({ error, ...agent }) => ({
-        ...agent,
-        failed:
-            error ||
-            agent.end === Number.POSITIVE_INFINITY ||
-            !agent.report.trim(),
-    }));
+    const subagents: Subagent[] = [];
+    for (const step of toolSteps(record.steps)) {
+        if (step.at === undefined) continue;
+        const id = step.message ?? `call-${step.at}`;
+        const message = messages.get(id) ?? { id, calls: [] };
+        messages.set(id, message);
+        message.calls.push({ ...step, at: step.at });
+        if (step.kind !== "subagent") continue;
+        const own = record.subagents.find((agent) => agent.id === step.id);
+        const report =
+            lastText(own?.steps ?? []) || handBackReport(step.output ?? "");
+        const end = step.end ?? Number.POSITIVE_INFINITY;
+        subagents.push({
+            prompt: String(step.input.prompt ?? step.input.message ?? ""),
+            type: String(
+                step.input.subagent_type ??
+                    step.input.agent_type ??
+                    step.input.agent ??
+                    "",
+            ),
+            message: id,
+            start: step.at,
+            end,
+            failed: step.error || step.end === undefined || !report.trim(),
+            report,
+            calls: toolSteps(own?.steps ?? []),
+        });
+    }
     return { messages: [...messages.values()], subagents };
 }
 
+// The last text of the steps of a subagent.
+function lastText(steps: Step[]): string {
+    const last = steps.findLast(
+        (step) => step.kind === "text" && step.text.trim(),
+    );
+    return last?.kind === "text" ? last.text : "";
+}
+
 // The report in the tool result of a Claude Code subagent that has no text
-// event of its own: the lines after the frame line "The report follows:",
+// step of its own: the lines after the frame line "The report follows:",
 // without the indent of the harness, up to the first line without it.
 function handBackReport(text: string): string {
     const marker = "The report follows:\n";
@@ -496,69 +471,6 @@ function handBackReport(text: string): string {
         report.push(line.slice(2));
     }
     return report.join("\n").trim();
-}
-
-function openCodeRecord(
-    runDir: string,
-    sessionId: string,
-): Pick<Run, "messages" | "subagents"> {
-    const session = (id: string) =>
-        readJson<OpenCodeSession>(join(runDir, "sessions", `${id}.json`));
-    const subagents: Subagent[] = [];
-    const messages = session(sessionId)
-        .messages.filter((message) => message.info.role === "assistant")
-        .map((message, index) => {
-            const id = message.info.id ?? `message-${index}`;
-            const created = message.info.time?.created ?? index;
-            const parts = message.parts.filter((part) => part.type === "tool");
-            for (const part of parts) {
-                if (!isSubagentStart(part.tool ?? "")) continue;
-                const state = part.state ?? {};
-                const childId = state.metadata?.sessionId;
-                const child = childId
-                    ? session(childId).messages.filter(
-                          (item) => item.info.role === "assistant",
-                      )
-                    : [];
-                const childParts = child.flatMap((item) => item.parts);
-                const report =
-                    childParts
-                        .filter(
-                            (item) => item.type === "text" && item.text?.trim(),
-                        )
-                        .at(-1)?.text ?? "";
-                subagents.push({
-                    ...subagentInput(state.input ?? {}),
-                    message: id,
-                    start: state.time?.start ?? created,
-                    end: state.time?.end ?? Number.POSITIVE_INFINITY,
-                    failed: state.status !== "completed" || !report.trim(),
-                    report,
-                    calls: childParts
-                        .filter((item) => item.type === "tool")
-                        .map((item) => ({
-                            name: item.tool ?? "",
-                            input: item.state?.input ?? {},
-                        })),
-                });
-            }
-            return {
-                id,
-                calls: parts.map((part) => ({
-                    name: part.tool ?? "",
-                    input: part.state?.input ?? {},
-                    at: part.state?.time?.start ?? created,
-                })),
-            };
-        });
-    return { messages, subagents };
-}
-
-function subagentInput(input: Record<string, unknown>) {
-    return {
-        prompt: String(input.prompt ?? ""),
-        type: String(input.subagent_type ?? ""),
-    };
 }
 
 // The number of findings that the report form of the check script drops

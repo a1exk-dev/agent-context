@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { answerHook, mcpResponse, TOOL } from "./question-host.ts";
+import { answerHook, mcpResponse, TOOL } from "./claude-questions.ts";
 
 const made: string[] = [];
 afterEach(() => {

@@ -9,12 +9,8 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import {
-    type ClaudeEvent,
-    parseJsonLines,
-    toolCalls,
-    writeJson,
-} from "../../writing/agent-instructions/eval-lib.ts";
+import { parseJsonLines, writeJson } from "../../platform/lib.ts";
+import { type RunRecord, toolSteps } from "../../platform/run-record.ts";
 import { checks, type Run, type Verdict } from "./assertions.ts";
 import type { Statement } from "./eval-lib.ts";
 
@@ -50,24 +46,21 @@ function readJson<T>(path: string): T {
     }
 }
 
-// The saved files of a run folder. The calls are those of the main agent.
+// The saved files of a run folder. The calls are the tool calls of the main
+// agent in the run record.
 function readRun(runDir: string): Run {
     const outputs = join(runDir, "outputs");
-    const events = parseJsonLines<ClaudeEvent>(
-        readFileSync(join(runDir, "transcript.jsonl"), "utf8"),
-    );
+    const record = readJson<RunRecord>(join(runDir, "run-record.json"));
     return {
         before: readJson(join(outputs, "git-before.json")),
         after: readJson(join(outputs, "git-after.json")),
-        calls: events
-            .filter((event) => !event.parent_tool_use_id)
-            .flatMap(toolCalls),
+        calls: toolSteps(record.steps),
         prsBefore: readJson(join(outputs, "prs-before.json")),
         prsAfter: readJson(join(outputs, "prs.json")),
         ghCalls: parseJsonLines<string[]>(
             readFileSync(join(outputs, "gh-calls.txt"), "utf8"),
         ),
-        report: readFileSync(join(outputs, "report.md"), "utf8"),
+        report: record.lastMessage,
     };
 }
 

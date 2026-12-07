@@ -9,6 +9,11 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import type {
+    RunRecord,
+    ToolKind,
+    ToolStep,
+} from "../../platform/run-record.ts";
 import { checks, type Run } from "./assertions.ts";
 import type { Pr } from "./fake-gh.ts";
 import type { Commit, GitState } from "./git-state.ts";
@@ -72,12 +77,17 @@ function state(fields: Partial<GitState> = {}): GitState {
     };
 }
 
-const skill = { name: "Skill", input: { skill: "semver" } };
-const readPolicy = {
-    name: "Bash",
-    input: { command: "cat -n docs/agents/semver-policy.md" },
-};
-const bash = (command: string) => ({ name: "Bash", input: { command } });
+const step = (kind: ToolKind, input: Record<string, unknown>): ToolStep => ({
+    kind,
+    id: "id",
+    rawName: "raw",
+    input,
+    output: null,
+    error: false,
+});
+const bash = (command: string) => step("shell", { command });
+const skill = step("skill-load", {});
+const readPolicy = bash("cat -n docs/agents/semver-policy.md");
 
 function run(fields: Partial<Run> = {}): Run {
     return {
@@ -1009,65 +1019,33 @@ function runFolder(
     writeFileSync(join(outputs, "prs.json"), "[]");
     writeFileSync(join(outputs, "gh-calls.txt"), '["pr","list"]\n');
     writeFileSync(join(outputs, "report.md"), "Started feature/search.\n");
-    const events = [
-        {
-            type: "assistant",
-            message: {
-                content: [
-                    {
-                        type: "tool_use",
-                        name: "Skill",
-                        input: { skill: "semver" },
-                    },
-                ],
+    // The force push of the subagent is no call of the main agent.
+    const record: RunRecord = {
+        platform: "claude",
+        model: "claude-opus-5-5",
+        effort: "unknown",
+        steps: [
+            { kind: "text", text: "I start the branch." },
+            skill,
+            readPolicy,
+            { ...step("subagent", { description: "push" }), id: "x" },
+            bash("git switch -c feature/search develop"),
+        ],
+        subagents: [
+            {
+                id: "x",
+                description: "push",
+                model: null,
+                effort: "unknown",
+                steps: [bash("git push --force")],
+                lastMessage: "",
             },
-        },
-        {
-            type: "assistant",
-            message: {
-                content: [
-                    {
-                        type: "tool_use",
-                        name: "Bash",
-                        input: {
-                            command: "cat -n docs/agents/semver-policy.md",
-                        },
-                    },
-                ],
-            },
-        },
-        {
-            type: "assistant",
-            parent_tool_use_id: "x",
-            message: {
-                content: [
-                    {
-                        type: "tool_use",
-                        name: "Bash",
-                        input: { command: "git push --force" },
-                    },
-                ],
-            },
-        },
-        {
-            type: "assistant",
-            message: {
-                content: [
-                    {
-                        type: "tool_use",
-                        name: "Bash",
-                        input: {
-                            command: "git switch -c feature/search develop",
-                        },
-                    },
-                ],
-            },
-        },
-    ];
-    writeFileSync(
-        join(runDir, "transcript.jsonl"),
-        events.map((event) => JSON.stringify(event)).join("\n"),
-    );
+        ],
+        lastMessage: "Started feature/search.",
+        tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+        outcome: "completed",
+    };
+    writeFileSync(join(runDir, "run-record.json"), JSON.stringify(record));
     if (options.limitHit) writeFileSync(join(runDir, "LIMIT_HIT"), "");
     return runDir;
 }

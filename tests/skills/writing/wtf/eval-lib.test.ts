@@ -7,16 +7,16 @@ import { HERE, readEvals, readMessages } from "./eval-lib.ts";
 describe("evals.json", () => {
     const evals = readEvals("");
 
-    it("holds the 8 tests of the spec with their calls", () => {
-        expect(evals.map((ev) => [ev.id, ev.call])).toEqual([
-            [1, "/wtf"],
-            [2, "/wtf"],
-            [3, "/wtf"],
-            [4, "/wtf"],
-            [5, "/wtf Q2"],
-            [6, "/wtf"],
-            [7, "/wtf the first message, about the 0.4.0 release"],
-            [8, "/wtf only shorter"],
+    it("holds the 8 tests of the spec with the arguments of their calls", () => {
+        expect(evals.map((ev) => [ev.id, ev.arguments])).toEqual([
+            [1, ""],
+            [2, ""],
+            [3, ""],
+            [4, ""],
+            [5, "Q2"],
+            [6, ""],
+            [7, "the first message, about the 0.4.0 release"],
+            [8, "only shorter"],
         ]);
     });
 

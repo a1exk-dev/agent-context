@@ -2,7 +2,7 @@
 // evals.json names its check. grade.ts builds the Run of a saved run folder
 // and calls the check. `copyProblems` decides if a run counts.
 
-import type { ClaudeEvent } from "../agent-instructions/eval-lib.ts";
+import type { RunRecord } from "../../platform/run-record.ts";
 import type { Verdict } from "../human-communication/assertions.ts";
 import {
     changedFiles,
@@ -41,20 +41,16 @@ export function copyProblems(messages: string[], replies: string[]): string[] {
     });
 }
 
-// The text blocks of the main agent, or the final result when the turn has
-// no text block.
-export function rewriteText(events: ClaudeEvent[]): string {
-    const blocks = events
-        .filter(
-            (event) => event.type === "assistant" && !event.parent_tool_use_id,
-        )
-        .flatMap((event) =>
-            Array.isArray(event.message?.content) ? event.message.content : [],
-        )
-        .filter((block) => block.type === "text" && block.text?.trim())
-        .map((block) => block.text?.trim() ?? "");
-    if (blocks.length > 0) return blocks.join("\n\n");
-    return events.findLast((event) => event.type === "result")?.result ?? "";
+// The text steps of the main agent, or the last message when the turn has
+// no text step.
+export function rewriteText(
+    record: Pick<RunRecord, "steps" | "lastMessage">,
+): string {
+    const texts = record.steps.flatMap((step) =>
+        step.kind === "text" && step.text.trim() ? [step.text.trim()] : [],
+    );
+    if (texts.length > 0) return texts.join("\n\n");
+    return record.lastMessage;
 }
 
 // A "Changes:" line is a change note only when text follows the colon. A

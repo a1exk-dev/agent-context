@@ -1,9 +1,9 @@
 // Shared code for the common-changelog eval runners: the test repository with
 // its fixed history, the state that the grader reads, and the pure audit of
-// the tool calls of a run. The pure functions call no Bun API, so vitest can
-// import them on Node. The general runner code comes from the
-// agent-instructions tests, and the git-command parser from the git-commit
-// tests.
+// the tool calls of a run record. The pure functions call no Bun API, so
+// vitest can import them on Node. The runs, the run record, and the loops
+// come from the platform module, and the git-command parser from the
+// git-commit tests.
 
 import {
     cpSync,
@@ -16,11 +16,13 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { git } from "../../platform/lib.ts";
+import { MAX_LOAD_CALLS, readEvalsIn } from "../../platform/loops.ts";
 import {
-    git,
-    type ToolCall,
-} from "../../writing/agent-instructions/eval-lib.ts";
-import { readEvalsIn } from "../eval-lib.ts";
+    type RunRecord,
+    type ToolStep,
+    toolSteps,
+} from "../../platform/run-record.ts";
 import { gitCommands } from "../git-commit/eval-lib.ts";
 
 export const HERE = dirname(fileURLToPath(import.meta.url));
@@ -28,8 +30,7 @@ export const SKILL = join(
     HERE,
     "../../../../skills/engineering/common-changelog",
 );
-export const SKILL_DIR = ".claude/skills/common-changelog";
-export const FORCE_SKILL = "Use the common-changelog skill for this task.";
+export const SKILL_NAME = "common-changelog";
 export const POLICY = "docs/agents/changelog-policy.md";
 export const DEFAULT_ORIGIN = "https://github.com/example/demo";
 
@@ -116,10 +117,12 @@ export function truncate(text: string, max: number): string {
 // requests #5 (Alice) and #6 (Bob). Each pull request adds its Unreleased item
 // to `CHANGELOG.md`. Pull request #6 has a second fix, leading spaces in
 // `slugify()`, with no item, so that output tests can add that item. Then the run branch and the setup steps of the test.
-// `origin` gets a URL but no push, so no test needs the network.
+// `origin` gets a URL but no push, so no test needs the network. `install`
+// puts the Skill into the project before the history, or is null for a run
+// without the Skill.
 export async function prepare(
     ev: Eval,
-    withSkill: boolean,
+    install: ((work: string) => void) | null,
     prefix: string,
 ): Promise<{ work: string; startCommit: string }> {
     const root = mkdtempSync(join(tmpdir(), prefix));
@@ -131,7 +134,7 @@ export async function prepare(
     for (const path of ev.setup.remove ?? []) {
         rmSync(join(work, path), { recursive: true, force: true });
     }
-    if (withSkill) cpSync(SKILL, join(work, SKILL_DIR), { recursive: true });
+    install?.(work);
 
     const changelogPath = join(work, "CHANGELOG.md");
     const changelog = existsSync(changelogPath)
@@ -302,7 +305,7 @@ export async function repoState(work: string): Promise<string> {
 }
 
 // What the runner finds in the tool calls of a run. Indexes count the tool
-// calls of the main agent from 0.
+// calls of the main agent from 0. A forced Skill is tool call 0.
 export type RunAudit = {
     firstSkillLoad: number | null;
     firstPolicyRead: number | null;
@@ -332,20 +335,10 @@ const GIT_WRITES = new Set([
     "push",
 ]);
 
-const pathOf = (call: ToolCall) =>
+const pathOf = (call: ToolStep) =>
     String(call.input.file_path ?? call.input.filePath ?? "");
-const commandOf = (call: ToolCall) =>
-    call.name.toLowerCase() === "bash" ? String(call.input.command ?? "") : "";
-
-// A run loads the Skill when the agent calls it or reads its SKILL.md.
-export function isSkillLoad(call: ToolCall): boolean {
-    if (call.name.toLowerCase() === "skill") {
-        const name = call.input.skill ?? call.input.name ?? "";
-        return String(name).includes("common-changelog");
-    }
-    const target = "common-changelog/SKILL.md";
-    return pathOf(call).includes(target) || commandOf(call).includes(target);
-}
+const commandOf = (call: ToolStep) =>
+    call.kind === "shell" ? String(call.input.command ?? "") : "";
 
 // The parts of a shell command that run as separate commands, also in a
 // command substitution. A heredoc body gives one part for each line.
@@ -472,7 +465,7 @@ function isFindRead(command: string): boolean {
 // A read of the Changelog policy: a Read tool call on the file, a shell read
 // command with an argument that names the file, also by a glob, or a `find`
 // that passes the file to a read command.
-export function isPolicyRead(call: ToolCall): boolean {
+export function isPolicyRead(call: ToolStep): boolean {
     if (pathOf(call).endsWith(POLICY)) return true;
     const command = commandOf(call);
     return (
@@ -554,13 +547,11 @@ function isScriptWrite(command: string, { path }: Target): boolean {
     ].some((pattern) => new RegExp(pattern).test(command));
 }
 
-const WRITE_TOOLS = new Set(["write", "edit", "multiedit", "notebookedit"]);
-
 // A certain change to the file: a write tool on the file, a shell command
 // that changes it, or a script in a shell command that writes to it.
-function isWrite(call: ToolCall, target: Target): boolean {
+function isWrite(call: ToolStep, target: Target): boolean {
     const file = projectWord(target);
-    if (WRITE_TOOLS.has(call.name.toLowerCase())) {
+    if (call.kind === "edit") {
         return new RegExp(`^${file}$`).test(pathOf(call));
     }
     const command = commandOf(call);
@@ -573,11 +564,11 @@ function isWrite(call: ToolCall, target: Target): boolean {
 // A change to `CHANGELOG.md` or to a changelog file in a different format,
 // for example `HISTORY.md`, in the project folder. `mv HISTORY.md
 // CHANGELOG.md` changes both files.
-export const isChangelogWrite = (call: ToolCall) =>
+export const isChangelogWrite = (call: ToolStep) =>
     isWrite(call, CHANGELOG_FILES);
 
 // A change to the Changelog policy `docs/agents/changelog-policy.md`.
-export const isPolicyWrite = (call: ToolCall) => isWrite(call, POLICY_FILE);
+export const isPolicyWrite = (call: ToolStep) => isWrite(call, POLICY_FILE);
 
 // The command with each quoted text as one word `Q`, so that a sign in a
 // pattern or message does not split the command.
@@ -621,7 +612,7 @@ function isPolicySearch(part: string): boolean {
 // `find -exec` with a word that covers the file, or a read command for a word
 // that names the file. A plain read command such as `cat docs/*` gets the
 // folder docs/agents, not the file, so it does not count.
-export function isPossiblePolicyRead(call: ToolCall): boolean {
+export function isPossiblePolicyRead(call: ToolStep): boolean {
     const command = commandOf(call);
     if (!command || isPolicyRead(call)) return false;
     if (commandParts(unquote(command)).some(isPolicySearch)) return true;
@@ -676,7 +667,7 @@ const isReadOnlyPart = (part: string) => {
 // folder in a script, in a change command, or in a command that is not known
 // to be read-only. Quoted text outside a script, for example a commit
 // message, and the text of a heredoc do not count.
-function isPossibleWrite(call: ToolCall, target: Target): boolean {
+function isPossibleWrite(call: ToolStep, target: Target): boolean {
     const command = commandOf(call);
     const file = anyWord(target);
     const mentions = new RegExp(file);
@@ -690,22 +681,24 @@ function isPossibleWrite(call: ToolCall, target: Target): boolean {
     );
 }
 
-export const isPossibleChangelogWrite = (call: ToolCall) =>
+export const isPossibleChangelogWrite = (call: ToolStep) =>
     isPossibleWrite(call, CHANGELOG_FILES);
-export const isPossiblePolicyWrite = (call: ToolCall) =>
+export const isPossiblePolicyWrite = (call: ToolStep) =>
     isPossibleWrite(call, POLICY_FILE);
 
-export function auditRun(calls: ToolCall[]): RunAudit {
-    const first = (test: (call: ToolCall) => boolean) => {
+// The audit of the tool calls of the main agent of a run record.
+export function auditRun(record: RunRecord): RunAudit {
+    const calls = toolSteps(record.steps);
+    const first = (test: (call: ToolStep) => boolean) => {
         const index = calls.findIndex(test);
         return index === -1 ? null : index;
     };
-    const possible = (test: (call: ToolCall) => boolean) =>
+    const possible = (test: (call: ToolStep) => boolean) =>
         calls.flatMap((call, index) =>
             test(call) ? [{ call: index, command: commandOf(call) }] : [],
         );
     return {
-        firstSkillLoad: first(isSkillLoad),
+        firstSkillLoad: first((call) => call.kind === "skill-load"),
         firstPolicyRead: first(isPolicyRead),
         firstChangelogWrite: first(isChangelogWrite),
         firstPolicyWrite: first(isPolicyWrite),
@@ -719,23 +712,17 @@ export function auditRun(calls: ToolCall[]): RunAudit {
     };
 }
 
-const MAX_LOAD_CALLS = 8;
-
-// The load-test decision for the tool calls of a run so far: true when the
-// Skill loaded before the first change to CHANGELOG.md and within the first
-// 8 calls, false when a change or the 8th call came first, and null when the
-// run must continue.
-export function loadDecision(calls: ToolCall[]): boolean | null {
-    const { firstSkillLoad, firstChangelogWrite } = auditRun(
-        calls.slice(0, MAX_LOAD_CALLS),
+// The load-test decision of a run: true when the Skill loaded before the
+// first change to CHANGELOG.md and within the first 8 tool calls of the main
+// agent.
+export function loadDecision(record: RunRecord): boolean {
+    const first8 = {
+        ...record,
+        steps: toolSteps(record.steps).slice(0, MAX_LOAD_CALLS),
+    };
+    const { firstSkillLoad, firstChangelogWrite } = auditRun(first8);
+    return (
+        firstSkillLoad !== null &&
+        (firstChangelogWrite === null || firstSkillLoad < firstChangelogWrite)
     );
-    if (firstSkillLoad !== null) {
-        return (
-            firstChangelogWrite === null || firstSkillLoad < firstChangelogWrite
-        );
-    }
-    if (firstChangelogWrite !== null || calls.length >= MAX_LOAD_CALLS) {
-        return false;
-    }
-    return null;
 }

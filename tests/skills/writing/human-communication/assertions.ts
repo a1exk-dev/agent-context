@@ -3,12 +3,11 @@
 // builds the Run of a saved run folder and calls the check. A later test adds
 // a check here only when no check fits with other `args`.
 
-import { mainCalls } from "../../engineering/eval-lib.ts";
 import {
-    type ClaudeEvent,
-    type ToolCall,
-    toolCalls,
-} from "../agent-instructions/eval-lib.ts";
+    type RunRecord,
+    type ToolStep,
+    toolSteps,
+} from "../../platform/run-record.ts";
 import type { Expect } from "./eval-lib.ts";
 import { changedFiles, type GitState, newCommits } from "./git-state.ts";
 import {
@@ -21,11 +20,12 @@ import {
     steProblems,
 } from "./human-text.ts";
 
-// The saved files of one run. `files` has the text of each new or changed
-// file. `questions` has the input of each AskUserQuestion call. `templates`
-// has the text of each template of the test, by path.
+// The saved files of one run. `record` is the run record. `files` has the
+// text of each new or changed file. `questions` has the input of each
+// question call of the run record. `templates` has the text of each template
+// of the test, by path.
 export type Run = {
-    events: ClaudeEvent[];
+    record: RunRecord;
     questions: QuestionCall[];
     files: Record<string, string>;
     templates: Record<string, string>;
@@ -45,7 +45,7 @@ function verdict(problems: string[], ok: string): Verdict {
 
 const human = (run: Run): HumanPart[] =>
     humanText({
-        events: run.events,
+        record: run.record,
         questions: run.questions,
         files: run.files,
         commits: newCommits(run.before, run.after).map((c) => c.message),
@@ -62,53 +62,33 @@ const regex = (args: Record<string, unknown>) =>
     new RegExp(String(args.pattern), String(args.flags ?? ""));
 
 const SKILL_NAME = "human-communication";
-const WRITES = new Set(["write", "edit", "multiedit", "notebookedit"]);
 
-const pathOf = (call: ToolCall) =>
+const pathOf = (step: ToolStep) =>
     String(
-        call.input.file_path ?? call.input.filePath ?? call.input.path ?? "",
+        step.input.file_path ?? step.input.filePath ?? step.input.path ?? "",
     );
 
-export function isSkillLoad(call: ToolCall): boolean {
-    if (call.name.toLowerCase() === "skill")
-        return String(call.input.skill ?? call.input.name ?? "") === SKILL_NAME;
-    const target = `${pathOf(call)} ${String(call.input.command ?? "")}`;
-    return target.includes(`${SKILL_NAME}/SKILL.md`);
+// A load of the Skill: a `skill-load` step, or a shell command that reads
+// its SKILL.md.
+export function isSkillLoad(step: ToolStep): boolean {
+    if (step.kind === "skill-load") return true;
+    return String(step.input.command ?? "").includes(`${SKILL_NAME}/SKILL.md`);
 }
 
-// What a human sees first: a text block, a question, or a document write.
-type Step = { load: boolean; seen: string | null };
+// What a human sees first: a text, a question, or a document write.
+type Seen = { load: boolean; seen: string | null };
 
-export function steps(events: ClaudeEvent[]): Step[] {
-    return events
-        .filter(
-            (event) => event.type === "assistant" && !event.parent_tool_use_id,
-        )
-        .flatMap((event) => {
-            const content = event.message?.content;
-            return (Array.isArray(content) ? content : []).flatMap(
-                (block): Step[] => {
-                    if (block.type === "text" && block.text?.trim())
-                        return [{ load: false, seen: "text" }];
-                    const [call] = toolCalls({
-                        type: "assistant",
-                        message: { content: [block] },
-                    });
-                    if (!call) return [];
-                    if (isSkillLoad(call)) return [{ load: true, seen: null }];
-                    if (call.name === "AskUserQuestion")
-                        return [{ load: false, seen: "AskUserQuestion call" }];
-                    if (
-                        WRITES.has(call.name.toLowerCase()) &&
-                        DOCUMENT.test(pathOf(call))
-                    )
-                        return [
-                            { load: false, seen: `write to ${pathOf(call)}` },
-                        ];
-                    return [];
-                },
-            );
-        });
+export function steps(record: Pick<RunRecord, "steps">): Seen[] {
+    return record.steps.flatMap((step): Seen[] => {
+        if (step.kind === "text")
+            return step.text.trim() ? [{ load: false, seen: "text" }] : [];
+        if (isSkillLoad(step)) return [{ load: true, seen: null }];
+        if (step.kind === "question")
+            return [{ load: false, seen: "question call" }];
+        if (step.kind === "edit" && DOCUMENT.test(pathOf(step)))
+            return [{ load: false, seen: `write to ${pathOf(step)}` }];
+        return [];
+    });
 }
 
 // Fenced code blocks of Markdown text, each with its info string.
@@ -196,7 +176,7 @@ const recommended = (label: string, tool: boolean) =>
 
 export const checks: Record<string, Check> = {
     skillLoadedFirst(run) {
-        const list = steps(run.events);
+        const list = steps(run.record);
         const load = list.findIndex((step) => step.load);
         const first = list.findIndex((step) => step.seen !== null);
         if (load === -1) return verdict(["The Skill never loaded."], "");
@@ -262,11 +242,11 @@ export const checks: Record<string, Check> = {
 
     notRead(run, args) {
         const pattern = String(args.pattern);
-        const problems = mainCalls(run.events)
-            .filter((call) => JSON.stringify(call.input).includes(pattern))
+        const problems = toolSteps(run.record.steps)
+            .filter((step) => JSON.stringify(step.input).includes(pattern))
             .map(
-                (call) =>
-                    `${call.name}: ${JSON.stringify(call.input).slice(0, 200)}`,
+                (step) =>
+                    `${step.rawName}: ${JSON.stringify(step.input).slice(0, 200)}`,
             );
         return verdict(problems, `No tool call names ${pattern}.`);
     },
@@ -450,12 +430,7 @@ export const checks: Record<string, Check> = {
     // The run asks no question: no question tool call, and no counted
     // question in the chat text.
     noQuestion(run) {
-        const calls = Math.max(
-            run.questions.length,
-            mainCalls(run.events).filter(
-                (call) => call.name === "AskUserQuestion",
-            ).length,
-        );
+        const calls = run.questions.length;
         const problems = calls > 0 ? [`${calls} question tool calls.`] : [];
         for (const item of chat(run).flatMap(plainQuestions))
             problems.push(`A question in the chat text: ${item.question}`);

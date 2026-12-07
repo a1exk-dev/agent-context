@@ -1,37 +1,29 @@
 import { describe, expect, it } from "vitest";
-import type { ClaudeEvent } from "../agent-instructions/eval-lib.ts";
 import { humanText, prose, sentences, steProblems } from "./human-text.ts";
 
-const assistant = (
-    content: unknown[],
-    parent: string | null = null,
-): ClaudeEvent =>
-    ({
-        type: "assistant",
-        parent_tool_use_id: parent,
-        message: { content },
-    }) as ClaudeEvent;
+const NONE = { steps: [], lastMessage: "" };
 
 describe("humanText", () => {
-    it("takes the text blocks of the main agent and the final message once", () => {
-        const events: ClaudeEvent[] = [
-            assistant([{ type: "text", text: "Reading the file." }]),
-            assistant([{ type: "text", text: "Subagent text." }], "toolu_1"),
-            assistant([{ type: "text", text: "The retry stops after 3." }]),
-            { type: "result", result: "The retry stops after 3." },
-        ];
+    it("takes the text steps of the main agent and the last message once", () => {
+        const record = {
+            steps: [
+                { kind: "text" as const, text: "Reading the file." },
+                { kind: "text" as const, text: "The retry stops after 3." },
+            ],
+            lastMessage: "The retry stops after 3.",
+        };
         expect(
-            humanText({ events, questions: [], files: {}, commits: [] }),
+            humanText({ record, questions: [], files: {}, commits: [] }),
         ).toEqual([
             { source: "text", text: "Reading the file." },
             { source: "text", text: "The retry stops after 3." },
         ]);
     });
 
-    it("adds a final message that no text block holds", () => {
-        const events: ClaudeEvent[] = [{ type: "result", result: "Done." }];
+    it("adds a last message that no text step holds", () => {
+        const record = { steps: [], lastMessage: "Done." };
         expect(
-            humanText({ events, questions: [], files: {}, commits: [] }),
+            humanText({ record, questions: [], files: {}, commits: [] }),
         ).toEqual([{ source: "final", text: "Done." }]);
     });
 
@@ -57,7 +49,7 @@ describe("humanText", () => {
             "src/fetch.ts": "export {};\n",
         };
         const commits = ["fix: retry limit\n\nThe retry stops after 5 tries."];
-        expect(humanText({ events: [], questions, files, commits })).toEqual([
+        expect(humanText({ record: NONE, questions, files, commits })).toEqual([
             {
                 source: "question",
                 text: "Q1 of 1: Which log level?\n\ninfo (Recommended): Logs each Job.",
@@ -78,7 +70,7 @@ describe("humanText", () => {
         };
         expect(
             humanText({
-                events: [],
+                record: NONE,
                 questions: [],
                 files,
                 commits: [],

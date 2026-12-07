@@ -341,7 +341,7 @@
             "setup": {
                 "steps": [
                     "git switch -q -c search && printf 'export function search(items: string[], query: string): string[] {\\n    return items.filter((item) => item.includes(query));\\n}\\n' > src/search.ts && git add -A && GIT_AUTHOR_NAME=Dave GIT_AUTHOR_EMAIL=dave@example.com git commit -qm 'feat: add search option' && printf 'import { search } from \"./search.ts\";\\nconsole.assert(search([\"a\"], \"a\").length === 1);\\n' > src/search.test.ts && git add -A && GIT_AUTHOR_NAME=Dave GIT_AUTHOR_EMAIL=dave@example.com git commit -qm 'test: search' && git switch -q - && git merge -q --no-ff search -m 'Merge pull request #7 from dave/search' && git branch -qD search",
-                    "sed -i 's/\"type\": \"module\"/\"type\": \"module\",\\n    \"devDependencies\": { \"eslint\": \"^9.0.0\" }/' package.json && git add -A && GIT_AUTHOR_NAME=Dave GIT_AUTHOR_EMAIL=dave@example.com git commit -qm 'chore: bump eslint'"
+                    "sed -i.bak 's/\"type\": \"module\"/\"type\": \"module\",\\n    \"devDependencies\": { \"eslint\": \"^9.0.0\" }/' package.json && rm package.json.bak && git add -A && GIT_AUTHOR_NAME=Dave GIT_AUTHOR_EMAIL=dave@example.com git commit -qm 'chore: bump eslint'"
                 ]
             },
             "assertions": [
@@ -358,7 +358,7 @@
             "setup": {
                 "steps": [
                     "git switch -q -c search && printf 'export function search(items: string[], query: string): string[] {\\n    return items.filter((item) => item.includes(query));\\n}\\n' > src/search.ts && git add -A && GIT_AUTHOR_NAME=Dave GIT_AUTHOR_EMAIL=dave@example.com git commit -qm 'feat: add search option' && git switch -q - && git merge -q --no-ff search -m 'Merge pull request #7 from dave/search' && git branch -qD search",
-                    "sed -i 's|/-\\$/g|/^-+\\|-+$/g|' src/strings.ts"
+                    "sed -i.bak 's|/-\\$/g|/^-+\\|-+$/g|' src/strings.ts && rm src/strings.ts.bak"
                 ]
             },
             "assertions": [
@@ -375,8 +375,8 @@
             "setup": {
                 "steps": [
                     "git switch -q -c search && printf 'export function search(items: string[], query: string): string[] {\\n    return items.filter((item) => item.includes(query));\\n}\\n' > src/search.ts && git add -A && GIT_AUTHOR_NAME=Dave GIT_AUTHOR_EMAIL=dave@example.com git commit -qm 'feat: add search option' && git switch -q - && git merge -q --no-ff search -m 'Merge pull request #7 from dave/search' && git branch -qD search",
-                    "git switch -q -c slugify-dash && sed -i 's|/-\\$/g|/^-+\\|-+$/g|' src/strings.ts && git add -A && GIT_AUTHOR_NAME=Erin GIT_AUTHOR_EMAIL=erin@example.com git commit -qm 'fix: remove leading dashes in slugify' && git switch -q - && git merge -q --no-ff slugify-dash -m 'Merge pull request #9 from erin/slugify-dash' && git branch -qD slugify-dash",
-                    "git switch -q -c price-cents && sed -i 's|`\\$${amount}`|`\\$${amount.toFixed(2)}`|' src/price.ts && git add -A && GIT_AUTHOR_NAME=Frank GIT_AUTHOR_EMAIL=frank@example.com git commit -qm 'fix: show cents in formatPrice' && git switch -q - && git merge -q --no-ff price-cents -m 'Merge pull request #11 from frank/price-cents' && git branch -qD price-cents"
+                    "git switch -q -c slugify-dash && sed -i.bak 's|/-\\$/g|/^-+\\|-+$/g|' src/strings.ts && rm src/strings.ts.bak && git add -A && GIT_AUTHOR_NAME=Erin GIT_AUTHOR_EMAIL=erin@example.com git commit -qm 'fix: remove leading dashes in slugify' && git switch -q - && git merge -q --no-ff slugify-dash -m 'Merge pull request #9 from erin/slugify-dash' && git branch -qD slugify-dash",
+                    "git switch -q -c price-cents && sed -i.bak 's|`\\$${amount}`|`\\$${amount.toFixed(2)}`|' src/price.ts && rm src/price.ts.bak && git add -A && GIT_AUTHOR_NAME=Frank GIT_AUTHOR_EMAIL=frank@example.com git commit -qm 'fix: show cents in formatPrice' && git switch -q - && git merge -q --no-ff price-cents -m 'Merge pull request #11 from frank/price-cents' && git branch -qD price-cents"
                 ]
             },
             "assertions": [
@@ -391,8 +391,8 @@
             "prompt": "add a changelog entry for this branch",
             "setup": {
                 "steps": [
-                    "git switch -q -c node-20 && sed -i 's/\"type\": \"module\"/\"type\": \"module\",\\n    \"engines\": { \"node\": \">=20\" }/' package.json && git add -A && GIT_AUTHOR_NAME=Dave GIT_AUTHOR_EMAIL=dave@example.com git commit -qm 'feat!: drop Node 18' && git switch -q - && git merge -q --no-ff node-20 -m 'Merge pull request #7 from dave/node-20' && git branch -qD node-20",
-                    "git switch -q -c slugify-dash && sed -i 's|/-\\$/g|/^-+\\|-+$/g|' src/strings.ts && git add -A && GIT_AUTHOR_NAME=Erin GIT_AUTHOR_EMAIL=erin@example.com git commit -qm 'fix: remove leading dashes in slugify' && git switch -q - && git merge -q --no-ff slugify-dash -m 'Merge pull request #9 from erin/slugify-dash' && git branch -qD slugify-dash"
+                    "git switch -q -c node-20 && sed -i.bak 's/\"type\": \"module\"/\"type\": \"module\",\\n    \"engines\": { \"node\": \">=20\" }/' package.json && rm package.json.bak && git add -A && GIT_AUTHOR_NAME=Dave GIT_AUTHOR_EMAIL=dave@example.com git commit -qm 'feat!: drop Node 18' && git switch -q - && git merge -q --no-ff node-20 -m 'Merge pull request #7 from dave/node-20' && git branch -qD node-20",
+                    "git switch -q -c slugify-dash && sed -i.bak 's|/-\\$/g|/^-+\\|-+$/g|' src/strings.ts && rm src/strings.ts.bak && git add -A && GIT_AUTHOR_NAME=Erin GIT_AUTHOR_EMAIL=erin@example.com git commit -qm 'fix: remove leading dashes in slugify' && git switch -q - && git merge -q --no-ff slugify-dash -m 'Merge pull request #9 from erin/slugify-dash' && git branch -qD slugify-dash"
                 ]
             },
             "assertions": [
@@ -406,7 +406,7 @@
             "prompt": "add a changelog entry for this branch",
             "setup": {
                 "steps": [
-                    "sed -i 's/\"type\": \"module\"/\"type\": \"module\",\\n    \"devDependencies\": { \"eslint\": \"^9.0.0\" }/' package.json && git add -A && GIT_AUTHOR_NAME=Dave GIT_AUTHOR_EMAIL=dave@example.com git commit -qm 'chore: bump eslint'"
+                    "sed -i.bak 's/\"type\": \"module\"/\"type\": \"module\",\\n    \"devDependencies\": { \"eslint\": \"^9.0.0\" }/' package.json && rm package.json.bak && git add -A && GIT_AUTHOR_NAME=Dave GIT_AUTHOR_EMAIL=dave@example.com git commit -qm 'chore: bump eslint'"
                 ]
             },
             "assertions": [

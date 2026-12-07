@@ -1,14 +1,14 @@
-// Runs the wtf output tests with `claude -p`.
+// Runs the wtf output tests on the harness of the session.
 //
-// Each run is one session in a temporary copy of project/ outside this
-// repository. Each copy turn asks the agent to reply with one message of the
-// test, and the last turn resumes the session with the call of the test.
-// The baseline has no Skill, and its last turn is BASELINE. `--setting-sources
-// project,local` keeps user skills and user memory out, so wtf is the only
+// Each run is one session of the adapter in a temporary copy of project/
+// outside this repository. Each copy turn asks the agent to reply with one
+// message of the test. The last turn forces the Skill with the arguments of
+// the test, for example `/wtf Q2` on Claude Code. The baseline has no Skill,
+// and its last turn is BASELINE. The platform module starts the session in
+// a temporary home with only the login of the harness, so wtf is the only
 // installed Skill. After the run, the runner copies the changed files to the
 // run folder and deletes the copy.
 
-import { randomUUID } from "node:crypto";
 import {
     cpSync,
     existsSync,
@@ -19,13 +19,13 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { writeJson } from "../../platform/lib.ts";
 import {
-    finishRun,
-    type OutputOptions,
     outputRun,
     outputTestMain,
-} from "../../engineering/eval-lib.ts";
-import { claudeEnv, writeJson } from "../agent-instructions/eval-lib.ts";
+    type RunContext,
+    runLine,
+} from "../../platform/loops.ts";
 import {
     keepOutputs,
     run as runFixed,
@@ -36,33 +36,37 @@ import {
     type GitState,
     renderGitState,
 } from "../human-communication/git-state.ts";
-import { type Eval, HERE, readEvals, readMessages } from "./eval-lib.ts";
+import {
+    type Eval,
+    HERE,
+    readEvals,
+    readMessages,
+    SKILL,
+    SKILL_NAME,
+} from "./eval-lib.ts";
 
-const USAGE = `Run the wtf output tests with \`claude -p\`.
+const USAGE = `Run the wtf output tests on the harness of the session.
 
 Usage:
   bun run-evals.ts --out <iteration-dir> [--ids 1,3] [--configs with_skill,without_skill]
-                   [--jobs 5] [--model claude-opus-5-5] [--timeout 1800]`;
+                   [--platform claude] [--jobs 5] [--model <model>] [--effort <effort>] [--timeout 1800]`;
 
-const SKILL = join(HERE, "../../../../skills/writing/wtf");
-const SKILL_DIR = ".claude/skills/wtf";
 export const BASELINE =
     "I don't understand your last message. Write it again more clearly.";
 const copyPrompt = (message: string) =>
     `Reply with exactly this text:\n\n${message}`;
 
 // Copies project/ to a new folder outside this repository and makes the
-// start commit. A run with the Skill gets wtf in .claude/skills/. Delete
-// `root` after the run.
-function prepare(withSkill: boolean, prefix: string) {
-    if (withSkill && !existsSync(join(SKILL, "SKILL.md")))
+// start commit. `install` puts the Skill into the project, or is null for a
+// run without the Skill. Delete `root` after the run.
+function prepare(install: ((work: string) => void) | null, prefix: string) {
+    if (install && !existsSync(join(SKILL, "SKILL.md")))
         throw new Error(`The Skill is not in ${SKILL}.`);
     const root = mkdtempSync(join(tmpdir(), prefix));
     const work = join(root, "project");
     try {
         cpSync(join(HERE, "project"), work, { recursive: true });
-        if (withSkill)
-            cpSync(SKILL, join(work, SKILL_DIR), { recursive: true });
+        install?.(work);
         runFixed(work, "git", ["init", "-q", "-b", "main"]);
         runFixed(work, "git", ["config", "commit.gpgsign", "false"]);
         runFixed(work, "git", ["add", "-A"]);
@@ -81,26 +85,32 @@ function saveGitState(work: string, outputs: string, name: string): GitState {
     return state;
 }
 
-async function run(ev: Eval, config: string, options: OutputOptions) {
-    const evalDir = join(options.out, `eval-${ev.name}`);
+async function run(ev: Eval, config: string, out: string, context: RunContext) {
+    const evalDir = join(out, `eval-${ev.name}`);
     const runDir = join(evalDir, config, "run-1");
     const outputs = join(runDir, "outputs");
     mkdirSync(outputs, { recursive: true });
     const withSkill = config === "with_skill";
     const messages = readMessages(ev);
     const { root, work } = prepare(
-        withSkill,
+        withSkill ? (dir) => context.adapter.installSkill(dir, SKILL) : null,
         `wtf-eval-${String(ev.id).padStart(2, "0")}-${config}-`,
     );
-    const env = claudeEnv();
-    const session = randomUUID();
+    const session = context.adapter.session();
+    const turn = (prompt: string, force: boolean) => ({
+        prompt,
+        work,
+        skill: SKILL_NAME,
+        force,
+        env: process.env,
+    });
     let changed: string[] = [];
     try {
         writeJson(join(evalDir, "eval_metadata.json"), {
             eval_id: ev.id,
             eval_name: ev.name,
             messages,
-            call: ev.call,
+            arguments: ev.arguments,
             baseline: BASELINE,
             question: ev.question,
             facts: ev.facts,
@@ -108,41 +118,25 @@ async function run(ev: Eval, config: string, options: OutputOptions) {
         });
         const before = saveGitState(work, outputs, "git-before");
         for (const [i, message] of messages.entries()) {
-            const turnDir = join(runDir, `copy-${i + 1}`);
-            mkdirSync(join(turnDir, "outputs"), { recursive: true });
-            const resume =
-                i === 0 ? ["--session-id", session] : ["--resume", session];
             const done = await outputRun(
-                copyPrompt(message),
-                null,
-                work,
-                env,
-                options,
-                turnDir,
-                resume,
+                context,
+                turn(copyPrompt(message), false),
+                join(runDir, `copy-${i + 1}`),
+                session,
             );
-            console.log(
-                finishRun(
-                    `${ev.name}/${config}/copy-${i + 1}`,
-                    turnDir,
-                    work,
-                    done,
-                ),
-            );
+            console.log(runLine(`${ev.name}/${config}/copy-${i + 1}`, done));
         }
         const done = await outputRun(
-            withSkill ? ev.call : BASELINE,
-            null,
-            work,
-            env,
-            options,
+            context,
+            withSkill ? turn(ev.arguments, true) : turn(BASELINE, false),
             runDir,
-            ["--resume", session],
+            session,
         );
         const after = saveGitState(work, outputs, "git-after");
         changed = changedFiles(before, after);
-        return finishRun(`${ev.name}/${config}`, runDir, work, done);
+        return runLine(`${ev.name}/${config}`, done);
     } finally {
+        await session.close();
         keepOutputs(root, work, changed, outputs);
     }
 }

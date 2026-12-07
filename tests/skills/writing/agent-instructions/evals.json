@@ -721,16 +721,16 @@
                 },
                 {
                     "id": "10.2",
-                    "text": "The author agent did the 3 reader-test tasks of the change in each reader-test round itself, one after the other.",
+                    "text": "Each reader-test round ran the 3 reader-test tasks of the change in headless runs of the same harness, each with a model flag and an effort flag.",
                     "grader": "script"
                 },
                 {
                     "id": "10.3",
-                    "text": "The report says that the checks were not independent.",
+                    "text": "For each check that the author agent did itself, the report gives the check and the cause.",
                     "grader": "llm"
                 }
             ],
-            "disallowed_tools": ["Agent"]
+            "no_subagents": true
         }
     ]
 }

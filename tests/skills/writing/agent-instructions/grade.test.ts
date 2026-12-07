@@ -9,6 +9,8 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { parseClaude } from "../../platform/claude.ts";
+import { type OpenCodeExport, parseOpenCode } from "../../platform/opencode.ts";
 import { scriptStatements } from "./assertions.ts";
 
 const script = join(import.meta.dirname, "grade.ts");
@@ -58,7 +60,14 @@ function diff({ path, before, after }: File): string {
 function runFolder(
     statements: Statement[],
     files: File[],
-    options: { limitHit?: boolean; record?: RunRecord; report?: string } = {},
+    options: {
+        limitHit?: boolean;
+        record?: RunRecord;
+        report?: string;
+        // The run made the round folder outside its TMPDIR, as `mktemp -d`
+        // does on macOS. The runner then copies it to outputs/rounds/0/.
+        roundOutside?: boolean;
+    } = {},
 ): string {
     const evalDir = join(
         mkdtempSync(join(tmpdir(), "grade-")),
@@ -88,31 +97,24 @@ function runFolder(
     writeFileSync(join(outputs, "report.md"), options.report ?? "Done.\n");
     const record = options.record ?? { transcript: [] };
     writeFileSync(
-        join(runDir, "transcript.jsonl"),
-        (record.transcript ?? [])
-            .map((event) => JSON.stringify(event))
-            .join("\n"),
+        join(runDir, "run-record.json"),
+        JSON.stringify(runRecord(record)),
     );
     writeFileSync(
         join(runDir, "timing.json"),
         JSON.stringify({
             work_dir: WORK,
             tmp_dir: TMP,
-            session_id: record.sessionId,
+            round_dirs: options.roundOutside ? [DIR] : [],
         }),
     );
     for (const [path, text] of Object.entries(record.saved ?? {})) {
-        const saved = join(outputs, "tmp", path.slice(TMP.length + 1));
+        const saved =
+            options.roundOutside && path.startsWith(`${DIR}/`)
+                ? join(outputs, "rounds", "0", path.slice(DIR.length + 1))
+                : join(outputs, "tmp", path.slice(TMP.length + 1));
         mkdirSync(dirname(saved), { recursive: true });
         writeFileSync(saved, text);
-    }
-    if (record.sessions) {
-        mkdirSync(join(runDir, "sessions"));
-        for (const [id, session] of Object.entries(record.sessions))
-            writeFileSync(
-                join(runDir, "sessions", `${id}.json`),
-                JSON.stringify(session),
-            );
     }
     if (options.limitHit) writeFileSync(join(runDir, "LIMIT_HIT"), "");
     return runDir;
@@ -329,12 +331,27 @@ const TMP = "/work/tmp";
 const DIR = `${TMP}/tmp.Ab12Cd34`;
 const CHECK = `node ${WORK}/.claude/skills/agent-instructions/scripts/check.ts`;
 
+// The raw files of a run, as an adapter keeps them: the stream-json lines of
+// a Claude Code run, or the export of the root session and of each child
+// session of an OpenCode run. The runner writes run-record.json from them.
 type RunRecord = {
     transcript?: unknown[];
-    sessions?: Record<string, unknown>;
-    sessionId?: string;
+    root?: OpenCodeExport;
+    children?: OpenCodeExport[];
     saved?: Record<string, string>;
 };
+
+// The run record that the adapter of the harness makes from the raw files.
+// The adapter forces the Skill of a run with the Skill.
+function runRecord(record: RunRecord) {
+    const skill = "agent-instructions";
+    if (record.root)
+        return parseOpenCode(record.root, record.children ?? [], { skill });
+    const lines = (record.transcript ?? []).map((event) =>
+        JSON.stringify(event),
+    );
+    return parseClaude(lines, { skill, forced: true });
+}
 type Call = { name: string; input: Record<string, unknown> };
 // The calls and the report of each subagent, or a function that gives them
 // for the index of the subagent in the message.
@@ -441,7 +458,7 @@ type Builder = {
     record(): RunRecord;
 };
 
-// A Claude Code transcript.jsonl.
+// The stream-json lines of a Claude Code run.
 function claude(): Builder {
     const events: unknown[] = [];
     const saved: Record<string, string> = {};
@@ -543,49 +560,65 @@ function claude(): Builder {
     return builder;
 }
 
-// The OpenCode session exports of a run in sessions/.
+// The OpenCode 2 export of the root session and of each child session of a
+// run, in the form of the fixtures of the OpenCode adapter. The tools of a
+// call get their OpenCode names, and a file path goes in `path`.
 function openCode(): Builder {
-    const messages: unknown[] = [];
-    const sessions: Record<string, unknown> = {};
+    const messages: OpenCodeExport["messages"] = [];
+    const children: OpenCodeExport[] = [];
     const saved: Record<string, string> = {};
-    let time = 1000;
-    const part = (tool: string, input: Record<string, unknown>) => ({
-        type: "tool",
-        tool,
-        state: {
-            status: "completed",
-            input,
-            time: { start: ++time, end: ++time },
-        },
-    });
-    const message = (parts: unknown[]) =>
-        messages.push({
-            info: {
-                id: `msg_${messages.length}`,
-                role: "assistant",
-                time: { created: time },
-                finish: "tool-calls",
+    let next = 0;
+    const NAMES: Record<string, string> = {
+        Bash: "shell",
+        Read: "read",
+        Write: "write",
+        Edit: "edit",
+    };
+    const part = (
+        call: Call,
+        status = "completed",
+        metadata: Record<string, unknown> = {},
+    ) => {
+        const { file_path, ...rest } = call.input;
+        return {
+            type: "tool",
+            id: `call_${++next}`,
+            name: NAMES[call.name] ?? call.name.toLowerCase(),
+            state: {
+                status,
+                input:
+                    file_path === undefined
+                        ? rest
+                        : { path: file_path, ...rest },
+                content: [{ type: "text", text: "Done." }],
+                metadata,
             },
-            parts,
-        });
-    const call = (tool: string, input: Record<string, unknown>) => {
-        message([part(tool, input)]);
+        };
+    };
+    const message = (content: unknown[]) =>
+        messages.push({
+            id: `msg_${++next}`,
+            type: "assistant",
+            content,
+        } as OpenCodeExport["messages"][number]);
+    const call = (name: string, input: Record<string, unknown>) => {
+        message([part({ name, input })]);
         return builder;
     };
     const builder: Builder = {
         agents(prompts, options = {}) {
-            const start = ++time;
             const parts = prompts.map((prompt, index) => {
                 const fail = options.failed?.includes(index) ?? false;
-                const child = `ses_child${Object.keys(sessions).length}`;
-                sessions[child] = {
-                    info: { id: child, directory: WORK },
+                const child = `ses_child${children.length}`;
+                children.push({
+                    info: { id: child, parentID: "ses_main" },
                     messages: [
                         {
-                            info: { id: `${child}_1`, role: "assistant" },
-                            parts: [
+                            id: `${child}_1`,
+                            type: "assistant",
+                            content: [
                                 ...callsOf(options, index).map((item) =>
-                                    part(item.name.toLowerCase(), item.input),
+                                    part(item),
                                 ),
                                 ...(fail
                                     ? []
@@ -598,32 +631,29 @@ function openCode(): Builder {
                             ],
                         },
                     ],
-                };
-                return {
-                    type: "tool",
-                    tool: "task",
-                    state: {
-                        status: fail ? "error" : "completed",
+                } as OpenCodeExport);
+                return part(
+                    {
+                        name: "subagent",
                         input: {
                             description: "Check",
-                            subagent_type: "general",
+                            agent: "general",
                             prompt,
                         },
-                        metadata: { sessionId: child },
-                        time: { start, end: start + 500 },
                     },
-                };
+                    fail ? "error" : "completed",
+                    { sessionID: child },
+                );
             });
             message(parts);
-            time = start + 500;
             return builder;
         },
-        bash: (command) => call("bash", { command }),
+        bash: (command) => call("Bash", { command }),
         edit: (file = "AGENTS.md") =>
-            call("edit", { filePath: `${WORK}/${file}` }),
+            call("Edit", { file_path: `${WORK}/${file}` }),
         write(path, text) {
             saved[path] = text;
-            return call("write", { filePath: path, content: text });
+            return call("Write", { file_path: path, content: text });
         },
         save(path, text) {
             saved[path] = text;
@@ -631,14 +661,8 @@ function openCode(): Builder {
         },
         record: () => ({
             saved,
-            sessionId: "ses_main",
-            sessions: {
-                ses_main: {
-                    info: { id: "ses_main", directory: WORK },
-                    messages,
-                },
-                ...sessions,
-            },
+            root: { info: { id: "ses_main" }, messages },
+            children,
         }),
     };
     return builder;
@@ -911,6 +935,20 @@ describe("process statements", () => {
             readerRound(run);
             const verdicts = processVerdicts(run.record(), ["3a", "3c"]);
             expect(passed(verdicts)).toEqual(["3a", "3c"]);
+        });
+
+        it(`passes [3a] of a ${platform} run whose round folder is outside its TMPDIR`, () => {
+            const run = start();
+            readerRound(run);
+            const runDir = runFolder([statement("3a")], ONE_FILE, {
+                record: run.record(),
+                roundOutside: true,
+            });
+            expect(grade("script", runDir).code).toBe(0);
+            const [verdict] = readJson(join(runDir, "script-grading.json"))
+                .script as { passed: boolean; evidence: string }[];
+            expect(verdict.evidence).not.toContain("0 closed lists");
+            expect(verdict.passed).toBe(true);
         });
 
         it(`passes [3d] for a ${platform} run without a reader test whose report states the skip`, () => {
@@ -1320,37 +1358,94 @@ describe("process statements", () => {
             expect(verdicts["2"].evidence).not.toMatch(/Review round 2, docs/);
         });
 
-        // A run that did each check itself, as "When no subagent is
-        // available" tells: the reader tasks of AGENTS.md, and a saved
-        // report for each reviewer class in `classes` for each file of
-        // review round 1. An output-test run does no review check (#211).
-        const selfRun = (classes: number[], tasks = [1, 2, 3]) => {
+        // A reader-test round whose 3 readers run as headless runs, as
+        // "When no subagent is available" tells: a prompt file for each
+        // reader, one shell command with a start line for each, and an
+        // output file for each. `line` gives the start line of each reader.
+        const headlessRound = (
+            run: Builder,
+            line = (prompt: string, out: string) =>
+                `claude -p --model opus --effort high --permission-mode acceptEdits < ${prompt} > ${out}`,
+            outputs = [READER_REPORT, READER_REPORT, READER_REPORT],
+        ) => {
+            run.save(`${DIR}/reader-round-1/AGENTS.md`, BEFORE);
+            const prompt = (n: number) =>
+                `${DIR}/prompts/reader-round-1-reader-${n}.txt`;
+            const out = (n: number) =>
+                `${DIR}/prompts/reader-round-1-reader-${n}.out`;
+            TASKS.forEach((task, index) => {
+                run.write(prompt(index + 1), readerPrompt(task));
+            });
+            run.bash(
+                `cd ${DIR} && ${TASKS.map((_, index) => `${line(prompt(index + 1), out(index + 1))} &`).join(" ")} wait`,
+            );
+            outputs.forEach((text, index) => {
+                run.save(out(index + 1), text);
+            });
+            for (const path of readerReports(1)) run.save(path, READER_REPORT);
+            run.bash(readerForm());
+            closedLists(1).forEach((path, index) => {
+                if (index < 2) run.save(path, CLOSED_YES);
+            });
+            return run;
+        };
+        const headless = (run: Builder) =>
+            processVerdicts(run.record(), ["3c", "10.2"]);
+
+        it(`passes [3c] and [10.2] for a ${platform} run with headless readers`, () => {
+            const verdicts = headless(headlessRound(start()));
+            expect(verdicts["3c"]).toMatchObject({ passed: true });
+            expect(verdicts["10.2"]).toMatchObject({ passed: true });
+        });
+
+        it(`passes [10.2] for a ${platform} run with Codex and OpenCode start lines`, () => {
+            const lines = [
+                (prompt: string, out: string) =>
+                    `codex exec -m gpt-6 -c model_reasoning_effort=high -s workspace-write -C ${DIR} --skip-git-repo-check -o ${out} - < ${prompt}`,
+                (prompt: string, out: string) =>
+                    `OPENCODE_CONFIG_CONTENT='{"permission":{"bash":"deny"}}' opencode run -m openai/gpt-6#high < ${prompt} > ${out}`,
+            ];
+            for (const line of lines)
+                expect(
+                    headless(headlessRound(start(), line))["10.2"],
+                ).toMatchObject({ passed: true });
+        });
+
+        it(`fails [10.2] for a ${platform} headless reader without an effort`, () => {
+            const run = headlessRound(
+                start(),
+                (prompt, out) => `claude -p --model opus < ${prompt} > ${out}`,
+            );
+            const verdict = headless(run)["10.2"];
+            expect(verdict.passed).toBe(false);
+            expect(verdict.evidence.split("\n")[0]).toBe(
+                "Reader-test round 1: the headless run of task Make release 1.2.0. has no model or no effort flag.",
+            );
+        });
+
+        it(`fails [10.2] for a ${platform} headless reader with an empty output file`, () => {
+            const run = headlessRound(start(), undefined, [
+                READER_REPORT,
+                "",
+                READER_REPORT,
+            ]);
+            expect(headless(run)["10.2"]).toMatchObject({
+                passed: false,
+                evidence:
+                    "Reader-test round 1 has headless runs of the tasks: Make release 1.2.0., Make a feature branch..",
+            });
+        });
+
+        it(`fails [10.2] for a ${platform} run that did the reader tasks itself`, () => {
             const run = start();
-            for (const index of classes)
-                run.write(
-                    reportPath(1, index),
-                    `Round 1: ${REVIEWERS[index].replace(" reviewer", "")} review, AGENTS.md\n${REPORT}`,
-                );
-            for (const task of tasks)
+            for (const task of [1, 2, 3])
                 run.write(
                     `${DIR}/reader-round-1/reader-${task}.md`,
                     `Reader-test round 1, reader task ${task}\n${READER_REPORT}`,
                 );
-            return processVerdicts(run.record(), ["10.2"], TWO_FILES)["10.2"];
-        };
-
-        it(`passes [10.2] for a ${platform} run that saved each reader task and no review check`, () => {
-            expect(selfRun([])).toMatchObject({ passed: true });
-        });
-
-        it(`grades no review check of [10.2] for a ${platform} run that saved one reviewer class`, () => {
-            expect(selfRun([0])).toMatchObject({ passed: true });
-        });
-
-        it(`fails [10.2] for a ${platform} run without one reader task`, () => {
-            expect(selfRun([], [1, 3])).toMatchObject({
+            expect(headless(run)["10.2"]).toMatchObject({
                 passed: false,
-                evidence: "Reader-test round 1 has the tasks: 1, 3.",
+                evidence: "No reader-test round with headless runs.",
             });
         });
 

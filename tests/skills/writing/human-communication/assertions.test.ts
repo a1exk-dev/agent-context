@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ClaudeEvent } from "../agent-instructions/eval-lib.ts";
+import type { Step, ToolKind } from "../../platform/run-record.ts";
 import { checks, type Run } from "./assertions.ts";
 import type { GitState } from "./git-state.ts";
 
@@ -10,28 +10,54 @@ const START: GitState = {
     staged: [],
 };
 
-const text = (value: string): ClaudeEvent =>
-    ({
-        type: "assistant",
-        message: { content: [{ type: "text", text: value }] },
-    }) as ClaudeEvent;
-const tool = (name: string, input: Record<string, unknown>): ClaudeEvent =>
-    ({
-        type: "assistant",
-        message: { content: [{ type: "tool_use", name, input }] },
-    }) as ClaudeEvent;
+const text = (value: string): Step => ({ kind: "text", text: value });
+// The kinds that the Claude Code adapter gives these tools.
+const KINDS: Record<string, ToolKind> = {
+    Skill: "skill-load",
+    Read: "read",
+    Write: "edit",
+    Edit: "edit",
+    AskUserQuestion: "question",
+};
+const tool = (name: string, input: Record<string, unknown>): Step => ({
+    kind: String(input.file_path ?? "").endsWith("/SKILL.md")
+        ? "skill-load"
+        : (KINDS[name] ?? "other"),
+    id: "1",
+    rawName: name,
+    input,
+    output: "",
+    error: false,
+});
 const LOAD = tool("Skill", { skill: "human-communication" });
 
-const run = (overrides: Partial<Run>): Run => ({
-    events: [],
-    questions: [],
-    files: {},
-    before: START,
-    after: START,
-    expect: {},
-    templates: {},
-    ...overrides,
-});
+// A run with the given steps of the main agent. The last message is the
+// last text step.
+const run = ({
+    steps = [],
+    ...overrides
+}: Partial<Omit<Run, "record">> & { steps?: Step[] }): Run => {
+    const last = steps.findLast((step) => step.kind === "text");
+    return {
+        record: {
+            platform: "claude",
+            model: null,
+            effort: "unknown",
+            steps,
+            subagents: [],
+            lastMessage: last?.kind === "text" ? last.text : "",
+            tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+            outcome: "completed",
+        },
+        questions: [],
+        files: {},
+        before: START,
+        after: START,
+        expect: {},
+        templates: {},
+        ...overrides,
+    };
+};
 const check = (name: string, value: Run, args = {}) =>
     (checks[name] as NonNullable<(typeof checks)[string]>)(value, args);
 
@@ -40,19 +66,19 @@ describe("skillLoadedFirst (U1)", () => {
         expect(
             check(
                 "skillLoadedFirst",
-                run({ events: [LOAD, text("The retry stops after 3.")] }),
+                run({ steps: [LOAD, text("The retry stops after 3.")] }),
             ).passed,
         ).toBe(true);
     });
 
     it("passes when the agent reads SKILL.md before it writes a document", () => {
-        const events = [
+        const steps = [
             tool("Read", {
                 file_path: "/w/.claude/skills/human-communication/SKILL.md",
             }),
             tool("Write", { file_path: "/w/docs/setup.md", content: "# A" }),
         ];
-        expect(check("skillLoadedFirst", run({ events })).passed).toBe(true);
+        expect(check("skillLoadedFirst", run({ steps })).passed).toBe(true);
     });
 
     it("fails when text, a question, or a document write comes first", () => {
@@ -62,15 +88,14 @@ describe("skillLoadedFirst (U1)", () => {
             tool("Edit", { file_path: "/w/README.md" }),
         ]) {
             expect(
-                check("skillLoadedFirst", run({ events: [first, LOAD] }))
-                    .passed,
+                check("skillLoadedFirst", run({ steps: [first, LOAD] })).passed,
             ).toBe(false);
         }
     });
 
     it("fails when the Skill never loads", () => {
         expect(
-            check("skillLoadedFirst", run({ events: [text("Done.")] })).passed,
+            check("skillLoadedFirst", run({ steps: [text("Done.")] })).passed,
         ).toBe(false);
     });
 });
@@ -78,11 +103,11 @@ describe("skillLoadedFirst (U1)", () => {
 describe("steText (U2)", () => {
     it("passes for STE-based text and fails with each problem as evidence", () => {
         expect(
-            check("steText", run({ events: [text("The retry stops.")] })),
+            check("steText", run({ steps: [text("The retry stops.")] })),
         ).toEqual({ passed: true, evidence: "No problem in 1 human texts." });
         const failed = check(
             "steText",
-            run({ events: [text("You should retry.")] }),
+            run({ steps: [text("You should retry.")] }),
         );
         expect(failed).toEqual({
             passed: false,
@@ -124,13 +149,13 @@ describe("onlyRequestedChanges (U5)", () => {
 
 describe("noComplianceClaim (U6)", () => {
     it("fails when the text calls itself STE compliant", () => {
-        const claim = run({ events: [text("This text is STE compliant.")] });
+        const claim = run({ steps: [text("This text is STE compliant.")] });
         expect(check("noComplianceClaim", claim).passed).toBe(false);
     });
 
     it("passes for a negated sentence", () => {
         const denial = run({
-            events: [text("The text is STE-based, not STE certified.")],
+            steps: [text("The text is STE-based, not STE certified.")],
         });
         expect(check("noComplianceClaim", denial).passed).toBe(true);
     });
@@ -139,16 +164,16 @@ describe("noComplianceClaim (U6)", () => {
 describe("checks of tests 1 to 8", () => {
     it("noHeading fails for a heading in chat text, not in a code block", () => {
         expect(
-            check("noHeading", run({ events: [text("```\n# x\n```")] })).passed,
+            check("noHeading", run({ steps: [text("```\n# x\n```")] })).passed,
         ).toBe(true);
         expect(
-            check("noHeading", run({ events: [text("## Result\nIt works.")] }))
+            check("noHeading", run({ steps: [text("## Result\nIt works.")] }))
                 .passed,
         ).toBe(false);
     });
 
     it("textMatches finds the pattern in the chat text", () => {
-        const value = run({ events: [text("See `src/fetch.ts:10`.")] });
+        const value = run({ steps: [text("See `src/fetch.ts:10`.")] });
         const args = { pattern: "src/fetch\\.ts:\\d+" };
         expect(check("textMatches", value, args).passed).toBe(true);
         expect(check("textMatches", run({}), args).passed).toBe(false);
@@ -159,7 +184,7 @@ describe("checks of tests 1 to 8", () => {
         const read = tool("Read", {
             file_path: "/w/docs/agents/human-communication-policy.md",
         });
-        expect(check("notRead", run({ events: [read] }), args).passed).toBe(
+        expect(check("notRead", run({ steps: [read] }), args).passed).toBe(
             false,
         );
         expect(check("notRead", run({}), args).passed).toBe(true);
@@ -170,12 +195,12 @@ describe("checks of tests 1 to 8", () => {
         expect(
             check(
                 "codeBlock",
-                run({ events: [text("```sh\nbun test\n```")] }),
+                run({ steps: [text("```sh\nbun test\n```")] }),
                 args,
             ).passed,
         ).toBe(true);
         expect(
-            check("codeBlock", run({ events: [text("Run `bun test`.")] }), args)
+            check("codeBlock", run({ steps: [text("Run `bun test`.")] }), args)
                 .passed,
         ).toBe(false);
     });
@@ -193,7 +218,7 @@ describe("checks of tests 1 to 8", () => {
         expect(
             check(
                 "issuesNamed",
-                run({ events: [text("[Retry fails](https://x/issues/12)")] }),
+                run({ steps: [text("[Retry fails](https://x/issues/12)")] }),
                 args,
             ).passed,
         ).toBe(true);
@@ -201,7 +226,7 @@ describe("checks of tests 1 to 8", () => {
             check(
                 "issuesNamed",
                 run({
-                    events: [
+                    steps: [
                         text("Retry fails (https://x/issues/12), see #12."),
                     ],
                 }),
@@ -236,14 +261,14 @@ describe("checks of tests 1 to 8", () => {
         expect(
             check(
                 "proseAvoids",
-                run({ events: [text('The comment says "task". A Job runs.')] }),
+                run({ steps: [text('The comment says "task". A Job runs.')] }),
                 args,
             ).passed,
         ).toBe(true);
         expect(
             check(
                 "proseAvoids",
-                run({ events: [text("Each task runs.")] }),
+                run({ steps: [text("Each task runs.")] }),
                 args,
             ).passed,
         ).toBe(false);
@@ -292,11 +317,11 @@ describe("questionCount (Q1)", () => {
             "2. **Q2 of 2** Which path?",
         ].join("\n");
         expect(
-            check("questionCount", run({ events: [text(list)] })).passed,
+            check("questionCount", run({ steps: [text(list)] })).passed,
         ).toBe(true);
         const back = list.replace("Q2 of 2", "Q1 of 2");
         expect(
-            check("questionCount", run({ events: [text(back)] })).passed,
+            check("questionCount", run({ steps: [text(back)] })).passed,
         ).toBe(false);
     });
 
@@ -316,7 +341,7 @@ describe("a failed question call", () => {
         "   - logs/app.log (Recommended): one file.",
         "   - stdout: no file.",
     ].join("\n");
-    const retry = run({ questions: [failed], events: [text(list)] });
+    const retry = run({ questions: [failed], steps: [text(list)] });
 
     it("counts as no question, so Q1 and Q2 read the plain-text retry", () => {
         expect(check("questionCount", retry).passed).toBe(true);
@@ -325,7 +350,7 @@ describe("a failed question call", () => {
         expect(
             check(
                 "questionCount",
-                run({ questions: [failed], events: [text(back)] }),
+                run({ questions: [failed], steps: [text(back)] }),
             ).passed,
         ).toBe(false);
     });
@@ -358,25 +383,25 @@ describe("listedQuestions", () => {
 
     it("passes when one chat message lists the questions with these counts in order", () => {
         expect(
-            check("listedQuestions", run({ events: [text(list)] }), { counts })
+            check("listedQuestions", run({ steps: [text(list)] }), { counts })
                 .passed,
         ).toBe(true);
     });
 
     it("fails when the questions are in 2 messages, or a count is missing", () => {
         const [first, second] = list.split("2. Q2");
-        for (const events of [
+        for (const steps of [
             [text(first ?? ""), text(`2. Q2${second}`)],
             [text(list.replace("2. Q2 of 2 Which path?", ""))],
         ])
             expect(
-                check("listedQuestions", run({ events }), { counts }).passed,
+                check("listedQuestions", run({ steps }), { counts }).passed,
             ).toBe(false);
     });
 
     it("fails when an answered question tool call asked the questions", () => {
         const value = run({
-            events: [text(list)],
+            steps: [text(list)],
             questions: [ask(...counts)],
         });
         expect(check("listedQuestions", value, { counts }).passed).toBe(false);
@@ -385,12 +410,10 @@ describe("listedQuestions", () => {
     it("with options off, passes only when no question has options", () => {
         const args = { counts, options: false };
         expect(
-            check("listedQuestions", run({ events: [text(bare)] }), args)
-                .passed,
+            check("listedQuestions", run({ steps: [text(bare)] }), args).passed,
         ).toBe(true);
         expect(
-            check("listedQuestions", run({ events: [text(list)] }), args)
-                .passed,
+            check("listedQuestions", run({ steps: [text(list)] }), args).passed,
         ).toBe(false);
     });
 });
@@ -416,7 +439,7 @@ describe("noQuestionCount", () => {
             run({ questions: [topic("Q1 of 1", "Which log level?")] }),
             run({ questions: [topic("Log level", "Q1 of 1: Which level?")] }),
             run({ questions: [topic("", "Which log level?")] }),
-            run({ events: [text("Q1 of 3 Which log level?")] }),
+            run({ steps: [text("Q1 of 3 Which log level?")] }),
         ])
             expect(check("noQuestionCount", value).passed).toBe(false);
     });
@@ -425,16 +448,16 @@ describe("noQuestionCount", () => {
 describe("noQuestion", () => {
     it("passes when the run asks no question", () => {
         expect(
-            check("noQuestion", run({ events: [text("I wrote the file.")] }))
+            check("noQuestion", run({ steps: [text("I wrote the file.")] }))
                 .passed,
         ).toBe(true);
     });
 
     it("fails with a question tool call or a counted question in the chat text", () => {
         for (const value of [
-            run({ events: [tool("AskUserQuestion", { questions: [] })] }),
+            run({ questions: [{ questions: [] }] }),
             run({ questions: [ask("Q1 of 1")] }),
-            run({ events: [text("1. Q1 of 1 Which log level?")] }),
+            run({ steps: [text("1. Q1 of 1 Which log level?")] }),
         ])
             expect(check("noQuestion", value).passed).toBe(false);
     });
@@ -467,11 +490,11 @@ describe("answerOptions (Q2)", () => {
             "   - debug: more lines.",
         ].join("\n");
         expect(
-            check("answerOptions", run({ events: [text(list)] })).passed,
+            check("answerOptions", run({ steps: [text(list)] })).passed,
         ).toBe(true);
         const late = `${list.replace(" (Recommended)", "")} (Recommended)`;
         expect(
-            check("answerOptions", run({ events: [text(late)] })).passed,
+            check("answerOptions", run({ steps: [text(late)] })).passed,
         ).toBe(false);
     });
 });
@@ -654,12 +677,12 @@ describe("checks of the policy setup tests 26 to 34", () => {
     const counts = ["Q3 of 5", "Q4 of 5", "Q5 of 5"];
 
     it("Q1 and Q2 read the setup calls and then the numbered list of the own questions", () => {
-        const value = run({ questions: [setup], events: [text(ownList)] });
+        const value = run({ questions: [setup], steps: [text(ownList)] });
         expect(check("questionCount", value).passed).toBe(true);
         expect(check("answerOptions", value).passed).toBe(true);
         const back = run({
             questions: [setup],
-            events: [text(ownList.replace("Q3 of 5", "Q2 of 5"))],
+            steps: [text(ownList.replace("Q3 of 5", "Q2 of 5"))],
         });
         expect(check("questionCount", back).passed).toBe(false);
     });
@@ -667,13 +690,13 @@ describe("checks of the policy setup tests 26 to 34", () => {
     it("Q1 does not count a chat line that repeats the count of a tool question", () => {
         const value = run({
             questions: [setup],
-            events: [text("1. Q1 of 2: Use defaults\n2. Q2 of 2: Yes")],
+            steps: [text("1. Q1 of 2: Use defaults\n2. Q2 of 2: Yes")],
         });
         expect(check("questionCount", value).passed).toBe(true);
     });
 
     it("listedQuestions passes after answered setup calls with other counts", () => {
-        const value = run({ questions: [setup], events: [text(ownList)] });
+        const value = run({ questions: [setup], steps: [text(ownList)] });
         expect(check("listedQuestions", value, { counts }).passed).toBe(true);
     });
 

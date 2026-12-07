@@ -2,21 +2,19 @@
 // run folder in 2 steps:
 //
 // 1. `script`: stops on LIMIT_HIT, grades the script statements with the
-//    checks of assertions.ts, and writes script-grading.json with the list
+//    checks of assertions.ts and the run record, lists each question tool
+//    check of a Codex run as not applicable, and writes script-grading.json with the list
 //    of the llm statements for the grader subagent.
 // 2. `merge`: reads llm-grading.json of the grader subagent and
 //    confirmers.json of the confirmers, and writes grading.json.
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
-import {
-    type ClaudeEvent,
-    parseJsonLines,
-    writeJson,
-} from "../agent-instructions/eval-lib.ts";
+import { writeJson } from "../../platform/lib.ts";
+import type { RunRecord } from "../../platform/run-record.ts";
 import { checks, type Run, type Verdict } from "./assertions.ts";
 import type { Expect, Statement } from "./eval-lib.ts";
-import type { QuestionCall } from "./human-text.ts";
+import { questionCalls } from "./human-text.ts";
 
 const USAGE = `Grade one run of the human-communication output tests.
 
@@ -30,13 +28,24 @@ needs a new run, 2 when the step could not run.`;
 
 export class GradeError extends Error {}
 
+type NotApplicable = { id: string; text: string; reason: string };
+
 type ScriptGrading =
     | { status: "LIMIT_HIT" }
     | {
           status: "graded";
           script: ({ id: string; text: string } & Verdict)[];
           llm: { id: string; text: string; grader: string; list: null }[];
+          not_applicable?: NotApplicable[];
       };
+
+// The checks that need a question tool call. `codex exec` has no question
+// tool, so these checks are not applicable to a run on Codex.
+const QUESTION_TOOL_CHECKS = new Set([
+    "questionCalls",
+    "questionMatches",
+    "toolLimits",
+]);
 
 type ChecklistItem = { item: string; answer: "yes" | "no"; quote: string };
 type LlmGrading = { statements: { id: string; checklist: ChecklistItem[] }[] };
@@ -49,9 +58,6 @@ function readJson<T>(path: string): T {
         throw new GradeError(`Cannot read ${path}: ${error}`);
     }
 }
-
-const readText = (path: string) =>
-    existsSync(path) ? readFileSync(path, "utf8") : "";
 
 // The text of each file in outputs/files/, by its path in the project.
 function readFiles(folder: string): Record<string, string> {
@@ -72,13 +78,10 @@ function readRun(
     templates: Record<string, string>,
 ): Run {
     const outputs = join(runDir, "outputs");
+    const record = readJson<RunRecord>(join(runDir, "run-record.json"));
     return {
-        events: parseJsonLines<ClaudeEvent>(
-            readText(join(runDir, "transcript.jsonl")),
-        ),
-        questions: parseJsonLines<QuestionCall>(
-            readText(join(outputs, "questions.jsonl")),
-        ),
+        record,
+        questions: questionCalls(record),
         files: readFiles(join(outputs, "files")),
         before: readJson(join(outputs, "git-before.json")),
         after: readJson(join(outputs, "git-after.json")),
@@ -101,17 +104,36 @@ export function scriptStep(runDir: string): number {
         templates?: Record<string, string>;
     }>(join(runDir, "../../eval_metadata.json"));
     const run = readRun(runDir, expect ?? {}, templates ?? {});
-    const grading: ScriptGrading = { status: "graded", script: [], llm: [] };
+    const script: ({ id: string; text: string } & Verdict)[] = [];
+    const llm: { id: string; text: string; grader: string; list: null }[] = [];
+    const notApplicable: NotApplicable[] = [];
     for (const { id, text, grader, check, args } of assertions) {
+        if (
+            run.record.platform === "codex" &&
+            QUESTION_TOOL_CHECKS.has(check ?? "")
+        ) {
+            notApplicable.push({
+                id,
+                text,
+                reason: "codex exec has no question tool.",
+            });
+            continue;
+        }
         if (grader === "llm") {
-            grading.llm.push({ id, text, grader, list: null });
+            llm.push({ id, text, grader, list: null });
             continue;
         }
         const fn = checks[check ?? ""];
         if (!fn)
             throw new GradeError(`No script check "${check}" for [${id}].`);
-        grading.script.push({ id, text, ...fn(run, args ?? {}) });
+        script.push({ id, text, ...fn(run, args ?? {}) });
     }
+    const grading: ScriptGrading = {
+        status: "graded",
+        script,
+        llm,
+        ...(notApplicable.length ? { not_applicable: notApplicable } : {}),
+    };
     writeJson(join(runDir, "script-grading.json"), grading);
     return 0;
 }
@@ -175,6 +197,9 @@ export function mergeStep(runDir: string): void {
         expectations,
         passed: passed.map((item) => item.id),
         failed: failed.map((item) => item.id),
+        ...(grading.not_applicable
+            ? { not_applicable: grading.not_applicable }
+            : {}),
         summary: {
             passed: passed.length,
             failed: failed.length,

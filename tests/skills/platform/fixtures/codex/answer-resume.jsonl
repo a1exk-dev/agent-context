@@ -1,0 +1,13 @@
+{"synthetic": "SYNTHETIC FIXTURE. Written by hand from the Codex source schema (openai/codex at ba6b138, codex-rs/exec/src/exec_events.rs and codex-rs/history/src/rollout_payload.rs). No real Codex run made this file, because the test container has no Codex install and no Codex login."}
+{"type":"thread.started","thread_id":"019ae5f2-7c3a-7d41-9b8e-3f2a1c0d4e5f"}
+{"type":"turn.started"}
+{"type":"item.started","item":{"id":"item_0","type":"command_execution","command":"/bin/bash -lc 'git diff --stat'","aggregated_output":"","exit_code":null,"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_0","type":"command_execution","command":"/bin/bash -lc 'git diff --stat'","aggregated_output":" src/strings.ts | 3 +++\n","exit_code":0,"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_1","type":"agent_message","text":"Q1 of 1: Commit this change as `feat: add capitalize`? Answer Commit, Request changes, or Reject."}}
+{"type":"turn.completed","usage":{"input_tokens":20000,"cached_input_tokens":15000,"cache_write_input_tokens":0,"output_tokens":400,"reasoning_output_tokens":200}}
+{"type":"thread.started","thread_id":"019ae5f2-7c3a-7d41-9b8e-3f2a1c0d4e5f"}
+{"type":"turn.started"}
+{"type":"item.started","item":{"id":"item_0","type":"command_execution","command":"/bin/bash -lc \"git commit -q -m 'feat: add capitalize'\"","aggregated_output":"","exit_code":null,"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_0","type":"command_execution","command":"/bin/bash -lc \"git commit -q -m 'feat: add capitalize'\"","aggregated_output":"","exit_code":0,"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_1","type":"agent_message","text":"I committed 1a2b3c4 feat: add capitalize."}}
+{"type":"turn.completed","usage":{"input_tokens":41000,"cached_input_tokens":33000,"cache_write_input_tokens":0,"output_tokens":650,"reasoning_output_tokens":325}}

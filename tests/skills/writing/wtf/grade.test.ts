@@ -30,10 +30,17 @@ const W9 = {
     grader: "llm",
 };
 
-const transcript = (text: string) =>
+// The run record of a turn with one text step.
+const record = (text: string) =>
     JSON.stringify({
-        type: "assistant",
-        message: { content: [{ type: "text", text }] },
+        platform: "claude",
+        model: "claude-opus-5-5",
+        effort: "unknown",
+        steps: [{ kind: "text", text }],
+        subagents: [],
+        lastMessage: text,
+        tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+        outcome: "completed",
     });
 
 describe("grade.ts", () => {
@@ -50,12 +57,12 @@ describe("grade.ts", () => {
         mkdirSync(join(runDir, "copy-1", "outputs"), { recursive: true });
         mkdirSync(join(runDir, "outputs"), { recursive: true });
         writeFileSync(
-            join(runDir, "copy-1", "outputs", "report.md"),
-            options.copy ?? MESSAGE,
+            join(runDir, "copy-1", "run-record.json"),
+            record(options.copy ?? MESSAGE),
         );
         writeFileSync(
-            join(runDir, "transcript.jsonl"),
-            transcript(options.rewrite ?? "Review round 1: file 7 of 14."),
+            join(runDir, "run-record.json"),
+            record(options.rewrite ?? "Review round 1: file 7 of 14."),
         );
         writeFileSync(
             join(runDir, "outputs", "git-before.json"),

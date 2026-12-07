@@ -10,8 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { installHost, keepOutputs, readEvals } from "./eval-lib.ts";
-import { PERMISSION_TOOL } from "./question-host.ts";
+import { keepOutputs, readEvals } from "./eval-lib.ts";
 
 describe("keepOutputs", () => {
     const made: string[] = [];
@@ -41,75 +40,6 @@ describe("keepOutputs", () => {
             "# Setup\n",
         );
         expect(existsSync(root)).toBe(false);
-    });
-
-    it("copies questions.jsonl of the question host to outputs", () => {
-        const root = dir("hc-run-");
-        const work = join(root, "project");
-        mkdirSync(join(root, "host"));
-        mkdirSync(work);
-        writeFileSync(join(root, "host/questions.jsonl"), '{"questions":[]}\n');
-        const outputs = join(dir("hc-out-"), "outputs");
-
-        keepOutputs(root, work, [], outputs);
-
-        expect(readFileSync(join(outputs, "questions.jsonl"), "utf8")).toBe(
-            '{"questions":[]}\n',
-        );
-        expect(existsSync(root)).toBe(false);
-    });
-});
-
-describe("installHost", () => {
-    const made: string[] = [];
-    afterEach(() => {
-        for (const dir of made.splice(0))
-            rmSync(dir, { recursive: true, force: true });
-    });
-
-    it("writes the host, its hook, and its settings outside the project folder", () => {
-        const root = mkdtempSync(join(tmpdir(), "hc-run-"));
-        made.push(root);
-        mkdirSync(join(root, "project"));
-
-        const args = installHost(root, ["debug", "yes"]);
-
-        const host = join(root, "host");
-        const flag = (name: string) => args[args.indexOf(name) + 1];
-        expect(flag("--permission-prompt-tool")).toBe(PERMISSION_TOOL);
-        expect(flag("--settings")).toBe(join(host, "settings.json"));
-        expect(flag("--mcp-config")).toBe(join(host, "mcp.json"));
-        expect(
-            JSON.parse(readFileSync(join(host, "answers.json"), "utf8")),
-        ).toEqual(["debug", "yes"]);
-        const settings = JSON.parse(
-            readFileSync(join(host, "settings.json"), "utf8"),
-        );
-        const [entry] = settings.hooks.PreToolUse;
-        expect(entry.matcher).toBe("AskUserQuestion");
-        expect(entry.hooks[0].command).toContain(
-            join(host, "question-host.ts"),
-        );
-        const mcp = JSON.parse(readFileSync(join(host, "mcp.json"), "utf8"));
-        expect(mcp.mcpServers["question-host"].args).toEqual([
-            join(host, "question-host.ts"),
-            "mcp",
-        ]);
-        expect(existsSync(join(host, "question-host.ts"))).toBe(true);
-        expect(readdirSync(join(root, "project"))).toEqual([]);
-        expect(existsSync(join(host, "error.txt"))).toBe(false);
-    });
-
-    it("writes the error of the hook when the test gives one", () => {
-        const root = mkdtempSync(join(tmpdir(), "hc-run-"));
-        made.push(root);
-        const error = "request_user_input is unavailable in Default mode";
-
-        installHost(root, [], error);
-
-        expect(readFileSync(join(root, "host", "error.txt"), "utf8")).toBe(
-            error,
-        );
     });
 });
 

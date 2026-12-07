@@ -32,8 +32,8 @@
         "query": "fix the merge conflict in CHANGELOG.md",
         "should_trigger": true,
         "steps": [
-            "git switch -q -c rounding main && sed -i '11a - Fix rounding of half cents in formatPrice() (Dave)' CHANGELOG.md && git commit -q -am 'docs: add the rounding fix to the changelog' && git switch -q feature/x",
-            "sed -i '11a - Fix truncate() cutting an emoji in half (Eve)' CHANGELOG.md && git commit -q -am 'docs: add the truncate fix to the changelog'",
+            "git switch -q -c rounding main && sed -i.bak '11a\\\n- Fix rounding of half cents in formatPrice() (Dave)' CHANGELOG.md && rm CHANGELOG.md.bak && git commit -q -am 'docs: add the rounding fix to the changelog' && git switch -q feature/x",
+            "sed -i.bak '11a\\\n- Fix truncate() cutting an emoji in half (Eve)' CHANGELOG.md && rm CHANGELOG.md.bak && git commit -q -am 'docs: add the truncate fix to the changelog'",
             "git merge -q rounding; true"
         ]
     },
@@ -58,7 +58,7 @@
         "should_trigger": false,
         "steps": [
             "git restore --staged src/price.ts && git checkout -q src/price.ts",
-            "sed -i '11a - Fix leading spaces in slugify() ([#6](https://github.com/example/demo/pull/6)) (Bob)' CHANGELOG.md"
+            "sed -i.bak '11a\\\n- Fix leading spaces in slugify() ([#6](https://github.com/example/demo/pull/6)) (Bob)' CHANGELOG.md && rm CHANGELOG.md.bak"
         ]
     },
     {
