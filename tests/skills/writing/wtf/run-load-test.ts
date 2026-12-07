@@ -21,10 +21,8 @@ import {
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { LoadRequest } from "../../platform/legacy.ts";
+import { type ClaudeEvent, claudeEnv } from "../../platform/legacy.ts";
 import {
-    type ClaudeEvent,
-    claudeEnv,
-    hitUsageLimit,
     integerOption,
     jobsOption,
     parseJsonLines,
@@ -33,7 +31,8 @@ import {
     spawnTimed,
     usageError,
     writeJson,
-} from "../agent-instructions/eval-lib.ts";
+} from "../../platform/lib.ts";
+import { hitUsageLimit } from "../../platform/run-record.ts";
 import { HERE } from "./eval-lib.ts";
 import {
     type CodexRolloutItem,

@@ -3,8 +3,8 @@
 // text, its first question, and its first document write, and within its
 // first 8 tool calls. Only the main agent counts.
 
+import type { ClaudeEvent } from "../../platform/legacy.ts";
 import { mainCalls } from "../../platform/legacy.ts";
-import type { ClaudeEvent } from "../agent-instructions/eval-lib.ts";
 import { isSkillLoad, steps } from "./assertions.ts";
 
 export const MAX_LOAD_CALLS = 8;

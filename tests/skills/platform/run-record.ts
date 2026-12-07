@@ -29,6 +29,16 @@ export type ToolStep = {
     input: Input;
     output: string | null;
     error: boolean;
+    // The order of the calls and their results, for a grade that examines
+    // the sequence of a run. `message` is the id of the message of the model
+    // that made the call: the calls of one message run at the same time.
+    // `at` and `end` place the call and the end of the call in one sequence
+    // of the run: a larger number is later. `end` is absent while the call
+    // has no result. The end of a background subagent is its report. The
+    // adapters set these fields for each tool step that is not forced.
+    message?: string;
+    at?: number;
+    end?: number;
 };
 export type Step = TextStep | ToolStep;
 

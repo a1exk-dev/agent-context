@@ -730,7 +730,7 @@
                     "grader": "llm"
                 }
             ],
-            "disallowed_tools": ["Agent"]
+            "no_subagents": true
         }
     ]
 }

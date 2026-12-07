@@ -1,5 +1,6 @@
 // The Claude Code parser with transcripts of real `claude -p` runs
 // (Claude Code 2.1.337) in the git-commit test project.
+// cspell:ignore Bqmi
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -218,6 +219,60 @@ describe("parseClaude", () => {
         expect(text).toContain("FINAL RESULT (completed):\nI committed");
     });
 
+    it("gives the message, the start, and the end of each tool step", () => {
+        const record = parseClaude(lines("forced-subagent.jsonl"), {
+            skill: "git-commit",
+            forced: true,
+        });
+        // Lines 6 and 9 of the transcript start the Agent and the first Bash
+        // call of message ...DH. The Bash result is line 12, the Agent
+        // result line 18. Line 20 starts the second Bash call of message
+        // ...1T, and its result is line 22.
+        expect(record.steps.slice(2).filter((s) => s.kind !== "text")).toEqual([
+            expect.objectContaining({
+                rawName: "Agent",
+                message: "msg_011ChmKSSBqmiYrxFaeYEeDH",
+                at: 6,
+                end: 18,
+            }),
+            expect.objectContaining({
+                rawName: "Bash",
+                message: "msg_011ChmKSSBqmiYrxFaeYEeDH",
+                at: 9,
+                end: 12,
+            }),
+            expect.objectContaining({
+                rawName: "Bash",
+                message: "msg_011ChmKSvbP81aKBB27v3y1T",
+                at: 20,
+                end: 22,
+            }),
+        ]);
+    });
+
+    // Synthetic, in the form of the task_notification line of
+    // forced-subagent.jsonl: a background subagent returns at once, and its
+    // report comes with a later task_notification line.
+    it("ends a background subagent at its task_notification line", () => {
+        const background = (status: string) => [
+            '{"type":"assistant","parent_tool_use_id":null,"message":{"id":"msg_1","content":[{"type":"tool_use","id":"toolu_a","name":"Agent","input":{"description":"Check","prompt":"Read."}}]}}',
+            '{"type":"user","parent_tool_use_id":null,"message":{"content":[{"type":"tool_result","tool_use_id":"toolu_a","content":[{"type":"text","text":"Async agent launched successfully."}]}]}}',
+            '{"type":"assistant","parent_tool_use_id":null,"message":{"id":"msg_2","content":[{"type":"tool_use","id":"toolu_b","name":"Bash","input":{"command":"ls"}}]}}',
+            '{"type":"user","parent_tool_use_id":null,"message":{"content":[{"type":"tool_result","tool_use_id":"toolu_b","content":"a.md"}]}}',
+            `{"type":"system","subtype":"task_notification","tool_use_id":"toolu_a","status":"${status}"}`,
+        ];
+        const done = parseClaude(background("completed"), {
+            skill: "git-commit",
+            forced: false,
+        });
+        expect(done.steps[0]).toMatchObject({ at: 0, end: 4, error: false });
+        const failed = parseClaude(background("failed"), {
+            skill: "git-commit",
+            forced: false,
+        });
+        expect(failed.steps[0]).toMatchObject({ end: 4, error: true });
+    });
+
     // Synthetic: no recorded run hit the usage limit. The text has the form
     // of the limit message of Claude Code.
     it("gives the limit outcome for a run that hit the usage limit", () => {
@@ -302,5 +357,17 @@ describe("claudeCommand", () => {
         const cmd = claudeCommand({ ...request, effort: "default" });
         expect(cmd).not.toContain("--effort");
         expect(cmd.slice(-2)).toEqual(["--model", "claude-opus-5-5"]);
+    });
+
+    it("denies the subagent tool for a run with no subagents", () => {
+        const cmd = claudeCommand({
+            ...request,
+            effort: "high",
+            noSubagents: true,
+        });
+        expect(cmd.slice(-2)).toEqual(["--disallowedTools", "Agent"]);
+        expect(claudeCommand({ ...request, effort: "high" })).not.toContain(
+            "--disallowedTools",
+        );
     });
 });

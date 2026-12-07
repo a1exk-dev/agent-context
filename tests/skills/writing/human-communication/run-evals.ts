@@ -12,12 +12,13 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+    claudeEnv,
     finishRun,
     type OutputOptions,
     outputRun,
     outputTestMain,
 } from "../../platform/legacy.ts";
-import { claudeEnv, writeJson } from "../agent-instructions/eval-lib.ts";
+import { writeJson } from "../../platform/lib.ts";
 import {
     type Eval,
     FORCE_SKILL,

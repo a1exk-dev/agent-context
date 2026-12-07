@@ -15,9 +15,9 @@ import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import type { Subprocess } from "bun";
-import { lines as streamLines } from "../writing/agent-instructions/eval-lib.ts";
 import type { Adapter, RunRequest, SessionValues } from "./adapter.ts";
 import { type Env, withoutOtherMarkers } from "./detect.ts";
+import { lines as streamLines } from "./lib.ts";
 import {
     hitUsageLimit,
     type Input,
@@ -128,13 +128,16 @@ function toolStep(part: Content, skill: string): ToolStep {
 
 // The steps of one session. A Skill that the prompt request attaches to the
 // user message is a `skill-load` step. `calls` gets the subagent step of
-// each child session, by the session ID in the metadata of the step.
+// each child session, by the session ID in the metadata of the step. The
+// export has no times: `at` counts the tool calls, and each call that has a
+// result ends after the last call of its message, before the next message.
 function sessionSteps(
     session: OpenCodeExport,
     skill: string,
     calls: Map<string, ToolStep>,
 ): Step[] {
     const steps: Step[] = [];
+    let at = 0;
     for (const message of session.messages) {
         if (message.type === "user") {
             for (const attached of message.skills ?? []) {
@@ -150,18 +153,26 @@ function sessionSteps(
             }
         }
         if (message.type !== "assistant") continue;
+        const own: ToolStep[] = [];
         for (const part of message.content ?? []) {
             if (part.type === "text" && part.text) {
                 steps.push({ kind: "text", text: part.text });
             } else if (part.type === "tool") {
-                const step = toolStep(part, skill);
+                const step = {
+                    ...toolStep(part, skill),
+                    message: message.id ?? "",
+                    at: at++,
+                };
                 steps.push(step);
+                own.push(step);
                 const child = part.state?.metadata?.sessionID;
                 if (step.kind === "subagent" && typeof child === "string") {
                     if (!calls.has(child)) calls.set(child, step);
                 }
             }
         }
+        for (const step of own) if (step.output !== null) step.end = at;
+        at++;
     }
     return steps;
 }
@@ -324,9 +335,10 @@ export function runEnv(env: Env, home: string, password: string): Env {
 // The body of `POST /api/session`: the test project, the model with the
 // effort as its variant, and an allow rule for all actions. With the effort
 // `default`, the model has no variant, so that the run uses the default of
-// the model.
+// the model. A run with no subagents gets a deny rule for the subagent tool
+// after the allow rule.
 export function sessionPayload(
-    request: Pick<RunRequest, "work" | "model" | "effort">,
+    request: Pick<RunRequest, "work" | "model" | "effort" | "noSubagents">,
 ) {
     const slash = request.model.indexOf("/");
     return {
@@ -338,7 +350,12 @@ export function sessionPayload(
                 ? {}
                 : { variant: request.effort }),
         },
-        permissions: [{ action: "*", resource: "*", effect: "allow" }],
+        permissions: [
+            { action: "*", resource: "*", effect: "allow" },
+            ...(request.noSubagents
+                ? [{ action: "subagent", resource: "*", effect: "deny" }]
+                : []),
+        ],
     };
 }
 

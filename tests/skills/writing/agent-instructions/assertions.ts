@@ -3,7 +3,8 @@
 // grader for the other statements. grade.ts builds the Run of a saved run
 // folder and calls these functions.
 
-import { READER_TITLE, type ToolCall } from "./eval-lib.ts";
+import type { ToolStep } from "../../platform/run-record.ts";
+import { READER_TITLE } from "./eval-lib.ts";
 import {
     headlessReaders,
     readerReportForms,
@@ -45,7 +46,7 @@ export type FileChange = {
 
 // A tool call of the main agent. `at` orders the calls, the subagent starts,
 // and the subagent reports of a run.
-export type MainCall = ToolCall & { at: number };
+export type MainCall = ToolStep & { at: number };
 
 // A subagent that the main agent started. `message` is the id of the main
 // message that started it. `end` is the place of its report or failure, or
@@ -58,7 +59,7 @@ export type Subagent = {
     end: number;
     failed: boolean;
     report: string;
-    calls: ToolCall[];
+    calls: ToolStep[];
     // A headless check run: true when its start line gives the model and
     // the effort.
     flags?: boolean;
@@ -199,8 +200,6 @@ const nonBlank = (body: string[]) => body.filter((line) => line.trim());
 // change its heading level.
 const sameLevel = (line: string) => line.replace(/^#+ /, "# ");
 
-const SUBAGENT_TOOLS = ["agent", "task"];
-
 const READER_CLASS = /^\s*Check class: reader\s*$/m;
 
 // [3d]: a job that changes only a list file does no reader test (#284). The
@@ -217,7 +216,7 @@ function noReaderTest(run: Run): Verdict {
         .flatMap((message) => message.calls)
         .filter(
             (call) =>
-                !SUBAGENT_TOOLS.includes(call.name.toLowerCase()) &&
+                call.kind !== "subagent" &&
                 [...JSON.stringify(call.input).matchAll(READER_TITLE)].length >
                     0,
         ).length;
@@ -552,7 +551,7 @@ export const scriptStatements: Record<string, (run: Run) => Verdict> = {
     "10.1": (run) => {
         const starts = run.messages
             .flatMap((message) => message.calls)
-            .filter((call) => SUBAGENT_TOOLS.includes(call.name.toLowerCase()));
+            .filter((call) => call.kind === "subagent");
         return {
             passed: starts.length === 0,
             evidence: `${starts.length} subagent starts.`,

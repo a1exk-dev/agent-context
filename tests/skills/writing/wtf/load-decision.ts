@@ -2,7 +2,7 @@
 // loads wtf when the platform adds the Skill text for the call of the
 // Operator, or when the agent loads the Skill or reads its SKILL.md.
 
-import type { ClaudeEvent } from "../agent-instructions/eval-lib.ts";
+import type { ClaudeEvent } from "../../platform/legacy.ts";
 
 export const SKILL_NAME = "wtf";
 const COMMAND = `<command-name>/${SKILL_NAME}</command-name>`;

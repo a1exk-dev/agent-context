@@ -3,12 +3,12 @@
 // builds the Run of a saved run folder and calls the check. A later test adds
 // a check here only when no check fits with other `args`.
 
-import { mainCalls } from "../../platform/legacy.ts";
 import {
     type ClaudeEvent,
+    mainCalls,
     type ToolCall,
     toolCalls,
-} from "../agent-instructions/eval-lib.ts";
+} from "../../platform/legacy.ts";
 import type { Expect } from "./eval-lib.ts";
 import { changedFiles, type GitState, newCommits } from "./git-state.ts";
 import {

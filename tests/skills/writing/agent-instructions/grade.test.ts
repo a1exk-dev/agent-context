@@ -9,6 +9,8 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { parseClaude } from "../../platform/claude.ts";
+import { type OpenCodeExport, parseOpenCode } from "../../platform/opencode.ts";
 import { scriptStatements } from "./assertions.ts";
 
 const script = join(import.meta.dirname, "grade.ts");
@@ -88,31 +90,17 @@ function runFolder(
     writeFileSync(join(outputs, "report.md"), options.report ?? "Done.\n");
     const record = options.record ?? { transcript: [] };
     writeFileSync(
-        join(runDir, "transcript.jsonl"),
-        (record.transcript ?? [])
-            .map((event) => JSON.stringify(event))
-            .join("\n"),
+        join(runDir, "run-record.json"),
+        JSON.stringify(runRecord(record)),
     );
     writeFileSync(
         join(runDir, "timing.json"),
-        JSON.stringify({
-            work_dir: WORK,
-            tmp_dir: TMP,
-            session_id: record.sessionId,
-        }),
+        JSON.stringify({ work_dir: WORK, tmp_dir: TMP }),
     );
     for (const [path, text] of Object.entries(record.saved ?? {})) {
         const saved = join(outputs, "tmp", path.slice(TMP.length + 1));
         mkdirSync(dirname(saved), { recursive: true });
         writeFileSync(saved, text);
-    }
-    if (record.sessions) {
-        mkdirSync(join(runDir, "sessions"));
-        for (const [id, session] of Object.entries(record.sessions))
-            writeFileSync(
-                join(runDir, "sessions", `${id}.json`),
-                JSON.stringify(session),
-            );
     }
     if (options.limitHit) writeFileSync(join(runDir, "LIMIT_HIT"), "");
     return runDir;
@@ -329,12 +317,27 @@ const TMP = "/work/tmp";
 const DIR = `${TMP}/tmp.Ab12Cd34`;
 const CHECK = `node ${WORK}/.claude/skills/agent-instructions/scripts/check.ts`;
 
+// The raw files of a run, as an adapter keeps them: the stream-json lines of
+// a Claude Code run, or the export of the root session and of each child
+// session of an OpenCode run. The runner writes run-record.json from them.
 type RunRecord = {
     transcript?: unknown[];
-    sessions?: Record<string, unknown>;
-    sessionId?: string;
+    root?: OpenCodeExport;
+    children?: OpenCodeExport[];
     saved?: Record<string, string>;
 };
+
+// The run record that the adapter of the harness makes from the raw files.
+// The adapter forces the Skill of a run with the Skill.
+function runRecord(record: RunRecord) {
+    const skill = "agent-instructions";
+    if (record.root)
+        return parseOpenCode(record.root, record.children ?? [], { skill });
+    const lines = (record.transcript ?? []).map((event) =>
+        JSON.stringify(event),
+    );
+    return parseClaude(lines, { skill, forced: true });
+}
 type Call = { name: string; input: Record<string, unknown> };
 // The calls and the report of each subagent, or a function that gives them
 // for the index of the subagent in the message.
@@ -441,7 +444,7 @@ type Builder = {
     record(): RunRecord;
 };
 
-// A Claude Code transcript.jsonl.
+// The stream-json lines of a Claude Code run.
 function claude(): Builder {
     const events: unknown[] = [];
     const saved: Record<string, string> = {};
@@ -543,49 +546,65 @@ function claude(): Builder {
     return builder;
 }
 
-// The OpenCode session exports of a run in sessions/.
+// The OpenCode 2 export of the root session and of each child session of a
+// run, in the form of the fixtures of the OpenCode adapter. The tools of a
+// call get their OpenCode names, and a file path goes in `path`.
 function openCode(): Builder {
-    const messages: unknown[] = [];
-    const sessions: Record<string, unknown> = {};
+    const messages: OpenCodeExport["messages"] = [];
+    const children: OpenCodeExport[] = [];
     const saved: Record<string, string> = {};
-    let time = 1000;
-    const part = (tool: string, input: Record<string, unknown>) => ({
-        type: "tool",
-        tool,
-        state: {
-            status: "completed",
-            input,
-            time: { start: ++time, end: ++time },
-        },
-    });
-    const message = (parts: unknown[]) =>
-        messages.push({
-            info: {
-                id: `msg_${messages.length}`,
-                role: "assistant",
-                time: { created: time },
-                finish: "tool-calls",
+    let next = 0;
+    const NAMES: Record<string, string> = {
+        Bash: "shell",
+        Read: "read",
+        Write: "write",
+        Edit: "edit",
+    };
+    const part = (
+        call: Call,
+        status = "completed",
+        metadata: Record<string, unknown> = {},
+    ) => {
+        const { file_path, ...rest } = call.input;
+        return {
+            type: "tool",
+            id: `call_${++next}`,
+            name: NAMES[call.name] ?? call.name.toLowerCase(),
+            state: {
+                status,
+                input:
+                    file_path === undefined
+                        ? rest
+                        : { path: file_path, ...rest },
+                content: [{ type: "text", text: "Done." }],
+                metadata,
             },
-            parts,
-        });
-    const call = (tool: string, input: Record<string, unknown>) => {
-        message([part(tool, input)]);
+        };
+    };
+    const message = (content: unknown[]) =>
+        messages.push({
+            id: `msg_${++next}`,
+            type: "assistant",
+            content,
+        } as OpenCodeExport["messages"][number]);
+    const call = (name: string, input: Record<string, unknown>) => {
+        message([part({ name, input })]);
         return builder;
     };
     const builder: Builder = {
         agents(prompts, options = {}) {
-            const start = ++time;
             const parts = prompts.map((prompt, index) => {
                 const fail = options.failed?.includes(index) ?? false;
-                const child = `ses_child${Object.keys(sessions).length}`;
-                sessions[child] = {
-                    info: { id: child, directory: WORK },
+                const child = `ses_child${children.length}`;
+                children.push({
+                    info: { id: child, parentID: "ses_main" },
                     messages: [
                         {
-                            info: { id: `${child}_1`, role: "assistant" },
-                            parts: [
+                            id: `${child}_1`,
+                            type: "assistant",
+                            content: [
                                 ...callsOf(options, index).map((item) =>
-                                    part(item.name.toLowerCase(), item.input),
+                                    part(item),
                                 ),
                                 ...(fail
                                     ? []
@@ -598,32 +617,29 @@ function openCode(): Builder {
                             ],
                         },
                     ],
-                };
-                return {
-                    type: "tool",
-                    tool: "task",
-                    state: {
-                        status: fail ? "error" : "completed",
+                } as OpenCodeExport);
+                return part(
+                    {
+                        name: "subagent",
                         input: {
                             description: "Check",
-                            subagent_type: "general",
+                            agent: "general",
                             prompt,
                         },
-                        metadata: { sessionId: child },
-                        time: { start, end: start + 500 },
                     },
-                };
+                    fail ? "error" : "completed",
+                    { sessionID: child },
+                );
             });
             message(parts);
-            time = start + 500;
             return builder;
         },
-        bash: (command) => call("bash", { command }),
+        bash: (command) => call("Bash", { command }),
         edit: (file = "AGENTS.md") =>
-            call("edit", { filePath: `${WORK}/${file}` }),
+            call("Edit", { file_path: `${WORK}/${file}` }),
         write(path, text) {
             saved[path] = text;
-            return call("write", { filePath: path, content: text });
+            return call("Write", { file_path: path, content: text });
         },
         save(path, text) {
             saved[path] = text;
@@ -631,14 +647,8 @@ function openCode(): Builder {
         },
         record: () => ({
             saved,
-            sessionId: "ses_main",
-            sessions: {
-                ses_main: {
-                    info: { id: "ses_main", directory: WORK },
-                    messages,
-                },
-                ...sessions,
-            },
+            root: { info: { id: "ses_main" }, messages },
+            children,
         }),
     };
     return builder;

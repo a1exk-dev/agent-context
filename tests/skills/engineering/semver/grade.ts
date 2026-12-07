@@ -9,11 +9,8 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { parseJsonLines, writeJson } from "../../platform/lib.ts";
 import { type RunRecord, toolSteps } from "../../platform/run-record.ts";
-import {
-    parseJsonLines,
-    writeJson,
-} from "../../writing/agent-instructions/eval-lib.ts";
 import { checks, type Run, type Verdict } from "./assertions.ts";
 import type { Statement } from "./eval-lib.ts";
 

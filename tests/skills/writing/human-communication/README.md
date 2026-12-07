@@ -9,7 +9,7 @@ The section "Testing Decisions" of [Spec: human-communication Skill](https://git
 | `overlays/` | The files that a test copies over `project/`, one folder for each test that names it in `setup.overlay`. Examples are the `AGENTS.md` of test 22 and the fixture Skill `setup-ci` of test 23. |
 | `run-evals.ts` | Runs the output tests with `claude -p`, with and without the Skill. |
 | `question-host.ts` | The question host: a `PreToolUse` hook on `AskUserQuestion` and a stdio MCP server for `--permission-prompt-tool`. |
-| `eval-lib.ts` | The tests of `evals.json`, the temporary copy of the project, and the copy of the outputs before the runner deletes the copy. The general runner code comes from `tests/skills/platform/legacy.ts` and `tests/skills/writing/agent-instructions/eval-lib.ts`. |
+| `eval-lib.ts` | The tests of `evals.json`, the temporary copy of the project, and the copy of the outputs before the runner deletes the copy. The general runner code comes from `tests/skills/platform/legacy.ts` and `tests/skills/platform/lib.ts`. |
 | `git-state.ts` | The Git state before and after a run. |
 | `human-text.ts` | The human text of a run, and the word and sentence checks of U2. |
 | `assertions.ts` | The script checks. |

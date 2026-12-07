@@ -1,28 +1,26 @@
 // The Claude Code loops of the test sets that do not use the adapters yet:
-// human-communication and wtf. Their tickets move them to
-// loops.ts and delete this file. New code uses loops.ts.
+// human-communication and wtf, and the parsers of raw Claude Code stream-json
+// lines that these test sets read. Their tickets move them to loops.ts and the
+// run record and delete this file. New code uses loops.ts.
 
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { claude, parseClaude } from "./claude.ts";
 import {
-    type ClaudeEvent,
-    hitUsageLimit,
     integerOption,
     jobsOption,
     lines,
     parseJsonLines,
     readOptions,
-    renderTranscript,
+    resultText,
     runPool,
     spawnTimed,
-    type ToolCall,
-    toolCalls,
     usageError,
     writeJson,
     writeTiming,
-} from "../writing/agent-instructions/eval-lib.ts";
-import { claude, parseClaude } from "./claude.ts";
+} from "./lib.ts";
 import { type LoadRequest, type LoadRun, loadResults } from "./loops.ts";
+import { hitUsageLimit } from "./run-record.ts";
 import {
     actualValues,
     requestedValues,
@@ -37,6 +35,89 @@ export {
     loadResults,
     readEvalsIn,
 } from "./loops.ts";
+
+type Input = Record<string, unknown>;
+type Block = {
+    type?: string;
+    text?: string;
+    id?: string;
+    name?: string;
+    input?: Input;
+    tool_use_id?: string;
+    is_error?: boolean;
+    content?: unknown;
+};
+// One line of a Claude Code stream-json transcript.
+export type ClaudeEvent = {
+    type?: string;
+    subtype?: string;
+    tool_use_id?: string;
+    status?: string;
+    parent_tool_use_id?: string | null;
+    message?: { id?: string; content?: Block[] | string };
+    result?: string;
+    usage?: Record<string, number>;
+    total_cost_usd?: number;
+};
+
+export type ToolCall = { name: string; input: Input };
+
+// The tool calls in one Claude Code stream-json event.
+export function toolCalls(event: ClaudeEvent): ToolCall[] {
+    if (event.type !== "assistant") return [];
+    const content = event.message?.content;
+    return (Array.isArray(content) ? content : [])
+        .filter((block) => block.type === "tool_use")
+        .map((block) => ({ name: block.name ?? "", input: block.input ?? {} }));
+}
+
+// Turns Claude Code stream-json events into a readable transcript.
+export function renderTranscript(events: ClaudeEvent[]): string {
+    const lines: string[] = [];
+    const names = new Map<string, string>();
+    for (const event of events) {
+        const parent = event.parent_tool_use_id;
+        const who = parent ? `[subagent ${names.get(parent) ?? parent}] ` : "";
+        const content = event.message?.content;
+        const blocks = Array.isArray(content) ? content : [];
+        if (event.type === "assistant") {
+            for (const block of blocks) {
+                if (block.type === "text" && block.text?.trim()) {
+                    lines.push(`${who}TEXT:\n${block.text.trim()}\n`);
+                } else if (block.type === "tool_use") {
+                    const input = block.input ?? {};
+                    if (block.name === "Agent" || block.name === "Task") {
+                        names.set(
+                            block.id ?? "",
+                            String(input.description ?? block.id),
+                        );
+                    }
+                    const body = JSON.stringify(input, null, 1);
+                    lines.push(
+                        `${who}TOOL CALL ${block.name} (id ${block.id}):\n${body.slice(0, 6000)}\n`,
+                    );
+                }
+            }
+        } else if (event.type === "user") {
+            for (const block of blocks) {
+                if (block.type !== "tool_result") continue;
+                lines.push(
+                    `${who}TOOL RESULT (for ${block.tool_use_id}):\n${resultText(block.content).slice(0, 4000)}\n`,
+                );
+            }
+        } else if (event.type === "result") {
+            lines.push(`FINAL RESULT:\n${event.result ?? ""}\n`);
+        }
+    }
+    return lines.join("\n");
+}
+
+// Claude Code refuses to start inside another Claude Code session.
+// cspell:ignore CLAUDECODE
+export function claudeEnv(): Record<string, string | undefined> {
+    const { CLAUDECODE: _, ...env } = process.env;
+    return env;
+}
 
 export type LoadOptions = Values & { timeout: number };
 

@@ -4,6 +4,10 @@
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import type { Adapter, RunRequest } from "./adapter.ts";
+import { claude } from "./claude.ts";
+import { codex } from "./codex.ts";
+import { detectPlatform, type Env, type Platform } from "./detect.ts";
 import {
     integerOption,
     jobsOption,
@@ -13,11 +17,7 @@ import {
     usageError,
     writeJson,
     writeTiming,
-} from "../writing/agent-instructions/eval-lib.ts";
-import type { Adapter, RunRequest } from "./adapter.ts";
-import { claude } from "./claude.ts";
-import { codex } from "./codex.ts";
-import { detectPlatform, type Env, type Platform } from "./detect.ts";
+} from "./lib.ts";
 import { opencode } from "./opencode.ts";
 import {
     type RunRecord,
@@ -103,7 +103,7 @@ async function startContext(
 
 export type OutputRequest = Pick<
     RunRequest,
-    "prompt" | "work" | "skill" | "force" | "env"
+    "prompt" | "work" | "skill" | "force" | "env" | "noSubagents"
 >;
 
 // Runs one output test in `runDir`. It keeps the raw files in `raw/`, and

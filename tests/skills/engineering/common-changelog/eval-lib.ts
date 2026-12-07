@@ -16,13 +16,13 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { git } from "../../platform/lib.ts";
 import { MAX_LOAD_CALLS, readEvalsIn } from "../../platform/loops.ts";
 import {
     type RunRecord,
     type ToolStep,
     toolSteps,
 } from "../../platform/run-record.ts";
-import { git } from "../../writing/agent-instructions/eval-lib.ts";
 import { gitCommands } from "../git-commit/eval-lib.ts";
 
 export const HERE = dirname(fileURLToPath(import.meta.url));

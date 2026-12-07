@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ClaudeEvent } from "../agent-instructions/eval-lib.ts";
+import type { ClaudeEvent } from "../../platform/legacy.ts";
 import { loadDecision } from "./load-decision.ts";
 
 const text = (value: string): ClaudeEvent =>
