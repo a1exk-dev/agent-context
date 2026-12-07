@@ -83,7 +83,6 @@ export type Adapter = {
     // Starts a session of more than one turn.
     session(): Session;
     // Starts one one-prompt call. The run record gives the reply in
-    // `lastMessage`, the actual model, and the cost. An adapter with no
-    // one-prompt call yet gives no grader.
-    onePrompt?(request: PromptRequest): Promise<RunRecord>;
+    // `lastMessage`, the actual model, and the cost.
+    onePrompt(request: PromptRequest): Promise<RunRecord>;
 };

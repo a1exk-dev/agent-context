@@ -53,7 +53,9 @@ The runner grades each run itself, in the job slot of that run. The main session
 4. For each `llm` statement with a "no", the runner starts 2 Confirmers one after the other, in the same form. The prompt of a Confirmer holds the section "Confirmer prompt" of `grader.md`, the statement, each item with a "no" and its quote, and the same input files. The prompt does not hold the reason of the grader. The runner writes `confirmers.json` from the replies. A failed statement counts only when at least 1 Confirmer agrees.
 5. The runner runs the `merge` step of `grade.ts`, which writes `grading.json`.
 
-A run with `LIMIT_HIT` gets no grader. Only the Claude Code adapter has the headless call now. On Codex and OpenCode 2, the runner prints 1 line for each run and grades nothing.
+A run with `LIMIT_HIT` gets no grader.
+
+Each harness makes the same call with no tools. Claude Code gets `--tools ""`. Codex has no flag for all tools, so the Codex adapter turns off the shell, image, web search, and subagent tools, and gives a read-only sandbox. OpenCode 2 gets a deny rule for all actions on the session.
 
 Each grader and each Confirmer keeps its prompt, its stream, and its run record with its cost in a folder of `grading/`:
 

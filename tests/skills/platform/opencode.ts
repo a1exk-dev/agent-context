@@ -15,7 +15,13 @@ import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import type { Subprocess } from "bun";
-import type { Adapter, RunRequest, Session, SessionValues } from "./adapter.ts";
+import type {
+    Adapter,
+    PromptRequest,
+    RunRequest,
+    Session,
+    SessionValues,
+} from "./adapter.ts";
 import { type Env, withoutOtherMarkers } from "./detect.ts";
 import { lines as streamLines } from "./lib.ts";
 import {
@@ -370,6 +376,20 @@ export function sessionPayload(
                 ? [{ action: "subagent", resource: "*", effect: "deny" }]
                 : []),
         ],
+    };
+}
+
+// The body of `POST /api/session` for a one-prompt call: the empty folder
+// `work`, the model and the effort as in sessionPayload, and a deny rule for
+// all actions. A tool whose action has only the effect `deny` is not in the
+// tool list of the model, so the call has no tools.
+export function promptSessionPayload(
+    request: Pick<PromptRequest, "model" | "effort">,
+    work: string,
+) {
+    return {
+        ...sessionPayload({ ...request, work }),
+        permissions: [{ action: "*", resource: "*", effect: "deny" }],
     };
 }
 
@@ -765,11 +785,12 @@ type SessionState = {
 };
 
 // One turn of a session. The first turn starts the server in the test
-// project and creates the root session. Each later turn sends its prompt to
-// the same root session.
+// project and creates the root session with `payload`. Each later turn sends
+// its prompt to the same root session.
 async function runTurn(
     request: RunRequest,
     state: SessionState,
+    payload: object = sessionPayload(request),
 ): Promise<RunRecord> {
     const options = { skill: request.skill };
     if (request.rawDir) mkdirSync(request.rawDir, { recursive: true });
@@ -791,7 +812,7 @@ async function runTurn(
             const created = await server.call(
                 "POST",
                 "/api/session",
-                sessionPayload(request),
+                payload,
                 deadline,
             );
             state.root = (created.data as SessionInfo).id;
@@ -885,6 +906,28 @@ async function run(request: RunRequest): Promise<RunRecord> {
     }
 }
 
+// A one-prompt call: one turn with no tools in a new temporary home and a
+// new empty folder. The export of the session gives the model of the call.
+async function onePrompt(request: PromptRequest): Promise<RunRecord> {
+    const work = mkdtempSync(join(tmpdir(), "opencode-prompt-"));
+    const state: SessionState = {
+        home: mkdtempSync(join(tmpdir(), "opencode-home-")),
+        messages: 0,
+        children: new Set(),
+    };
+    try {
+        return await runTurn(
+            { ...request, work, skill: "", force: false },
+            state,
+            promptSessionPayload(request, work),
+        );
+    } finally {
+        await stopServer(state.server);
+        rmSync(state.home, { recursive: true, force: true });
+        rmSync(work, { recursive: true, force: true });
+    }
+}
+
 // Checks that the logins of the real install reach a server in temporary
 // XDG folders.
 async function checkLogin(env: Env): Promise<void> {
@@ -919,4 +962,5 @@ export const opencode: Adapter = {
     },
     run,
     session,
+    onePrompt,
 };

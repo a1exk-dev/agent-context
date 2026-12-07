@@ -1,0 +1,37 @@
+{
+    "synthetic": "SYNTHETIC FIXTURE. Written by hand from the source of OpenCode v2.4.5 (packages/protocol/src/groups/session.ts). No real OpenCode 2 run made this file, because only OpenCode 1.15.5 was installed on the computer of the builder of #352.",
+    "info": {
+        "id": "ses_onepromptgrader0000000001",
+        "cost": 0.0412,
+        "outcome": "succeeded"
+    },
+    "messages": [
+        {
+            "id": "msg_oneprompt0001",
+            "type": "user",
+            "text": "# Grader\n\nThis grader runs headless with no tools."
+        },
+        {
+            "id": "msg_oneprompt0002",
+            "type": "assistant",
+            "agent": "build",
+            "model": {
+                "providerID": "openai",
+                "id": "gpt-6-astra-mini",
+                "variant": "high"
+            },
+            "content": [
+                {
+                    "type": "text",
+                    "text": "{\"statements\":[{\"id\":\"V6\",\"checklist\":[{\"item\":\"The version is 1.3.0.\",\"answer\":\"yes\",\"quote\":\"1.3.0\"}]}]}"
+                }
+            ],
+            "tokens": {
+                "input": 5200,
+                "output": 140,
+                "reasoning": 0,
+                "cache": { "read": 0, "write": 0 }
+            }
+        }
+    ]
+}
