@@ -102,10 +102,6 @@ export async function gradeRun(
     if (["LIMIT_HIT", "INCOMPLETE"].some((f) => existsSync(join(runDir, f))))
         return [];
     const { adapter } = context;
-    if (!adapter.onePrompt)
-        return [
-            `${label}: no headless grader on ${adapter.platform} yet. Grade the run as grader.md tells.`,
-        ];
     const graded = JSON.parse(
         readFileSync(join(runDir, "run-record.json"), "utf8"),
     ) as RunRecord;
