@@ -41,7 +41,7 @@ const paragraph = (file: string) =>
     `This grader runs headless with no tools. The prompt below holds each input file. Do not read or write a file. Reply with only the JSON object of \`${file}\`, with no other text.`;
 
 const CONFIRMER_PARAGRAPH =
-    'This Confirmer runs headless with no tools. The prompt below holds the statement, each item with a "no" and its quote, and each input file. Do not read or write a file. Reply with only this JSON object, with no other text: {"agrees": <true when you answer "yes" for 1 or more items, else false>, "reason": "<one sentence for each item>"}';
+    'This Confirmer runs headless with no tools. The prompt below holds the statement, each item with a "no" and its quote, and each input file. Do not read or write a file. Reply with only this JSON object, with no other text: {"agrees": <true when the run does not obey the statement for 1 or more of these items, else false>, "reason": "<one sentence for each item>"}. Write true when you agree with the "no" of the grader. Write false only when the run obeys the statement for each of these items.';
 
 type Statement = { id: string; text: string; grader?: string };
 type ChecklistItem = { item: string; answer: string; quote: string };

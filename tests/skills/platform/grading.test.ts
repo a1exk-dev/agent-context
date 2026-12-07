@@ -357,6 +357,24 @@ describe("gradeRun", () => {
         expect(prompt).not.toContain("# Grader");
     });
 
+    it("tells a Confirmer that agrees true means that the run does not obey the statement", async () => {
+        await gradeRun(
+            contextWith([
+                JSON.stringify({ statements: [no("V6")] }),
+                JSON.stringify({ agrees: true, reason: "r" }),
+                JSON.stringify({ agrees: true, reason: "r" }),
+            ]),
+            grading(),
+            runDir,
+            "a/with_skill",
+        );
+        const prompt = calls[1]?.prompt ?? "";
+        expect(prompt).toContain(
+            'Reply with only this JSON object, with no other text: {"agrees": <true when the run does not obey the statement for 1 or more of these items, else false>, "reason": "<one sentence for each item>"}. Write true when you agree with the "no" of the grader. Write false only when the run obeys the statement for each of these items.',
+        );
+        expect(prompt).not.toContain('true when you answer "yes"');
+    });
+
     it("writes 1 warning line when the model of the grader differs from run-record.json", async () => {
         const lines = await gradeRun(
             contextWith([
