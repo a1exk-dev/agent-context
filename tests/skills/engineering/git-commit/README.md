@@ -44,7 +44,7 @@ The runner grades each run itself, in the job slot of that run. The main session
 
 The runner starts no Confirmer for git-commit, because no Confirmer examined a failed statement of this test set before the headless grader. A failed statement in `grading.json` counts.
 
-A run with `LIMIT_HIT` gets no grader. Only the Claude Code adapter has the headless call now. On Codex and OpenCode 2, the runner prints 1 line for each run and grades nothing.
+A run with `LIMIT_HIT` gets no grader.
 
 The grader keeps its prompt, its stream, and its run record with its cost in `grading/grader/`. `grading/grader-retry/` is the second grader after a bad reply. Each folder holds `prompt.md`, `raw/stream.jsonl`, and `run-record.json`. `costUsd` in `run-record.json` is the cost of the call.
 
