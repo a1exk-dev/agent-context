@@ -18,6 +18,7 @@ import type { Adapter, RunRequest } from "./adapter.ts";
 import { claude } from "./claude.ts";
 import { codex } from "./codex.ts";
 import { detectPlatform, type Env, type Platform } from "./detect.ts";
+import { opencode } from "./opencode.ts";
 import {
     type RunRecord,
     renderTranscript,
@@ -32,8 +33,12 @@ import {
     valueWarnings,
 } from "./values.ts";
 
-// The adapters that exist. OpenCode 2 comes with its ticket.
-export const ADAPTERS: Partial<Record<Platform, Adapter>> = { claude, codex };
+// The adapters of the 3 harnesses.
+export const ADAPTERS: Partial<Record<Platform, Adapter>> = {
+    claude,
+    codex,
+    opencode,
+};
 
 // Reads the tests of `<dir>/evals.json` with the given ids, or all tests with
 // no ids. Each test gets the common statements first.
