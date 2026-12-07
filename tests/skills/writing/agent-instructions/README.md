@@ -60,7 +60,7 @@ The runner grades each run itself, in the job slot of that run. The main session
 4. For each `llm` statement with a "no", the runner starts 2 Confirmers one after the other, in the same form. An `advisory` statement gets no Confirmer. The prompt of a Confirmer holds the section "Confirmer prompt" of `grader.md`, the statement, each item with a "no" and its quote, and the same input files. The prompt does not hold the reason of the grader. The runner writes `confirmers.json` from the replies. A failed statement counts only when 1 or more Confirmers agree.
 5. The runner runs the `merge` step of `grade.ts`, which writes `grading.json`. Its summary counts the `script` and `llm` statements. The summary shows the `advisory` statements but does not count them.
 
-A run with `LIMIT_HIT` or `INCOMPLETE` gets no grader. Run that test again later. Only the Claude Code adapter has the headless call now. On Codex and OpenCode 2, the runner prints 1 line for each run and grades nothing.
+A run with `LIMIT_HIT` or `INCOMPLETE` gets no grader. Run that test again later.
 
 Each grader and each Confirmer keeps its prompt, its stream, and its run record with its cost in a folder of `grading/`:
 
