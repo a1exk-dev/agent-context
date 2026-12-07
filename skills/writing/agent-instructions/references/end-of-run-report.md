@@ -44,6 +44,7 @@ In the Warnings part, add one item for each of these warnings that is applicable
 - Each text that only the check script examined: the text that a correction after review round 2 changed. When you did 2 review rounds, also give the text that each later correction changed. Write that no reviewer examined these texts. If no reader examined a text, write that no reviewer or reader examined it.
 - Each text that a correction of an unclear part after the last reader-test round changed. Write that no reader examined these texts.
 - Each check that you did yourself because no subagent was available or because a new subagent also failed. Give the path of the report folder. Write that no vote occurred for the blocking findings and the wrong steps of these checks. If you did a reader task yourself, write that you were not a new reader for that task.
+- Each model or effort that you did not find for the headless check runs, with a question to the user. In the question, give the path of the temporary file of "When you find the model and the effort for a headless run" in `references/review.md`. Tell the user to give the value in the next prompt.
 - Each finding that you cannot correct without help from the user.
 - Each case where two sources do not agree and that the table in "When two sources do not agree" in `SKILL.md` does not give, with the obeyed tier. When you write this item, find the known cases in the table in "When two sources do not agree" in `SKILL.md`.
 - A feature that only one platform reads, if you wrote it because the user told you to write it.

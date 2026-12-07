@@ -46,6 +46,7 @@
         "vitest",
         "wayfinder",
         "wayfinding",
+        "webfetch",
         "worktrees"
     ]
 }

@@ -9,7 +9,7 @@ Section 12 "Eval plan" of [Spec: agent-instructions skill](https://github.com/a1
 | `evals.json` | The 10 output tests: request, setup, statements, and known mistakes. Each statement is `{id, text, grader}`, and `grader` is `script`, `llm`, or `advisory`. |
 | `grade.ts` | The grade script. It grades the `script` statements of one run and merges the LLM results into `grading.json`. `grade.test.ts` tests it. |
 | `assertions.ts` | The `script` statement checks by id, and the lists that the LLM grader examines. |
-| `process.ts` | The process statements [3a] and [3c], and the review statements [1], [2], and [4]. See [The review statements](#the-review-statements). |
+| `process.ts` | The process statements [3a], [3c], and [10.2], and the review statements [1], [2], and [4]. See [The review statements](#the-review-statements). |
 | `load-requests.json` | The 20 load-test requests, each with the expected result. |
 | `run-evals.ts` | Runs the output tests with `claude -p`, with and without the Skill. |
 | `run-opencode-evals.ts` | Runs the output tests with OpenCode, only with the Skill, and exports each parent and child session. |

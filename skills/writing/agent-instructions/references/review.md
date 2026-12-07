@@ -409,6 +409,63 @@ When a user can answer the question, do these steps:
 
 This section is applicable when no tool starts a subagent. It is also applicable to the checks that item 6 of "When you do a round" gives.
 
+For each check, start a new headless run of your platform, as "When you start a headless check run" tells you. Do not start a headless run of a different platform, because each check runs on the platform that the user selected. A headless run counts as a new subagent. Use the groups of 3, the votes, and the failure rules of "When you do a round".
+
+When one of these 2 conditions occurs, do the check yourself, as "When you do a check yourself" tells you:
+
+- You have no model or no effort for the headless runs.
+- The headless run of the check failed, and its new headless run also failed.
+
+### When you find the model and the effort for a headless run
+
+1. Find your model and your effort in your session, as "When you find your model and effort" tells you. A value from your session wins over a value in the temporary file.
+2. When you cannot read a value in your session, read that value in the temporary file of the project and your platform. On OpenCode, the variant of the model gives the effort. Your session does not give the variant, so read the variant in the temporary file.
+3. When the temporary file does not give a value, do all checks yourself. In the end-of-run report, ask the user for that value.
+
+The path of the temporary file is `${TMPDIR:-/tmp}/agent-instructions/<project key>/<platform>.md`:
+
+- `<project key>` is the absolute path of the project folder. In this path, change each character that is not a letter or a digit to `-`.
+- `<platform>` is `claude`, `codex`, or `opencode`.
+
+The temporary file has one or both of these 2 lines:
+
+```text
+- Model: <model>
+- Effort: <effort>
+```
+
+The temporary file is not a policy of the project. A reboot deletes the temporary file, so an old value does not stay after the user changes the model or the effort.
+
+### When the user gives a model or an effort in a later prompt
+
+1. Write that value to the temporary file of "When you find the model and the effort for a headless run".
+2. When the folder of the file is not there, make the folder.
+3. Keep the other line of the file.
+
+### When you start a headless check run
+
+1. Save the full prompt text of the check from this file, with its `Check class:` line, to a prompt file. Save it as `<round folder>/prompts/<check>.txt` with the file-write tool. `<check>` is a name without `/`. The name gives the round, the check class, and the number of the file in the round list. An example is `round-1-ste-review-1`.
+2. Write one shell command for the headless runs of a group. Start the shell command with `cd <round folder> &&`. Then write the start line of your platform for each run. End each start line with `&`, and end the shell command with `wait`. Each run reads its prompt file as its input and writes its last message to `<round folder>/prompts/<check>.out`:
+
+   | Platform | Start line of one check |
+   |---|---|
+   | Claude Code | `claude -p --model <model> --effort <effort> --permission-mode acceptEdits --allowedTools "Read(//**)" "Grep(//**)" "Glob(//**)" < <prompt file> > <output file>` |
+   | Codex | `codex exec -m <model> -c model_reasoning_effort=<effort> -s workspace-write -C <round folder> --skip-git-repo-check -o <output file> - < <prompt file>` |
+   | OpenCode | `OPENCODE_CONFIG_CONTENT='<permission rule>' opencode run -m <providerID>/<id>#<variant> < <prompt file> > <output file>` |
+
+   On OpenCode, the permission rule allows the read tools and allows edits only in the round folder. The permission rule denies each other tool:
+
+   ```json
+   {"permission":{"read":"allow","grep":"allow","glob":"allow","list":"allow","external_directory":"allow","edit":{"*":"deny","<round folder>/**":"allow"},"bash":"deny","webfetch":"deny"}}
+   ```
+
+3. In this shell command only, you can use `cd`, `&`, `wait`, and the environment variable of the start line. The work folder of each run is the round folder. Each run can read all files, but it can write only in the round folder.
+4. Run the shell command with the longest time limit of your shell tool. A headless check run can take many minutes.
+5. A headless run fails when its exit code is not 0 or its output file gives no report. A headless run of a reviewer also fails when the report folder of that reviewer has no report of the file under review. When a headless run fails, start one new headless run for that check, as item 5 of "When you do a round" tells you.
+6. After each headless run, use its output file as the last message of a subagent. Then do the steps in "When a subagent gives its model line".
+
+### When you do a check yourself
+
 Do each review and each reader task as a different check. One review check is one reviewer class for one file in the round list. Use the same reviewer prompt, with the same `Review target:` line and `Changes:` line, so that you also read the pointer targets. Use the same reader prompt and the same round limits. Each check has a different report file. With these files, the user can examine each finding and the sequence of the checks.
 
 Save each reviewer report at the path that the reviewer prompt gives: `<report folder>/<file path>.md`. Save each reader report in `<round folder>/reader-round-<n>/`. In this section, you can write these report files. The limits in the reviewer prompt and the reader prompt do not stop these files.
