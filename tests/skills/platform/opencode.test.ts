@@ -189,6 +189,45 @@ describe("parseOpenCode", () => {
     });
 });
 
+describe("the cost of an OpenCode run", () => {
+    it("adds the cost of the root session and of each child session", () => {
+        const record = parseOpenCode(
+            exported("forced-subagent.json"),
+            [exported("forced-subagent-child.json")],
+            { skill: "git-commit" },
+        );
+        expect(record.costUsd).toBeCloseTo(0.45);
+    });
+
+    it("gives no cost for an export with no cost field", () => {
+        const record = parseOpenCode(exported("read.json"), [], {
+            skill: "wtf",
+        });
+        expect(record.costUsd).toBeNull();
+    });
+
+    it("gives no cost when a child session has no cost field", () => {
+        const record = parseOpenCode(
+            exported("forced-subagent.json"),
+            [exported("read.json")],
+            { skill: "git-commit" },
+        );
+        expect(record.costUsd).toBeNull();
+    });
+
+    // The cost of the session info counts each turn so far.
+    it("keeps the cost of the first turn, and gives no cost for a later turn", () => {
+        const session = exported("forced-subagent.json");
+        const options = { skill: "git-commit" };
+        expect(parseOpenCode(turnExport(session, 0), [], options).costUsd).toBe(
+            0.42,
+        );
+        expect(
+            parseOpenCode(turnExport(session, 2), [], options).costUsd,
+        ).toBeNull();
+    });
+});
+
 describe("turnExport", () => {
     it("gives the run record of the last turn only, with the tokens of its messages", () => {
         const first = exported("call.json");

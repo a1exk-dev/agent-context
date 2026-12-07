@@ -29,6 +29,8 @@ bun tests/skills/engineering/git-commit/run-evals.ts --out /tmp/gc-evals/iterati
 
 `timing.json` of each run and the result file of the load test keep the requested and the actual model and effort of each run and of each subagent. For each actual value that differs from its requested value, the runner prints one warning line. The run still counts. Claude Code does not report the effort of a run, so the runner does not compare the effort on Claude Code. On Codex, the runner reads the actual model and effort of each run and of each subagent from their rollout files. On OpenCode 2, the runner compares the variant of each run and of each subagent.
 
+`timing.json` of each run gives the cost of the run in US dollars in `cost_usd`. The result file of the load test gives the cost of each run of a request in `cost_usd`. A harness that gives no cost gives `null`. Codex gives no cost.
+
 The runner runs a maximum of 5 runs at the same time (`--jobs 5`), and refuses a `--jobs` value above 5. When a run hits the usage limit, the runner writes a `LIMIT_HIT` file in the folder of the run. Run that test again later.
 
 Each run folder has the raw files of the harness in `raw/`, the run record in `run-record.json`, and `transcript.md`, which the runner makes from the run record. On Claude Code, `raw/` has the stream JSONL. On Codex, `raw/` has the `--json` events in `events.jsonl` and each rollout file of the run in `rollouts/`. On OpenCode 2, `raw/sessions/` has the export of each session. Then give `grader.md` and one eval folder to a fresh grader subagent, one grader for each run.

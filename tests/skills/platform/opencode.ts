@@ -66,6 +66,7 @@ type SessionInfo = {
     id: string;
     parentID?: string;
     title?: string;
+    cost?: number;
     tokens?: TokenUsage;
     outcome?: string;
     time?: { idle?: number };
@@ -218,6 +219,18 @@ function tokensOf(session: OpenCodeExport): Tokens {
     };
 }
 
+// The cost of the run: the sum of `info.cost` of the root session and of
+// each child session. A session with no cost gives no cost for the run, so
+// that the sum is never too low.
+function costOf(sessions: OpenCodeExport[]): number | null {
+    let total = 0;
+    for (const { info } of sessions) {
+        if (typeof info.cost !== "number") return null;
+        total += info.cost;
+    }
+    return total;
+}
+
 // `completed` for a session whose last execution succeeded. A session that
 // failed, was interrupted, or did not stop gives `error`, or `limit` when an
 // error tells that the run hit the usage limit.
@@ -267,6 +280,7 @@ export function parseOpenCode(
         subagents,
         lastMessage: lastText(steps),
         tokens: tokensOf(root),
+        costUsd: costOf([root, ...children]),
         outcome: outcomeOf(root),
     };
 }
@@ -719,18 +733,24 @@ const emptyRecord = (outcome: Outcome): RunRecord => ({
     subagents: [],
     lastMessage: "",
     tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+    costUsd: null,
     outcome,
 });
 
 // The export of one turn of a session: the messages after the first
 // `before` messages. The token total of the session info counts each turn,
-// so the turn counts only the tokens of its own messages.
+// so the turn counts only the tokens of its own messages. The cost of the
+// session info also counts each turn, and the messages have no cost, so
+// only the first turn keeps the cost.
 export function turnExport(
     session: OpenCodeExport,
     before: number,
 ): OpenCodeExport {
-    const { tokens: _, ...info } = session.info;
-    return { info, messages: session.messages.slice(before) };
+    const { tokens: _, cost, ...info } = session.info;
+    return {
+        info: before === 0 ? { ...info, cost } : info,
+        messages: session.messages.slice(before),
+    };
 }
 
 // The state of a session: the temporary home, the server, the root session,

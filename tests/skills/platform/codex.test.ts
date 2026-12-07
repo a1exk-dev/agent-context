@@ -103,6 +103,16 @@ describe("parseCodexEvents (synthetic fixtures)", () => {
         );
     });
 
+    // The `turn.completed` event gives only tokens, and the rollout files
+    // have no cost field either.
+    it("gives no cost, because the Codex events have no cost field", () => {
+        const record = parseCodexEvents(
+            lines("forced-subagent/events.jsonl"),
+            forced,
+        );
+        expect(record.costUsd).toBeNull();
+    });
+
     it("gives the shell command without its shell, its output, and the error flag", () => {
         const record = parseCodexEvents(
             lines("forced-subagent/events.jsonl"),

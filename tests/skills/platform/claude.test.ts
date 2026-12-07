@@ -185,6 +185,23 @@ describe("parseClaude", () => {
         expect(record.model).toBe("claude-no-such-model");
     });
 
+    it("gives the cost of the run from total_cost_usd of the result event", () => {
+        const record = parseClaude(lines("edit-write.jsonl"), {
+            skill: "git-commit",
+            forced: false,
+        });
+        expect(record.costUsd).toBe(0.1063616);
+    });
+
+    it("gives no cost for a stream with no result event", () => {
+        const all = lines("edit-write.jsonl");
+        const record = parseClaude(
+            all.filter((line) => !line.includes('"type":"result"')),
+            { skill: "git-commit", forced: false },
+        );
+        expect(record.costUsd).toBeNull();
+    });
+
     it("gives the steps so far of a stream that has no result yet", () => {
         const all = lines("load-skill-call.jsonl");
         const firstBash = all.findIndex((line) =>

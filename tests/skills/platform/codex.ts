@@ -344,6 +344,8 @@ export function parseCodexEvents(
             cacheRead: cached,
             cacheWrite: usage.cache_write_input_tokens ?? 0,
         },
+        // The events and the rollout files of Codex give no cost.
+        costUsd: null,
         outcome: limit ? "limit" : completed ? "completed" : "error",
     };
 }

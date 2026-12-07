@@ -116,7 +116,7 @@ export type OutputRequest = Pick<
 // Runs one output test in `runDir`. It keeps the raw files in `raw/`, and
 // writes `run-record.json`, `transcript.md`, `outputs/report.md`, and
 // `timing.json`. `timing.json` keeps the requested and the actual model and
-// effort. A run that hit the usage limit also gets `LIMIT_HIT`. With a
+// effort, and the cost of the run in `cost_usd`, or null with no cost. A run that hit the usage limit also gets `LIMIT_HIT`. With a
 // `session`, the run is the next turn of that session.
 export async function outputRun(
     context: RunContext,
@@ -143,6 +143,7 @@ export async function outputRun(
         requested: context.values,
         actual: actualValues(record),
         outcome: record.outcome,
+        cost_usd: record.costUsd,
         work_dir: request.work,
     });
     if (record.outcome === "limit") {
@@ -200,7 +201,8 @@ export async function outputTestMain<E>(
 }
 
 export type LoadRequest = { query: string; should_trigger: boolean };
-export type LoadRun = { hit: boolean; calls: string[] };
+// `costUsd` is the cost of the run, or null when the harness gives no cost.
+export type LoadRun = { hit: boolean; calls: string[]; costUsd: number | null };
 // A load run of an adapter also keeps the actual values and the warning
 // lines of its differences.
 export type AdapterLoadRun = LoadRun & {
@@ -269,6 +271,7 @@ export async function loadRun(
     return {
         hit: decide(record),
         calls: toolSteps(record.steps).map(summarize),
+        costUsd: record.costUsd,
         actual: actualValues(record),
         warnings: valueWarnings(
             request.prompt.slice(0, 60),
@@ -286,7 +289,7 @@ export type LoadVerdict = (
 
 // The verdict of each request from its `runs` outcomes, in request order.
 // With no `verdict`, a request is correct when its load rate is on the
-// correct side of 0.5.
+// correct side of 0.5. `cost_usd` gives the cost of each run of the request.
 export function loadResults(
     requests: LoadRequest[],
     outcomes: LoadRun[],
@@ -303,6 +306,7 @@ export function loadResults(
                 request.should_trigger,
             ),
             first_tools: own.map((outcome) => outcome.calls.slice(0, 4)),
+            cost_usd: own.map((outcome) => outcome.costUsd),
         };
     });
     const summary = {

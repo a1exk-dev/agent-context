@@ -52,6 +52,7 @@ type ClaudeEvent = {
     result?: string;
     is_error?: boolean;
     usage?: Record<string, number>;
+    total_cost_usd?: number;
 };
 
 const KINDS: Record<string, ToolKind> = {
@@ -92,7 +93,8 @@ function parseLine(line: string): ClaudeEvent[] {
 // The run record of the stream-json lines of a run so far. A forced Skill
 // loads with the prompt and gives no tool call, so the record starts with
 // one `skill-load` step for it. A stream with no result event gives the
-// `error` outcome. `at` and `end` of a tool step are the numbers of its
+// `error` outcome and no cost. The cost is `total_cost_usd` of the result
+// event. `at` and `end` of a tool step are the numbers of its
 // lines among the JSON lines. A background subagent returns at once, and its
 // `task_notification` line gives its end. The adapter sets `timeout` and the early stop.
 export function parseClaude(lines: string[], options: ParseOptions): RunRecord {
@@ -199,6 +201,7 @@ export function parseClaude(lines: string[], options: ParseOptions): RunRecord {
             cacheRead: usage.cache_read_input_tokens ?? 0,
             cacheWrite: usage.cache_creation_input_tokens ?? 0,
         },
+        costUsd: result?.total_cost_usd ?? null,
         outcome: hitUsageLimit(lastMessage)
             ? "limit"
             : !result || result.is_error

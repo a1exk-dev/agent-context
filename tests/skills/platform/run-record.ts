@@ -72,6 +72,10 @@ export type RunRecord = {
     subagents: SubagentRecord[];
     lastMessage: string;
     tokens: Tokens;
+    // The cost of the run in US dollars, as its harness reports it, or null
+    // when the harness or the stream gives no cost. A 0 would give a false
+    // total.
+    costUsd: number | null;
     outcome: Outcome;
 };
 

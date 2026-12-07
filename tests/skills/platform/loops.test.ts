@@ -1,11 +1,15 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import type { Adapter } from "./adapter.ts";
 import {
     ADAPTERS,
     loadResults,
+    loadRun,
     loadStop,
+    outputRun,
+    type RunContext,
     readEvalsIn,
     summarize,
 } from "./loops.ts";
@@ -76,10 +80,10 @@ describe("loadResults", () => {
         ];
         const calls = ["a", "b", "c", "d", "e"];
         const outcomes = [
-            { hit: true, calls },
-            { hit: false, calls: ["a"] },
-            { hit: true, calls: ["a"] },
-            { hit: false, calls: [] },
+            { hit: true, calls, costUsd: 0.04 },
+            { hit: false, calls: ["a"], costUsd: 0.05 },
+            { hit: true, calls: ["a"], costUsd: null },
+            { hit: false, calls: [], costUsd: 0.06 },
         ];
         expect(loadResults(requests, outcomes, 2)).toEqual({
             summary: { correct: 1, total: 2 },
@@ -90,6 +94,7 @@ describe("loadResults", () => {
                     load_rate: 0.5,
                     correct: true,
                     first_tools: [["a", "b", "c", "d"], ["a"]],
+                    cost_usd: [0.04, 0.05],
                 },
                 {
                     query: "what time is it",
@@ -97,6 +102,7 @@ describe("loadResults", () => {
                     load_rate: 0.5,
                     correct: false,
                     first_tools: [["a"], []],
+                    cost_usd: [null, 0.06],
                 },
             ],
         });
@@ -105,8 +111,8 @@ describe("loadResults", () => {
     it("uses the verdict of the test set when it gives one", () => {
         const requests = [{ query: "/wtf", should_trigger: true }];
         const outcomes = [
-            { hit: true, calls: [] },
-            { hit: false, calls: [] },
+            { hit: true, calls: [], costUsd: null },
+            { hit: false, calls: [], costUsd: null },
         ];
         const each = (hits: boolean[], shouldTrigger: boolean) => ({
             load_rate: hits.filter(Boolean).length / hits.length,
@@ -138,6 +144,7 @@ describe("loadStop", () => {
         subagents: [],
         lastMessage: "",
         tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+        costUsd: null,
         outcome: "error",
     });
 
@@ -178,5 +185,63 @@ describe("summarize", () => {
         };
         expect(summarize(step)).toBe(`Bash: ${"x".repeat(60)}`);
         expect(summarize({ ...step, input: {} })).toBe("Bash");
+    });
+});
+
+describe("the cost of each run", () => {
+    let dir = "";
+    afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+    const record = (costUsd: number | null): RunRecord => ({
+        platform: "claude",
+        model: "claude-opus-5-5",
+        effort: "unknown",
+        steps: [],
+        subagents: [],
+        lastMessage: "Done.",
+        tokens: { input: 1, output: 2, cacheRead: 3, cacheWrite: 4 },
+        costUsd,
+        outcome: "completed",
+    });
+    // The adapter is the boundary to the harness: this one gives a fixed
+    // record and starts no harness.
+    const context = (costUsd: number | null): RunContext => ({
+        adapter: {
+            platform: "claude",
+            run: async () => record(costUsd),
+        } as unknown as Adapter,
+        values: { model: "claude-opus-5-5", effort: "medium" },
+        timeoutSeconds: 60,
+    });
+    const request = {
+        prompt: "commit this",
+        work: "/work",
+        skill: "git-commit",
+        force: false,
+        env: {},
+    };
+
+    it("writes the cost of an output run to timing.json, or null with no cost", async () => {
+        dir = mkdtempSync(join(tmpdir(), "cost-"));
+        const timing = async (costUsd: number | null) => {
+            const runDir = join(dir, String(costUsd));
+            await outputRun(context(costUsd), request, runDir);
+            return JSON.parse(
+                readFileSync(join(runDir, "timing.json"), "utf8"),
+            );
+        };
+        expect((await timing(0.21)).cost_usd).toBe(0.21);
+        expect((await timing(null)).cost_usd).toBeNull();
+    });
+
+    it("gives the cost of a load-test run", async () => {
+        dir = mkdtempSync(join(tmpdir(), "cost-"));
+        const work = join(dir, "project");
+        const run = await loadRun(
+            context(0.07),
+            { ...request, work },
+            () => true,
+        );
+        expect(run.costUsd).toBe(0.07);
     });
 });
