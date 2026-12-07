@@ -14,10 +14,9 @@ import {
 import { dirname, join, resolve } from "node:path";
 import { markerPlatform, type Platform } from "./platform/detect.ts";
 import { readOptions, usageError, writeJson } from "./platform/lib.ts";
-import { ADAPTERS } from "./platform/loops.ts";
+import { startHarness } from "./platform/loops.ts";
 import {
     type ActualValues,
-    requestedValues,
     type Values,
     valueWarnings,
 } from "./platform/values.ts";
@@ -173,7 +172,7 @@ export type FailedStatement = {
     evidence: string;
 };
 // A run that the runner did not grade, with the reason.
-export type NotGraded = { run: string; reason: string };
+export type UngradedRun = { run: string; reason: string };
 // A load-test request with a wrong load decision. `id` is its position in
 // `load-requests.json`, for `--ids`.
 export type WrongLoad = {
@@ -188,7 +187,7 @@ export type TestSetSummary = {
     name: string;
     cost: Cost;
     failed: FailedStatement[];
-    notGraded: NotGraded[];
+    notGraded: UngradedRun[];
     limitHit: string[];
     wrongLoad: WrongLoad[];
     warnings: string[];
@@ -382,25 +381,16 @@ function testSets(): TestSet[] {
 async function main(): Promise<void> {
     const { out } = readOptions(USAGE, { out: { type: "string" } });
     const outDir = resolve(out);
-    let platform: Platform;
-    let values: Values;
-    try {
-        // The script takes no --platform: it runs on the harness of the main
-        // session only.
-        const found = markerPlatform(process.env);
-        if (found === null) {
-            throw new Error(
-                "Found no harness marker or more than one. Start the script from the main session of one harness.",
-            );
-        }
-        platform = found;
-        const adapter = ADAPTERS[platform];
-        if (!adapter) throw new Error(`no adapter for ${platform} exists yet`);
-        values = requestedValues(platform, {}, process.env, adapter);
-        await adapter.checkLogin(process.env);
-    } catch (error) {
-        usageError(USAGE, (error as Error).message);
+    // The script takes no --platform: it runs on the harness of the main
+    // session only.
+    const platform = markerPlatform(process.env);
+    if (platform === null) {
+        usageError(
+            USAGE,
+            "Found no harness marker or more than one. Start the script from the main session of one harness.",
+        );
     }
+    const { values } = await startHarness(USAGE, platform, {});
     const sets = testSets();
     const failures: StepFailure[] = [];
     for (const step of matrixSteps(sets, platform, values, outDir)) {

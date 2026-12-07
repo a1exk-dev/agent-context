@@ -67,9 +67,33 @@ export type RunContext = {
     timeoutSeconds: number;
 };
 
-// Selects the harness and its adapter, finds the requested model and effort,
-// and checks the login before the first run. A problem stops the runner with
-// its message.
+// Finds the adapter of `platform` and the requested model and effort, and
+// checks the login before the first run. A problem stops the runner or the
+// matrix script with its message.
+export async function startHarness(
+    usage: string,
+    platform: Platform,
+    flags: ValueFlags,
+): Promise<Pick<RunContext, "adapter" | "values">> {
+    const adapter = ADAPTERS[platform];
+    if (!adapter) usageError(usage, `no adapter for ${platform} exists yet`);
+    let requested: Values;
+    try {
+        requested = requestedValues(platform, flags, process.env, adapter);
+    } catch (error) {
+        usageError(usage, (error as Error).message);
+    }
+    try {
+        await adapter.checkLogin(process.env);
+    } catch (error) {
+        console.error((error as Error).message);
+        process.exit(1);
+    }
+    return { adapter, values: requested };
+}
+
+// Selects the harness from `--platform` or the marker, then starts it with
+// `startHarness`.
 async function startContext(
     usage: string,
     values: ValueFlags & { platform?: string; timeout: string },
@@ -80,23 +104,8 @@ async function startContext(
     } catch (error) {
         usageError(usage, (error as Error).message);
     }
-    const adapter = ADAPTERS[platform];
-    if (!adapter) usageError(usage, `no adapter for ${platform} exists yet`);
-    let requested: Values;
-    try {
-        requested = requestedValues(platform, values, process.env, adapter);
-    } catch (error) {
-        usageError(usage, (error as Error).message);
-    }
-    try {
-        await adapter.checkLogin(process.env);
-    } catch (error) {
-        console.error((error as Error).message);
-        process.exit(1);
-    }
     return {
-        adapter,
-        values: requested,
+        ...(await startHarness(usage, platform, values)),
         timeoutSeconds: integerOption(usage, "timeout", values.timeout),
     };
 }
