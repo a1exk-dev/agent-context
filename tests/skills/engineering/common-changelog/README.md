@@ -10,8 +10,8 @@ The section "Testing Decisions" of [Spec: common-changelog Skill](https://github
 | `run-evals.ts` | Runs the output tests on the harness of the session, with the Skill. With `--configs with_skill,without_skill`, it also runs the baseline without the Skill. |
 | `load-requests.json` | The 20 load requests of the description test, each with the expected result. Some requests also give `steps` for the test repository. |
 | `run-load-test.ts` | Runs the load test on the harness of the session. `eval-lib.ts` gives the load decision. |
-| `eval-lib.ts` | The test repository, the repository state, the tool-call audit, and the load decision. `eval-lib.test.ts` tests them. The runs, the run record, and the loops come from the platform module `tests/skills/platform/`. |
-| `grader.md` | Instructions for the grader subagent that checks each statement. |
+| `eval-lib.ts` | The test repository, the repository state, the tool-call audit, the input files of the grader, and the load decision. `eval-lib.test.ts` tests them. The runs, the run record, and the loops come from the platform module `tests/skills/platform/`. |
+| `grader.md` | Instructions for the headless grader that checks each statement of one run. |
 
 ## Run
 
@@ -36,11 +36,22 @@ The runner runs a maximum of 5 runs at the same time (`--jobs 5`), and refuses a
 
 For a run with the Skill, the runner puts the Skill in the Skill folder of the harness, for example `.claude/skills/common-changelog/`. The runner also forces the Skill. On Claude Code, the prompt starts with `/common-changelog`. On OpenCode 2, the prompt request attaches the Skill in `skills`.
 
-Each run folder has the raw files of the harness in `raw/`, for example the export of each OpenCode session in `raw/sessions/`, the run record in `run-record.json`, and `transcript.md`, which the runner makes from the run record. Then give `grader.md` and one eval folder to a fresh grader subagent, one grader for each run.
+Each run folder has the raw files of the harness in `raw/`, for example the export of each OpenCode session in `raw/sessions/`, the run record in `run-record.json`, and `transcript.md`, which the runner makes from the run record.
 
-### When you start a grader
+### Grading
 
-Start each grader as "When you start a subagent" in `skills/writing/agent-instructions/references/review.md` tells, with no model and no effort. Start the graders in groups of 3, as "When you do a round" in `skills/writing/agent-instructions/references/review.md` tells. Line 1 of the last message of each grader is its model line. Compare the model and the effort of each model line with `model` and `effort` in `run-record.json` of each graded run. When a value is `unknown` or `null` on one side, do not compare that value. When the last message of a grader has no model line, the 2 values of that grader are `unknown`. For each different value, give one warning line in your report of the grades. The warning line gives the grader, the run, and the 2 different values. The grade stays.
+The runner grades each run itself, in the job slot of that run. The main session starts no grader. After each run, the runner does these steps in the run folder (`<iteration>/eval-<name>/<configuration>/run-1`):
+
+1. The runner starts 1 headless grader with no tools in a new empty folder. The prompt holds `grader.md`, a paragraph about the headless form, and each file that `graderInputs` in `eval-lib.ts` gives. The grader gets the model of `run-record.json` and the effort of the graded run. The effort `default` passes no effort.
+2. The runner writes `grading.json` from the reply. When the reply is not valid JSON or has no `expectations` list, the runner starts the grader 1 more time. After a second bad reply, the runner writes a `NOT_GRADED` file with the reason.
+
+The runner starts no Confirmer for common-changelog, because no Confirmer examined a failed statement of this test set before the headless grader. A failed statement in `grading.json` counts.
+
+A run with `LIMIT_HIT` gets no grader. Only the Claude Code adapter has the headless call now. On Codex and OpenCode 2, the runner prints 1 line for each run and grades nothing.
+
+The grader keeps its prompt, its stream, and its run record with its cost in `grading/grader/`. `grading/grader-retry/` is the second grader after a bad reply. Each folder holds `prompt.md`, `raw/stream.jsonl`, and `run-record.json`. `costUsd` in `run-record.json` is the cost of the call.
+
+The runner reads the model of the grader from the `init` event of its stream. When that model differs from `model` in `run-record.json` of the graded run, the runner writes 1 warning line in `model-warnings.txt` of the run folder and prints the line. The grade stays.
 
 ## Load test
 
