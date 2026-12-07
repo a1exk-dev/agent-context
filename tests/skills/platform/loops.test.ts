@@ -2,10 +2,31 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { loadResults, loadStop, readEvalsIn, summarize } from "./loops.ts";
+import {
+    ADAPTERS,
+    loadResults,
+    loadStop,
+    readEvalsIn,
+    summarize,
+} from "./loops.ts";
 import type { RunRecord, ToolKind } from "./run-record.ts";
 
 type Test = { id: number; name: string; assertions: string[] };
+
+describe("ADAPTERS", () => {
+    it("has the adapters of the 3 harnesses", () => {
+        expect(
+            Object.entries(ADAPTERS).map(([key, adapter]) => [
+                key,
+                adapter.platform,
+            ]),
+        ).toEqual([
+            ["claude", "claude"],
+            ["codex", "codex"],
+            ["opencode", "opencode"],
+        ]);
+    });
+});
 
 describe("readEvalsIn", () => {
     let dir = "";
