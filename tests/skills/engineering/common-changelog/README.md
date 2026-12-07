@@ -17,23 +17,24 @@ The section "Testing Decisions" of [Spec: common-changelog Skill](https://github
 
 The runner needs [Bun](https://bun.sh) and Git on the host, because it starts the harness with your login. Run it from the repository root. Run it with `--help` to see its options.
 
-The runner finds its harness from the marker variable of the harness that started it: `CLAUDECODE=1`, `CODEX_THREAD_ID`, or `OPENCODE=1`. With no marker or more than one marker, the runner stops. Then give the harness with `--platform`, which always wins. Only the `claude` adapter exists now. Each run gets a temporary home with only the login of the harness, so no user-level Skill or configuration reaches the run. When a run in a temporary home cannot log in, the runner stops before the first run and tells you what to do.
+The runner finds its harness from the marker variable of the harness that started it: `CLAUDECODE=1`, `CODEX_THREAD_ID`, or `OPENCODE=1`. With no marker or more than one marker, the runner stops. Then give the harness with `--platform`, which always wins. The `claude` and `opencode` adapters exist now. Each run gets a temporary home with only the login of the harness, so no user-level Skill or configuration reaches the run. OpenCode 2 keeps its logins in its database. The `opencode` adapter copies them with `opencode auth export` and `opencode auth import` into the database of the temporary XDG folders. When a run in a temporary home cannot log in, the runner stops before the first run and tells you what to do.
 
-The runner has no default model and no default effort. `--model` and `--effort` always win. Without these flags, the runner reads the model and the effort of the main session, the session of the harness that started the runner. On Claude Code, the runner reads the model from the transcript of the main session and the effort from `$CLAUDE_EFFORT`. The runner reads the main session only when the runs use the harness of the main session. With `--platform` for a different harness, or with no marker, give `--model` and `--effort`. When the runner has no model or no effort, it stops before the first run and names the missing flag. The effort `default` passes no effort, so the run uses the default effort of the model. A main session with no effort gives `default`.
+The runner has no default model and no default effort. `--model` and `--effort` always win. Without these flags, the runner reads the model and the effort of the main session, the session of the harness that started the runner. On Claude Code, the runner reads the model from the transcript of the main session and the effort from `$CLAUDE_EFFORT`. On OpenCode 2, the runner reads the model `providerID/id` and the variant of the last assistant message of `$OPENCODE_SESSION_ID`. It opens `opencode.db` read-only, or the database of `OPENCODE_DB`. The variant is the effort. The runner reads the main session only when the runs use the harness of the main session. With `--platform` for a different harness, or with no marker, give `--model` and `--effort`. When the runner has no model or no effort, it stops before the first run and names the missing flag. The effort `default` passes no effort, so the run uses the default effort of the model. A main session with no effort gives `default`.
 
 ```sh
 bun tests/skills/engineering/common-changelog/run-evals.ts --out /tmp/cc-evals/iteration-1 --ids 19,20
 bun tests/skills/engineering/common-changelog/run-evals.ts --out /tmp/cc-evals/iteration-2 --model claude-opus-5-5 --effort high
+bun tests/skills/engineering/common-changelog/run-evals.ts --out /tmp/cc-evals/iteration-3 --platform opencode --model anthropic/claude-opus-5-5 --effort high
 ```
 
-`timing.json` of each run and the result file of the load test keep the requested and the actual model and effort of each run and of each subagent. For each actual value that differs from its requested value, the runner prints one warning line. The run still counts. Claude Code does not report the effort of a run, so the runner does not compare the effort on Claude Code.
+`timing.json` of each run and the result file of the load test keep the requested and the actual model and effort of each run and of each subagent. For each actual value that differs from its requested value, the runner prints one warning line. The run still counts. Claude Code does not report the effort of a run, so the runner does not compare the effort on Claude Code. On OpenCode 2, the runner compares the variant of each run and of each subagent.
 
 
 The runner runs a maximum of 5 runs at the same time (`--jobs 5`), and refuses a `--jobs` value above 5. When a run hits the usage limit, the runner writes a `LIMIT_HIT` file in the folder of the run. Run that test again later.
 
-For a run with the Skill, the runner puts the Skill in the Skill folder of the harness, for example `.claude/skills/common-changelog/`. The runner also forces the Skill: on Claude Code, the prompt starts with `/common-changelog`.
+For a run with the Skill, the runner puts the Skill in the Skill folder of the harness, for example `.claude/skills/common-changelog/`. The runner also forces the Skill. On Claude Code, the prompt starts with `/common-changelog`. On OpenCode 2, the prompt request attaches the Skill in `skills`.
 
-Each run folder has the raw files of the harness in `raw/`, the run record in `run-record.json`, and `transcript.md`, which the runner makes from the run record. Then give `grader.md` and one eval folder to a fresh grader subagent, one grader for each run.
+Each run folder has the raw files of the harness in `raw/`, for example the export of each OpenCode session in `raw/sessions/`, the run record in `run-record.json`, and `transcript.md`, which the runner makes from the run record. Then give `grader.md` and one eval folder to a fresh grader subagent, one grader for each run.
 
 ## Load test
 
