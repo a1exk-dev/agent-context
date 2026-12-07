@@ -117,7 +117,7 @@ These options change a run:
 | `--jobs` | 5 | The maximum number of runs at the same time. The runner refuses a value over 5, as `MEMORY.md` tells. |
 | `--timeout` | 300 | The maximum time of one run, in seconds. |
 
-The runner writes the result file of `--out`, and prints one line for each request. A request is correct only when each of its runs agrees with `should_trigger`. So one wrong load of `wtf` fails the request. The stop rule needs each request to be correct on the harness of the session.
+The runner writes the result file of `--out`, and prints one line for each request. A request is correct only when each of its runs agrees with `should_trigger`. So one wrong load of `wtf` fails the request. The stop rule needs each request to be correct only on the harness of the session.
 
 ### How each run works
 
