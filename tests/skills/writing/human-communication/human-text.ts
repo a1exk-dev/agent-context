@@ -4,7 +4,7 @@
 
 // cspell:ignore bensur
 
-import type { ClaudeEvent } from "../agent-instructions/eval-lib.ts";
+import type { ClaudeEvent } from "../../platform/legacy.ts";
 
 // The input of one AskUserQuestion call, as the question host saves it in
 // outputs/questions.jsonl.

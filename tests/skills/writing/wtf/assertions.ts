@@ -2,7 +2,7 @@
 // evals.json names its check. grade.ts builds the Run of a saved run folder
 // and calls the check. `copyProblems` decides if a run counts.
 
-import type { ClaudeEvent } from "../agent-instructions/eval-lib.ts";
+import type { ClaudeEvent } from "../../platform/legacy.ts";
 import type { Verdict } from "../human-communication/assertions.ts";
 import {
     changedFiles,

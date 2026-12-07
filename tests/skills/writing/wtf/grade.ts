@@ -11,11 +11,8 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import {
-    type ClaudeEvent,
-    parseJsonLines,
-    writeJson,
-} from "../agent-instructions/eval-lib.ts";
+import type { ClaudeEvent } from "../../platform/legacy.ts";
+import { parseJsonLines, writeJson } from "../../platform/lib.ts";
 import type { Statement } from "../human-communication/eval-lib.ts";
 import { GradeError, mergeStep } from "../human-communication/grade.ts";
 import {

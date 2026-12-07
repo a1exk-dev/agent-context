@@ -15,13 +15,9 @@ import {
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import {
-    resultText,
-    spawnTimed,
-    lines as streamLines,
-} from "../writing/agent-instructions/eval-lib.ts";
 import type { Adapter, RunRequest, SessionValues } from "./adapter.ts";
 import { type Env, withoutOtherMarkers } from "./detect.ts";
+import { resultText, spawnTimed, lines as streamLines } from "./lib.ts";
 import {
     hitUsageLimit,
     type Input,
@@ -47,8 +43,10 @@ type ClaudeEvent = {
     type?: string;
     subtype?: string;
     model?: string;
+    tool_use_id?: string;
+    status?: string;
     parent_tool_use_id?: string | null;
-    message?: { model?: string; content?: Block[] | string };
+    message?: { id?: string; model?: string; content?: Block[] | string };
     result?: string;
     is_error?: boolean;
     usage?: Record<string, number>;
@@ -92,7 +90,9 @@ function parseLine(line: string): ClaudeEvent[] {
 // The run record of the stream-json lines of a run so far. A forced Skill
 // loads with the prompt and gives no tool call, so the record starts with
 // one `skill-load` step for it. A stream with no result event gives the
-// `error` outcome. The adapter sets `timeout` and the early stop.
+// `error` outcome. `at` and `end` of a tool step are the numbers of its
+// lines among the JSON lines. A background subagent returns at once, and its
+// `task_notification` line gives its end. The adapter sets `timeout` and the early stop.
 export function parseClaude(lines: string[], options: ParseOptions): RunRecord {
     const events = lines.flatMap(parseLine);
     const steps: Step[] = [];
@@ -127,7 +127,7 @@ export function parseClaude(lines: string[], options: ParseOptions): RunRecord {
         return subagent.steps;
     }
 
-    for (const event of events) {
+    events.forEach((event, at) => {
         if (event.type === "system" && event.subtype === "init") {
             model = event.model ?? model;
         }
@@ -151,6 +151,8 @@ export function parseClaude(lines: string[], options: ParseOptions): RunRecord {
                         input,
                         output: null,
                         error: false,
+                        message: event.message?.id ?? "",
+                        at,
                     };
                     own.push(step);
                     calls.set(step.id, step);
@@ -162,9 +164,17 @@ export function parseClaude(lines: string[], options: ParseOptions): RunRecord {
                 if (block.type !== "tool_result" || !step) continue;
                 step.output = resultText(block.content);
                 step.error = block.is_error === true;
+                if (!step.output.startsWith("Async agent launched")) {
+                    step.end = at;
+                }
             }
+        } else if (event.subtype === "task_notification") {
+            const step = calls.get(event.tool_use_id ?? "");
+            if (!step) return;
+            step.end = at;
+            step.error = event.status !== "completed";
         }
-    }
+    });
     for (const subagent of subagents.values()) {
         subagent.lastMessage = calls.get(subagent.id)?.output ?? "";
     }
@@ -334,11 +344,12 @@ async function checkLogin(env: Env): Promise<void> {
 }
 
 // The command of a run. With the effort `default`, the command gives no
-// effort, so that the run uses the default of the model.
+// effort, so that the run uses the default of the model. A run with no
+// subagents cannot call the subagent tool.
 export function claudeCommand(
     request: Pick<
         RunRequest,
-        "prompt" | "skill" | "force" | "model" | "effort"
+        "prompt" | "skill" | "force" | "model" | "effort" | "noSubagents"
     >,
 ): string[] {
     const prompt = request.force
@@ -357,6 +368,7 @@ export function claudeCommand(
         request.model,
     ];
     if (request.effort !== "default") cmd.push("--effort", request.effort);
+    if (request.noSubagents) cmd.push("--disallowedTools", "Agent");
     return cmd;
 }
 

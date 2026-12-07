@@ -69,6 +69,35 @@ describe("parseOpenCode", () => {
         });
     });
 
+    // The export has no times. The calls of one message run at the same time,
+    // and each ends before the next message starts.
+    it("gives the message, the start, and the end of each tool step", () => {
+        const record = parseOpenCode(
+            exported("forced-subagent.json"),
+            [exported("forced-subagent-child.json")],
+            { skill: "git-commit" },
+        );
+        const calls = record.steps.flatMap((step) =>
+            step.kind === "text" || step.kind === "skill-load" ? [] : [step],
+        );
+        const first = "msg_1f0a00000002Assistant000001";
+        const second = "msg_1f0a00000004Assistant000002";
+        expect(calls.map((step) => step.message)).toEqual([
+            first,
+            first,
+            second,
+            second,
+            second,
+        ]);
+        const [shell, subagent, question, write] = calls;
+        expect(shell?.at).toBeLessThan(subagent?.at as number);
+        expect(subagent?.end).toBeGreaterThan(subagent?.at as number);
+        expect(shell?.end).toBe(subagent?.end);
+        expect(question?.at).toBeGreaterThan(subagent?.end as number);
+        expect(write?.at).toBeGreaterThan(question?.at as number);
+        expect(question?.end).toBe(write?.end);
+    });
+
     it("records each step, the subagent from its child session, and the tokens", () => {
         const record = parseOpenCode(
             exported("forced-subagent.json"),
@@ -312,6 +341,15 @@ describe("sessionPayload and promptPayload", () => {
             model: { providerID: "openai", id: "gpt-6-astra", variant: "high" },
             permissions: [{ action: "*", resource: "*", effect: "allow" }],
         });
+    });
+
+    it("adds a deny rule for the subagent tool for a run with no subagents", () => {
+        expect(
+            sessionPayload({ ...request, noSubagents: true }).permissions,
+        ).toEqual([
+            { action: "*", resource: "*", effect: "allow" },
+            { action: "subagent", resource: "*", effect: "deny" },
+        ]);
     });
 
     it("gives no variant for the effort default, and keeps a slash in the model id", () => {

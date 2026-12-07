@@ -44,6 +44,25 @@ const forced = { skill: "git-commit", forced: true };
 const unforced = { skill: "git-commit", forced: false };
 
 describe("parseCodexEvents (synthetic fixtures)", () => {
+    // Lines 5 and 6 start and end the spawn_agent call, and line 7 ends its
+    // wait call with the report of the child thread. Line 8 starts a shell
+    // call, and line 9 ends it. Each call starts after a result, so each
+    // call has its own message.
+    it("gives the message, the start, and the end of each tool step", () => {
+        const record = parseCodexEvents(
+            lines("forced-subagent/events.jsonl"),
+            forced,
+        );
+        const [spawn, wait, shell] = toolSteps(record.steps).slice(1);
+        expect(spawn).toMatchObject({ rawName: "spawn_agent", at: 5, end: 7 });
+        expect(wait).toMatchObject({ rawName: "wait", at: 7, end: 7 });
+        expect(shell).toMatchObject({ at: 8, end: 9 });
+        const messages = toolSteps(record.steps)
+            .slice(1)
+            .map((step) => step.message);
+        expect(new Set(messages).size).toBe(messages.length);
+    });
+
     it("records a forced Skill, the steps, the tokens, and the last message", () => {
         const record = parseCodexEvents(
             lines("forced-subagent/events.jsonl"),
@@ -278,6 +297,14 @@ describe("codexCommand", () => {
         });
         expect(cmd).not.toContain("-c");
         expect(cmd.at(-1)).toBe("Commit the change.");
+    });
+
+    it("turns off the subagent tools for a run with no subagents", () => {
+        const cmd = codexCommand({ ...request, noSubagents: true });
+        expect(cmd.slice(-3, -1)).toEqual(["-c", "features.multi_agent=false"]);
+        expect(codexCommand(request)).not.toContain(
+            "features.multi_agent=false",
+        );
     });
 
     it("resumes the thread with the sandbox flag before resume", () => {

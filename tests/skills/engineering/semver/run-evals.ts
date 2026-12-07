@@ -11,17 +11,19 @@ import { join } from "node:path";
 import {
     type ClaudeEvent,
     claudeEnv,
-    hitUsageLimit,
+    renderTranscript,
+} from "../../platform/legacy.ts";
+import {
     integerOption,
     jobsOption,
     parseJsonLines,
     readOptions,
-    renderTranscript,
     runPool,
     spawnTimed,
     writeJson,
     writeTiming,
-} from "../../writing/agent-instructions/eval-lib.ts";
+} from "../../platform/lib.ts";
+import { hitUsageLimit } from "../../platform/run-record.ts";
 import { type Eval, FORCE_SKILL, prepare, readEvals } from "./eval-lib.ts";
 import { collectGitState, renderGitState } from "./git-state.ts";
 

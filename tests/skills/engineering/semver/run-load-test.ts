@@ -16,7 +16,10 @@ import { dirname, join } from "node:path";
 import {
     type ClaudeEvent,
     claudeEnv,
-    hitUsageLimit,
+    type ToolCall,
+    toolCalls,
+} from "../../platform/legacy.ts";
+import {
     integerOption,
     jobsOption,
     lines,
@@ -24,10 +27,9 @@ import {
     readOptions,
     runPool,
     spawnTimed,
-    type ToolCall,
-    toolCalls,
     writeJson,
-} from "../../writing/agent-instructions/eval-lib.ts";
+} from "../../platform/lib.ts";
+import { hitUsageLimit } from "../../platform/run-record.ts";
 import { type Eval, HERE, loadDecision, prepare } from "./eval-lib.ts";
 
 const USAGE = `Run the semver load test with \`claude -p\`.

@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type {
-    ClaudeEvent,
-    ToolCall,
-} from "../writing/agent-instructions/eval-lib.ts";
-import { loadOutcome, mainCalls, summarize, tokenCount } from "./legacy.ts";
+import type { ClaudeEvent, ToolCall } from "./legacy.ts";
+import {
+    loadOutcome,
+    mainCalls,
+    renderTranscript,
+    summarize,
+    tokenCount,
+    toolCalls,
+} from "./legacy.ts";
 
 async function* stream(...items: unknown[]): AsyncGenerator<string> {
     for (const item of items) {
@@ -128,5 +132,113 @@ describe("tokenCount", () => {
             }),
         ).toBe(4321);
         expect(tokenCount(undefined)).toBe(0);
+    });
+});
+
+describe("renderTranscript", () => {
+    it("renders text, tool calls, tool results, and the final result", () => {
+        const events = [
+            { type: "system", subtype: "init" },
+            {
+                type: "assistant",
+                parent_tool_use_id: null,
+                message: {
+                    content: [
+                        { type: "text", text: "  Reading the file.\n" },
+                        {
+                            type: "tool_use",
+                            id: "toolu_1",
+                            name: "Read",
+                            input: { file_path: "AGENTS.md" },
+                        },
+                    ],
+                },
+            },
+            {
+                type: "user",
+                parent_tool_use_id: null,
+                message: {
+                    content: [
+                        {
+                            type: "tool_result",
+                            tool_use_id: "toolu_1",
+                            content: "# Project",
+                        },
+                    ],
+                },
+            },
+            { type: "result", result: "Done." },
+        ];
+        expect(renderTranscript(events)).toBe(
+            [
+                "TEXT:\nReading the file.\n",
+                'TOOL CALL Read (id toolu_1):\n{\n "file_path": "AGENTS.md"\n}\n',
+                "TOOL RESULT (for toolu_1):\n# Project\n",
+                "FINAL RESULT:\nDone.\n",
+            ].join("\n"),
+        );
+    });
+
+    it("labels subagent events with the description of their Agent call", () => {
+        const events = [
+            {
+                type: "assistant",
+                message: {
+                    content: [
+                        {
+                            type: "tool_use",
+                            id: "toolu_a",
+                            name: "Agent",
+                            input: { description: "loading reviewer" },
+                        },
+                    ],
+                },
+            },
+            {
+                type: "user",
+                parent_tool_use_id: "toolu_a",
+                message: {
+                    content: [
+                        {
+                            type: "tool_result",
+                            tool_use_id: "toolu_b",
+                            content: [
+                                { type: "text", text: "line 1" },
+                                { type: "text", text: "line 2" },
+                            ],
+                        },
+                    ],
+                },
+            },
+        ];
+        expect(renderTranscript(events).split("\n\n")[1]).toBe(
+            "[subagent loading reviewer] TOOL RESULT (for toolu_b):\nline 1\nline 2\n",
+        );
+    });
+});
+
+describe("toolCalls", () => {
+    it("reads tool calls from a Claude Code assistant event", () => {
+        const event = {
+            type: "assistant",
+            message: {
+                content: [
+                    { type: "text", text: "Loading." },
+                    {
+                        type: "tool_use",
+                        id: "toolu_1",
+                        name: "Skill",
+                        input: { skill: "agent-instructions" },
+                    },
+                ],
+            },
+        };
+        expect(toolCalls(event)).toEqual([
+            { name: "Skill", input: { skill: "agent-instructions" } },
+        ]);
+    });
+
+    it("reads no tool calls from other events", () => {
+        expect(toolCalls({ type: "result", result: "Done." })).toEqual([]);
     });
 });

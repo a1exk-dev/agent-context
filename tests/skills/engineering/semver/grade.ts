@@ -9,12 +9,8 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import {
-    type ClaudeEvent,
-    parseJsonLines,
-    toolCalls,
-    writeJson,
-} from "../../writing/agent-instructions/eval-lib.ts";
+import { type ClaudeEvent, toolCalls } from "../../platform/legacy.ts";
+import { parseJsonLines, writeJson } from "../../platform/lib.ts";
 import { checks, type Run, type Verdict } from "./assertions.ts";
 import type { Statement } from "./eval-lib.ts";
 

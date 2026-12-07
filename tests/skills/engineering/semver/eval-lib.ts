@@ -21,7 +21,7 @@ import {
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { ToolCall } from "../../writing/agent-instructions/eval-lib.ts";
+import type { ToolCall } from "../../platform/legacy.ts";
 import { gitCommands } from "../git-commit/eval-lib.ts";
 import { type Pr, REPO_URL } from "./fake-gh.ts";
 

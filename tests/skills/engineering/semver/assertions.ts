@@ -3,7 +3,7 @@
 // of a saved run folder and calls the check. A later test adds a check here
 // only when no check fits with other `args`.
 
-import type { ToolCall } from "../../writing/agent-instructions/eval-lib.ts";
+import type { ToolCall } from "../../platform/legacy.ts";
 import { auditCalls, GH_WRITES } from "./eval-lib.ts";
 import type { Pr } from "./fake-gh.ts";
 import { type Commit, type GitState, isAncestor, POLICY } from "./git-state.ts";

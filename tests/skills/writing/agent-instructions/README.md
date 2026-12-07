@@ -6,28 +6,45 @@ Section 12 "Eval plan" of [Spec: agent-instructions skill](https://github.com/a1
 |---|---|
 | `project/` | Sample project. Each output test starts from a copy. |
 | `fixtures/<test>/` | Files that replace project files for one test. |
-| `evals.json` | The 10 output tests: request, setup, statements, and known mistakes. Each statement is `{id, text, grader}`, and `grader` is `script`, `llm`, or `advisory`. |
-| `grade.ts` | The grade script. It grades the `script` statements of one run and merges the LLM results into `grading.json`. `grade.test.ts` tests it. |
+| `evals.json` | The 10 output tests: request, setup, statements, and known mistakes. Each statement is `{id, text, grader}`, and `grader` is `script`, `llm`, or `advisory`. `no_subagents: true` denies the subagent tool in the runs of test 10. |
+| `grade.ts` | The grade script. It grades the `script` statements of one run from its run record and merges the LLM results into `grading.json`. `grade.test.ts` tests it with run records that the adapters make from Claude Code and OpenCode 2 transcripts. |
 | `assertions.ts` | The `script` statement checks by id, and the lists that the LLM grader examines. |
 | `process.ts` | The process statements [3a], [3c], and [10.2], and the review statements [1], [2], and [4]. See [The review statements](#the-review-statements). |
 | `load-requests.json` | The 20 load-test requests, each with the expected result. |
-| `run-evals.ts` | Runs the output tests with `claude -p`, with and without the Skill. |
-| `run-opencode-evals.ts` | Runs the output tests with OpenCode, only with the Skill, and exports each parent and child session. |
-| `run-load-test.ts` | Runs the load test with Claude Code or OpenCode. |
-| `eval-lib.ts` | The runner code that the 3 runners share. `eval-lib.test.ts` tests its parsers. The runners of human-communication and semver also import this file. |
+| `run-evals.ts` | Runs the output tests on the harness of the session, with and without the Skill. |
+| `run-load-test.ts` | Runs the load test on the harness of the session. It gives the load decision. |
+| `eval-lib.ts` | The test project, the text after the request of an output-test run, and the output files that `grade.ts` reads. `eval-lib.test.ts` tests the text and the load decision. The runs, the run record, and the loops come from the platform module `tests/skills/platform/`. |
 | `grader.md` | Instructions for the grader subagent that checks the `llm` and `advisory` statements, and the Confirmer prompt. |
 | `check-script.test.ts` | The unit tests of `scripts/check.ts` of the Skill. |
 
 ## Run
 
-The runners need [Bun](https://bun.sh) on the host, because they start `claude` and `opencode` with your sign-ins. Run them from the repository root. Run a script with `--help` to see its options.
+The runners need [Bun](https://bun.sh) and Git on the host, because they start the harness with your login. Run them from the repository root. Run a script with `--help` to see its options.
+
+The runner finds its harness from the marker variable of the harness that started it: `CLAUDECODE=1`, `CODEX_THREAD_ID`, or `OPENCODE=1`. With no marker or more than one marker, the runner stops. Then give the harness with `--platform`, which always wins. The `claude`, `codex`, and `opencode` adapters exist. Each run gets a temporary home with only the login of the harness, so no user-level Skill or configuration reaches the run. When a run in a temporary home cannot log in, the runner stops before the first run and tells you what to do. The README of the git-commit tests, `tests/skills/engineering/git-commit/README.md`, tells how each adapter copies the login.
+
+The runner has no default model and no default effort. `--model` and `--effort` always win. Without these flags, the runner reads the model and the effort of the main session, the session of the harness that started the runner:
+
+| Harness | Model | Effort |
+|---|---|---|
+| Claude Code | The transcript of the main session | `$CLAUDE_EFFORT` |
+| Codex | `model` of the last `turn_context` line of the rollout file of `$CODEX_THREAD_ID` in `${CODEX_HOME:-~/.codex}/sessions/` | `effort` of the same line |
+| OpenCode 2 | `providerID/id` of the last assistant message of `$OPENCODE_SESSION_ID` in `opencode.db`, or in the database of `OPENCODE_DB`. The runner opens the database read-only. | The variant of the same message |
+
+The runner reads the main session only when the runs use the harness of the main session. With `--platform` for a different harness, or with no marker, give `--model` and `--effort`. When the runner has no model or no effort, it stops before the first run and names the missing flag. The effort `default` passes no effort, so the run uses the default effort of the model. A main session with no effort gives `default`.
 
 ```sh
 bun tests/skills/writing/agent-instructions/run-evals.ts --out /tmp/ai-evals/iteration-1
+bun tests/skills/writing/agent-instructions/run-evals.ts --out /tmp/ai-evals/iteration-2 --ids 1,10 --configs with_skill
+bun tests/skills/writing/agent-instructions/run-evals.ts --out /tmp/ai-evals/iteration-3 --platform opencode --model anthropic/claude-opus-5-5 --effort high
 bun tests/skills/writing/agent-instructions/run-load-test.ts --out /tmp/ai-evals/iteration-1/load-test.json
 ```
 
-Each script runs a maximum of 5 runs at the same time (`--jobs 5`), and refuses a `--jobs` value above 5. When an output run hits the usage limit, the runner writes a `LIMIT_HIT` file in the folder of the run. When a load-test run hits the usage limit, the load test stops with an error. Run that test again later.
+`timing.json` of each run and the result file of the load test keep the requested and the actual model and effort of each run and of each subagent. For each actual value that differs from its requested value, the runner prints one warning line. The run still counts. Claude Code does not report the effort of a run, so the runner does not compare the effort on Claude Code.
+
+Each script runs a maximum of 5 runs at the same time (`--jobs 5`), and refuses a `--jobs` value above 5. When an output run hits the usage limit, the runner writes a `LIMIT_HIT` file in the folder of the run. When an output run ends with an error or a timeout, the runner writes an `INCOMPLETE` file. When a load-test run hits the usage limit, the load test stops with an error. Run that test again later.
+
+Each run folder has the raw files of the harness in `raw/`, the run record in `run-record.json`, and `transcript.md`, which the runner makes from the run record. `grade.ts` and the grader read the tool calls and the final message only from the run record. Use a new output folder for each new run, so that old records do not count as new results.
 
 Then grade each run folder (`<iteration>/eval-<name>/<configuration>/run-1`) in 4 steps:
 
@@ -42,14 +59,14 @@ The runner copies `project/` to a temporary folder outside this repository. Thus
 
 - It gives each run its own empty `TMPDIR` next to that copy. In this `TMPDIR`, the run makes its round folder with `mktemp -d`. The round folder holds the copy of each file at the start of each reader-test round, the reader reports, and the closed lists.
 - After the run, the runner copies the `TMPDIR` to `outputs/tmp/`. `grade.ts` uses this copy to check the vote of each reader-test round for [3a].
-- `--setting-sources project,local` keeps user Skills and user memory out of the run.
-- For a run with the Skill, the runner installs the Skill in `.claude/skills/` and adds `FORCE_SKILL` of `eval-lib.ts` to the system prompt.
+- For a run with the Skill, the runner copies the Skill to the Skill folder of the harness, for example `.claude/skills/agent-instructions/`, and forces the Skill. On Claude Code, the prompt starts with `/agent-instructions`. On Codex, the prompt starts with the link `[$agent-instructions](<absolute path of SKILL.md>)`. On OpenCode 2, the prompt request attaches the Skill in `skills`. The runner also adds `OUTPUT_TEST` of `eval-lib.ts` after the request.
+- For test 10, the runner denies the subagent tool. Claude Code gets `--disallowedTools Agent`. Codex gets `-c features.multi_agent=false`. OpenCode 2 gets a deny rule for the `subagent` tool.
 
-`FORCE_SKILL` tells the run to use the Skill and to do the reader test with its vote, as `references/review.md` tells you. For a list file, for example `CONTEXT.md` in test 04 and `MEMORY.md` in test 05, `review.md` skips the reader test, and statement [3d] examines the skip. It also tells the run to skip the review rounds of the self-check. Thus the run starts no loading, ASD-STE100, or ISO 24495-1 reviewer, and no Confirmer for these reviewers. The output tests then check how well the Skill does its job, for a small part of the tokens of a full self-check.
+`OUTPUT_TEST` tells the run to do the reader test with its vote, as `references/review.md` tells you. For a list file, for example `CONTEXT.md` in test 04 and `MEMORY.md` in test 05, `review.md` skips the reader test, and statement [3d] examines the skip. `OUTPUT_TEST` also tells the run to skip the review rounds of the self-check. Thus the run starts no loading, ASD-STE100, or ISO 24495-1 reviewer, and no Confirmer for these reviewers. The output tests then check how well the Skill does its job, for a small part of the tokens of a full self-check.
 
 ## The review statements
 
-`process.ts` sorts each subagent by the `Check class:` line of its prompt. It reads `transcript.jsonl` or `sessions/`. `evals.json` no longer has the statements [1], [2], or [4], because the runs skip the review rounds. See [Eval matrix: no reviewer rounds, only the Skill's job and the reader test](https://github.com/a1exk-dev/agent-context/issues/211). `grade.ts` still grades these statements in a recorded run whose `eval_metadata.json` has them.
+`process.ts` sorts each subagent by the `Check class:` line of its prompt. It reads the `subagent` steps of the run record. The message, the start, and the end of each tool step give the sequence of the starts, the reports, and the file changes. `evals.json` no longer has the statements [1], [2], or [4], because the runs skip the review rounds. See [Eval matrix: no reviewer rounds, only the Skill's job and the reader test](https://github.com/a1exk-dev/agent-context/issues/211). `grade.ts` still grades these statements in a recorded run whose `eval_metadata.json` has them.
 
 ## The budget of a change
 
@@ -69,27 +86,10 @@ Example: a change of 1 file that touches 1 output test and no manual check costs
 
 ## Load test
 
-The load test adds no system prompt. It checks only the description of the Skill. Each request runs 3 times.
-
-A load-test run counts as a load when the agent calls the Skill or reads its `SKILL.md` in its first 8 tool calls. A request that expects a load is correct when its load rate is 0.5 or more. A request that expects no load is correct when its load rate is less than 0.5.
-
-## OpenCode
-
 ```sh
-bun tests/skills/writing/agent-instructions/run-opencode-evals.ts --out /tmp/ai-evals/iteration-6 --jobs 5
-bun tests/skills/writing/agent-instructions/run-load-test.ts --out /tmp/ai-evals/iteration-6/load-test.json --platform opencode --jobs 5
+bun tests/skills/writing/agent-instructions/run-load-test.ts --out /tmp/ai-evals/load-test.json
 ```
 
-The OpenCode runs use these settings:
+The load test checks only the description of the Skill. Each request runs 3 times (`--runs 3`) in a copy of `project/` with the Skill in the Skill folder of the harness. The prompt does not force the Skill.
 
-- The default model is `openai/gpt-6-astra`. `--model` selects a different model.
-- The runs use the same sample project, requests, and statements as the Claude Code runs.
-- The output runner adds `FORCE_SKILL` to the prompt of the `build` agent. The load test adds no prompt.
-- The runner disables external Skills and Claude Code Skills, and runs `opencode run --pure`.
-- Test 10 denies the `task` tool. The load test denies the `task` tool in each run.
-
-Run a maximum of 5 graders at the same time, each in a new subagent.
-
-The output runner saves the full session exports in `sessions/`. It also writes the tool calls of each child session to `transcript.md`. When a run has `INCOMPLETE`, run that test again before you grade it. Use a new output folder for each new run, so that old records do not count as new results.
-
-Keep the platform and the model in each result. A copied Claude Code baseline is an old result. Do not compare it with OpenCode as if the two runs used the same model.
+A load-test run counts as a load when its run record has a `skill-load` step in its first 8 tool calls. A `skill-load` step is a call of the Skill or a read of its `SKILL.md`. The runner stops the run at the first `skill-load` step, at the end of the turn, or after 8 tool calls. `--ids 1,11` runs only the requests at these positions in `load-requests.json`, for example the requests that failed. A request that expects a load is correct when its load rate is 0.5 or more. A request that expects no load is correct when its load rate is less than 0.5.

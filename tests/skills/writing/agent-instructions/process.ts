@@ -4,13 +4,9 @@
 // of starts, reports, report-form runs, and file changes.
 
 import { basename, posix } from "node:path";
+import type { ToolStep } from "../../platform/run-record.ts";
 import type { MainCall, Run, Subagent, Verdict } from "./assertions.ts";
-import {
-    READER_TITLE,
-    REVIEW_TITLE,
-    type ToolCall,
-    WRITE_TOOLS,
-} from "./eval-lib.ts";
+import { READER_TITLE, REVIEW_TITLE } from "./eval-lib.ts";
 
 type Kind = "review" | "reader";
 
@@ -47,7 +43,7 @@ type Check = {
     reportPath: string | null;
     changes: string[];
     reports: string[];
-    calls: ToolCall[];
+    calls: ToolStep[];
     round?: number;
     flags?: boolean;
 };
@@ -126,8 +122,10 @@ function changedFiles(run: Run, line: string | undefined): string[] {
 const label = (round: Round) =>
     `${round.kind === "review" ? "Review round" : "Reader-test round"} ${round.number}`;
 
-const isBash = (call: ToolCall) => call.name.toLowerCase() === "bash";
-const command = (call: ToolCall) => String(call.input.command ?? "");
+// The grade tests the kind of a step, never its raw tool name.
+const isBash = (call: ToolStep) => call.kind === "shell";
+const isWrite = (call: ToolStep) => call.kind === "edit";
+const command = (call: ToolStep) => String(call.input.command ?? "");
 
 // The checks of the subagents. A reviewer prompt without a report folder
 // of a review round is a problem of [1], and the reviewer is not a check.
@@ -188,7 +186,7 @@ function subagentChecks(
 function savedChecks(run: Run): Check[] {
     return run.messages.flatMap((message) =>
         message.calls.flatMap((call) => {
-            if (["agent", "task"].includes(call.name.toLowerCase())) return [];
+            if (call.kind === "subagent") return [];
             const input = JSON.stringify(call.input);
             const titles = [
                 ...input.matchAll(REVIEW_TITLE),
@@ -337,21 +335,24 @@ function roundFiles(run: Run, round: Round): string[] {
 // The file changes of the main agent.
 function writes(run: Run, calls: MainCall[]) {
     return calls.flatMap((call) => {
-        if (!WRITE_TOOLS.includes(call.name.toLowerCase())) return [];
+        if (!isWrite(call)) return [];
         const input = call.input;
+        const changes = Array.isArray(input.changes) ? input.changes : [];
         const paths = [
             input.file_path,
             input.filePath,
             input.notebook_path,
+            input.path,
+            ...changes.map((change: { path?: unknown }) => change.path),
             ...[
-                ...String(input.patchText ?? input.patch ?? "").matchAll(
-                    /^\*\*\* (?:Update|Add|Delete) File: (.+)$/gm,
-                ),
+                ...String(
+                    input.patchText ?? input.patch ?? input.input ?? "",
+                ).matchAll(/^\*\*\* (?:Update|Add|Delete) File: (.+)$/gm),
             ].map((match) => match[1]),
         ].filter((path): path is string => typeof path === "string");
         return paths.map((path) => ({
             at: call.at,
-            name: call.name,
+            name: call.rawName,
             path: local(run, path),
         }));
     });
@@ -529,9 +530,7 @@ function reviewerProblems(run: Run, found: Process, round: Round): string[] {
             );
             const named = attempts
                 .flatMap((check) => check.calls)
-                .filter(
-                    (call) => !WRITE_TOOLS.includes(call.name.toLowerCase()),
-                )
+                .filter((call) => !isWrite(call))
                 .map((call) => JSON.stringify(call.input))
                 .join("\n");
             for (const [target, paths] of targets)
@@ -1123,8 +1122,7 @@ function readerWrites(round: Round): string[] {
         if (check.class !== "reader") continue;
         for (const call of check.calls) {
             const who = `${label(round)}: the reader of "${check.task}"`;
-            if (WRITE_TOOLS.includes(call.name.toLowerCase()))
-                problems.push(`${who} calls ${call.name}.`);
+            if (isWrite(call)) problems.push(`${who} calls ${call.rawName}.`);
             else if (isBash(call) && !readOnly(command(call)))
                 problems.push(`${who} runs "${command(call)}".`);
         }

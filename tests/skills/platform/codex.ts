@@ -18,13 +18,9 @@ import {
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import {
-    resultText,
-    spawnTimed,
-    lines as streamLines,
-} from "../writing/agent-instructions/eval-lib.ts";
 import type { Adapter, RunRequest, SessionValues } from "./adapter.ts";
 import { type Env, withoutOtherMarkers } from "./detect.ts";
+import { resultText, spawnTimed, lines as streamLines } from "./lib.ts";
 import {
     hitUsageLimit,
     type Input,
@@ -243,6 +239,17 @@ const forcedStep = (skill: string): ToolStep => ({
     error: false,
 });
 
+// Ends each spawn_agent call whose thread the completed wait call `item`
+// reports on.
+function endSpawns(steps: Step[], item: CodexItem, at: number): void {
+    const threads = Object.keys(item.agents_states ?? {});
+    for (const step of steps) {
+        if (step.kind !== "subagent" || step.end !== undefined) continue;
+        const own = step.input.receiver_thread_ids as string[];
+        if (own.some((thread) => threads.includes(thread))) step.end = at;
+    }
+}
+
 // The run record of the `--json` events of a run so far, with no model and
 // no subagents. Each `codex exec` and `codex exec resume` process starts with
 // a `thread.started` event and numbers its items from `item_0`, so the steps
@@ -251,7 +258,11 @@ const forcedStep = (skill: string): ToolStep => ({
 // starts with one `skill-load` step for it. The last message is the last
 // agent message of the last turn, when that turn completed. A run whose last
 // turn did not complete gives the `error` outcome. The adapter sets
-// `timeout` and the early stop.
+// `timeout` and the early stop. `at` and `end` of a tool step are the
+// numbers of its first and its completed event. The events have no
+// messages: a call starts a new message when a result or an agent message
+// came after the start of the call before it. A spawn_agent call ends with
+// the wait call that gives the report of its thread.
 export function parseCodexEvents(
     lines: string[],
     options: ParseOptions,
@@ -264,8 +275,10 @@ export function parseCodexEvents(
     let ended: CodexEvent | undefined;
     let usage: Record<string, number> = {};
     let limit = false;
+    let messages = 0;
+    let newMessage = true;
 
-    for (const event of events) {
+    events.forEach((event, at) => {
         if (event.type === "thread.started") process++;
         if (event.type === "turn.started") {
             turnText = "";
@@ -278,28 +291,41 @@ export function parseCodexEvents(
         const message = event.message ?? event.error?.message ?? "";
         if (hitUsageLimit(message)) limit = true;
         const item = event.item;
-        if (!item || !event.type?.startsWith("item.")) continue;
+        if (!item || !event.type?.startsWith("item.")) return;
         if (item.type === "agent_message") {
             if (event.type === "item.completed" && item.text) {
                 steps.push({ kind: "text", text: item.text });
                 turnText = item.text;
+                newMessage = true;
             }
-            continue;
+            return;
         }
         const call = itemCall(item, options.skill);
-        if (!call) continue;
+        if (!call) return;
         const id = process > 1 ? `${item.id}@${process}` : (item.id ?? "");
         let step = calls.get(id);
         if (!step) {
-            step = { ...call, id, output: null, error: false };
+            if (newMessage) messages++;
+            newMessage = false;
+            step = {
+                ...call,
+                id,
+                output: null,
+                error: false,
+                message: `message-${messages}`,
+                at,
+            };
             steps.push(step);
             calls.set(id, step);
         }
         Object.assign(step, call);
         if (event.type === "item.completed") {
             Object.assign(step, itemResult(item));
+            newMessage = true;
+            if (step.rawName !== "spawn_agent") step.end = at;
+            if (step.rawName === "wait") endSpawns(steps, item, at);
         }
-    }
+    });
 
     const completed = ended?.type === "turn.completed";
     // Codex gives the input tokens with the cached input tokens in them, and
@@ -603,16 +629,18 @@ async function checkLogin(env: Env): Promise<void> {
     }
 }
 
-type CommandRequest = Pick<RunRequest, "model" | "effort">;
+type CommandRequest = Pick<RunRequest, "model" | "effort" | "noSubagents">;
 
 // The model and effort flags. With the effort `default`, the command gives no
-// effort, so that the run uses the default of the model.
+// effort, so that the run uses the default of the model. A run with no
+// subagents turns off the feature of the subagent tools.
 const valueFlags = (request: CommandRequest) => [
     "-m",
     request.model,
     ...(request.effort === "default"
         ? []
         : ["-c", `model_reasoning_effort=${request.effort}`]),
+    ...(request.noSubagents ? ["-c", "features.multi_agent=false"] : []),
 ];
 
 // The command of the first turn of a run. A forced Skill gets a Markdown link

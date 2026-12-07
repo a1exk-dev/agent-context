@@ -13,6 +13,8 @@ export type RunRequest = {
     skill: string;
     // Forces the Skill under test, for a test that needs the Skill.
     force: boolean;
+    // Denies the subagent tool, for a test of a harness with no subagents.
+    noSubagents?: boolean;
     // The environment of the test, for example a PATH with stub commands.
     // The adapter removes the markers of the other harnesses and sets the
     // temporary home.

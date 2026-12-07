@@ -11,11 +11,11 @@
 // cspell:ignore Smal
 
 import {
+    claudeEnv,
     type LoadRequest,
     loadRun,
     loadTestMain,
 } from "../../platform/legacy.ts";
-import { claudeEnv } from "../../writing/agent-instructions/eval-lib.ts";
 import { HERE, loadDecision, prepare } from "./eval-lib.ts";
 
 const USAGE = `Run the common-changelog load test with \`claude -p\`.

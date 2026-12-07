@@ -16,20 +16,20 @@
 import { mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import {
+    claudeEnv,
     type LoadRequest,
     legacyValues,
     loadResults,
     loadRun,
 } from "../../platform/legacy.ts";
 import {
-    claudeEnv,
     integerOption,
     jobsOption,
     readOptions,
     runPool,
     usageError,
     writeJson,
-} from "../agent-instructions/eval-lib.ts";
+} from "../../platform/lib.ts";
 import { HERE, prepare, type Setup, SKILL_DIR } from "./eval-lib.ts";
 import { loadDecision } from "./load-decision.ts";
 

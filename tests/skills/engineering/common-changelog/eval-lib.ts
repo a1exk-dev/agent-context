@@ -16,11 +16,8 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readEvalsIn } from "../../platform/legacy.ts";
-import {
-    git,
-    type ToolCall,
-} from "../../writing/agent-instructions/eval-lib.ts";
+import { readEvalsIn, type ToolCall } from "../../platform/legacy.ts";
+import { git } from "../../platform/lib.ts";
 import { gitCommands } from "../git-commit/eval-lib.ts";
 
 export const HERE = dirname(fileURLToPath(import.meta.url));

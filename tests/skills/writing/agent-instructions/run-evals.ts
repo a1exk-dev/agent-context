@@ -1,139 +1,77 @@
-// Runs the agent-instructions output tests with `claude -p`.
+// Runs the agent-instructions output tests on the harness of the session.
 //
 // Each run starts from a fresh copy of project/ in a temporary folder outside
-// this repository, so no CLAUDE.md or AGENTS.md of this repository loads.
-// `--setting-sources project,local` keeps user skills and user memory out.
+// this repository, so no CLAUDE.md or AGENTS.md of this repository loads. The
+// platform module starts the run in a temporary home with only the login of
+// the harness. A run with the Skill forces the Skill and gets OUTPUT_TEST
+// after the request.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { writeJson } from "../../platform/lib.ts";
 import {
-    type ClaudeEvent,
-    claudeEnv,
+    outputRun,
+    outputTestMain,
+    type RunContext,
+    runLine,
+} from "../../platform/loops.ts";
+import {
     collectChanges,
     collectTmp,
     type Eval,
-    FORCE_SKILL,
-    hitUsageLimit,
-    integerOption,
-    jobsOption,
-    parseJsonLines,
+    OUTPUT_TEST,
     prepare,
     readEvals,
-    readOptions,
-    renderTranscript,
-    runPool,
-    spawnTimed,
+    SKILL,
+    SKILL_NAME,
     writeMetadata,
-    writeTiming,
 } from "./eval-lib.ts";
 
-const USAGE = `Run the agent-instructions output tests with \`claude -p\`.
+const USAGE = `Run the agent-instructions output tests on the harness of the session.
 
 Usage:
   bun run-evals.ts --out <iteration-dir> [--ids 1,3] [--configs with_skill,without_skill]
-                   [--jobs 5] [--model claude-opus-5-5] [--effort medium] [--timeout 3600]`;
+                   [--platform claude] [--jobs 5] [--model <model>] [--effort <effort>] [--timeout 1800]`;
 
-type Options = { out: string; model: string; effort: string; timeout: number };
-
-async function run(ev: Eval, config: string, options: Options) {
-    const runDir = join(options.out, `eval-${ev.name}`, config, "run-1");
-    const outputs = join(runDir, "outputs");
-    mkdirSync(outputs, { recursive: true });
+async function run(ev: Eval, config: string, out: string, context: RunContext) {
+    const evalDir = join(out, `eval-${ev.name}`);
+    const runDir = join(evalDir, config, "run-1");
     const withSkill = config === "with_skill";
     const { work, startCommit, tmp } = await prepare(
         ev,
-        withSkill,
+        withSkill ? (dir) => context.adapter.installSkill(dir, SKILL) : null,
         `ai-eval-${String(ev.id).padStart(2, "0")}-${config}-`,
     );
-    const cmd = [
-        "claude",
-        "-p",
-        ev.prompt,
-        "--output-format",
-        "stream-json",
-        "--verbose",
-        "--setting-sources",
-        "project,local",
-        "--permission-mode",
-        "bypassPermissions",
-        "--model",
-        options.model,
-    ];
-    if (options.effort) cmd.push("--effort", options.effort);
-    if (withSkill) cmd.push("--append-system-prompt", FORCE_SKILL);
-    if (ev.disallowed_tools?.length) {
-        cmd.push("--disallowedTools", ...ev.disallowed_tools);
-    }
-    const { proc, exited } = spawnTimed(
-        cmd,
+    const done = await outputRun(
+        context,
         {
-            cwd: work,
-            env: { ...claudeEnv(), TMPDIR: tmp },
-            stdout: "pipe",
-            stderr: "pipe",
+            prompt: withSkill ? `${ev.prompt}\n\n${OUTPUT_TEST}` : ev.prompt,
+            work,
+            skill: SKILL_NAME,
+            force: withSkill,
+            env: { ...process.env, TMPDIR: tmp },
+            noSubagents: ev.no_subagents ?? false,
         },
-        options.timeout,
+        runDir,
     );
-    const [raw, stderr] = await Promise.all([
-        new Response(proc.stdout).text(),
-        new Response(proc.stderr).text(),
-    ]);
-    const { timedOut, seconds: duration } = await exited;
-
-    writeFileSync(join(runDir, "transcript.jsonl"), raw);
-    const err = timedOut ? "timeout" : stderr;
-    if (err) writeFileSync(join(runDir, "stderr.txt"), err);
-    const events = parseJsonLines<ClaudeEvent>(raw);
-    writeFileSync(join(runDir, "transcript.md"), renderTranscript(events));
-    const result = events.findLast((event) => event.type === "result");
-    writeFileSync(join(outputs, "report.md"), result?.result ?? "");
+    const outputs = join(runDir, "outputs");
     await collectChanges(work, startCommit, outputs);
     collectTmp(tmp, outputs);
-    const usage = result?.usage ?? {};
-    const tokens = [
-        "input_tokens",
-        "output_tokens",
-        "cache_read_input_tokens",
-        "cache_creation_input_tokens",
-    ].reduce((sum, key) => sum + (usage[key] ?? 0), 0);
-    writeTiming(runDir, tokens, duration, {
-        cost_usd: result?.total_cost_usd ?? null,
-        work_dir: work,
+    // grade.ts reads the saved files of the run by the TMPDIR of the run.
+    const timing = join(runDir, "timing.json");
+    writeJson(timing, {
+        ...JSON.parse(readFileSync(timing, "utf8")),
         tmp_dir: tmp,
     });
-    writeMetadata(join(options.out, `eval-${ev.name}`), ev);
-    const limit = hitUsageLimit(raw);
-    if (limit) {
+    if (done.record.outcome === "error" || done.record.outcome === "timeout")
         writeFileSync(
-            join(runDir, "LIMIT_HIT"),
-            "The run hit the usage limit. Do not grade it.\n",
+            join(runDir, "INCOMPLETE"),
+            `The run ended with the outcome ${done.record.outcome}. Run it again.\n`,
         );
-    }
-    return `${ev.name}/${config}: ${duration.toFixed(0)}s, result=${result ? "yes" : "no"}${limit ? ", LIMIT HIT" : ""}`;
+    writeMetadata(evalDir, ev);
+    return runLine(`${ev.name}/${config}`, done);
 }
 
 if (import.meta.main) {
-    const values = readOptions(USAGE, {
-        out: { type: "string" },
-        ids: { type: "string", default: "" },
-        configs: { type: "string", default: "with_skill,without_skill" },
-        jobs: { type: "string", default: "5" },
-        model: { type: "string", default: "claude-opus-5-5" },
-        effort: { type: "string", default: "" },
-        timeout: { type: "string", default: "3600" },
-    });
-    const jobs = jobsOption(USAGE, values.jobs);
-    const options: Options = {
-        out: values.out,
-        model: values.model,
-        effort: values.effort,
-        timeout: integerOption(USAGE, "timeout", values.timeout),
-    };
-    const configs = values.configs.split(",");
-    const runs = readEvals(values.ids).flatMap((ev) =>
-        configs.map((config) => ({ ev, config })),
-    );
-    await runPool(runs, jobs, async ({ ev, config }) => {
-        console.log(await run(ev, config, options));
-    });
+    await outputTestMain(USAGE, readEvals, run);
 }
