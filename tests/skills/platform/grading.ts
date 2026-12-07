@@ -150,8 +150,19 @@ export async function gradeRun(
     let line = `${label}: graded`;
     try {
         const mode = grading.mode;
-        // The script step writes script-grading.json, an input file.
-        if (mode.kind === "confirmers") mode.script(runDir);
+        // The script step writes script-grading.json, an input file. A
+        // status other than "graded" refuses the run, for example
+        // COPY_CHANGED of wtf.
+        if (mode.kind === "confirmers") {
+            mode.script(runDir);
+            const { status } = JSON.parse(
+                readFileSync(join(runDir, "script-grading.json"), "utf8"),
+            ) as { status: string };
+            if (status !== "graded")
+                throw new NotGraded(
+                    `The script step gave the status ${status}.`,
+                );
+        }
         const graderText = readFileSync(grading.graderFile, "utf8");
         const files = filesText(runDir, grading.inputs(runDir));
         if (mode.kind === "direct") {

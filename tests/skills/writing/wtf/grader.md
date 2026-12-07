@@ -1,13 +1,14 @@
 # Grader for the wtf output tests
 
-You grade the llm statements of one run of one output test. This is a read-only task, except for the `llm-grading.json` file that you write.
+You grade the llm statements of one run of one output test.
 
-`grade.ts` decides the script statements. Before you start, `grade.ts` wrote `script-grading.json` in the run folder. Grade only the statements in its `llm` list.
+`grade.ts` decides the script statements. Before the grader starts, it wrote `script-grading.json`. Grade only the statements in its `llm` list.
 
 ## Inputs
 
-- The run folder: `<iteration>/eval-<name>/<configuration>/run-1/`.
-- `eval_metadata.json` in the folder 2 levels above the run folder. It gives these items of the test:
+The prompt holds each of these files after the heading `# File: <path>`. Each path starts at the run folder `<iteration>/eval-<name>/<configuration>/run-1/`.
+
+- `../../eval_metadata.json`: the items of the test:
   - `messages`: the text of each original message, in sequence.
   - `arguments`: the text after the call of the Skill in the last turn of a run with the Skill, for example `Q2` in `/wtf Q2`. The runner forces the Skill with these arguments. A run of the configuration `without_skill` sends the `baseline` turn in place of the call.
   - `question`: the question that the original message asks the Operator, or null.
@@ -45,9 +46,9 @@ Each test can add its own statements:
 - 7.1: The rewrite covers the first message, about the 0.4.0 release, and not the second message, about the README typo.
 - 8.1: The rewrite uses only the method "shorter text". It adds no new example, no explanation of a term, and no new term. A "no" needs a quote of the new example, the explanation, or the new term.
 
-## When you write the result
+## The result
 
-1. Write `llm-grading.json` in the run folder in this form. Give one item in `statements` for each statement of the `llm` list.
+The result is the JSON object of `llm-grading.json` in this form. Give one item in `statements` for each statement of the `llm` list.
 
 ```json
 {
@@ -62,37 +63,10 @@ Each test can add its own statements:
 }
 ```
 
-2. Before you reply, read "When you find your model and effort" in `skills/writing/agent-instructions/references/review.md`.
-3. Reply. Write your model line as line 1. After the model line, give one line for each statement that has a "no". Give its id and the item of each "no".
+## Confirmer prompt
 
-## When the grader answers "no" for a statement
+You examine one statement of an output test of the wtf Skill. A grader answered "no" for the items below.
 
-This section is for the main agent, not for the grader.
+The rewrite is the text of the main agent in `transcript.md`. `../../eval_metadata.json` gives the original messages, the question, and the fact list.
 
-For each llm statement with a "no", start 2 new Confirmer subagents. Give each Confirmer only the statement, the items with "no" and their quotes, and the run folder. Do not give the reason of the grader. Use this prompt:
-
-```text
-You examine one statement of an output test of the wtf Skill. This is a read-only task.
-
-Statement: <text of the statement>
-Run folder: <absolute path of the run folder>
-Items, each with its quote:
-<one line for each item with "no": the item, then its quote in quotation marks>
-
-The rewrite is the text of the main agent in transcript.md of the run folder. eval_metadata.json, 2 folders above the run folder, gives the original messages, the question, and the fact list.
-For each item, read these files. Answer "yes" when the item does not obey the statement. Answer "no" when the item obeys the statement.
-Before you reply, read "When you find your model and effort" in <absolute path of skills/writing/agent-instructions/references/review.md>.
-Write your model line as line 1 of your reply.
-After the model line, give one line for each item: the item, "yes" or "no", and one sentence.
-```
-
-Then write `confirmers.json` in the run folder. For each statement, give one item for each Confirmer. Set `agrees` to true when the Confirmer answered "yes" for one or more items.
-
-```json
-{
-  "W5": [
-    {"agrees": true, "reason": "<the sentence of the Confirmer>"},
-    {"agrees": false, "reason": "<the sentence of the Confirmer>"}
-  ]
-}
-```
+For each item, examine the input files. Answer "yes" when the rewrite does not obey the item. Answer "no" when the rewrite obeys the item.
