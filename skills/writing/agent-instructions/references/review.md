@@ -340,7 +340,11 @@ Select no output test, no load test, and no manual check for a list file. When e
 3. Select the touched manual checks. A manual check is touched when a new or changed rule changes its human path. Read the setup and the pass criteria of each check to decide. If you are not sure, select the check.
 4. If the change makes a new human path that no manual check examines, add a manual check for that path. Write its setup and its pass criteria in the form of the other manual checks of the project. Then select the new check.
 5. For each selected test, record the new or changed rule that it examines. The end-of-run report gives these rules.
-6. Run only the selected output tests. Give their identifiers to the runner of the project, for example with `--ids 3,7`. Do not run all output tests, because the full set costs too many tokens for one change. Run each test as the `README.md` of the tests tells you. Then grade each test as that `README.md` tells you.
+6. Run only the selected output tests. Give their identifiers to the runner of the project, for example with `--ids 3,7`. Do not run all output tests, because the full set costs too many tokens for one change. Run each test as the `README.md` of the tests tells you. Then grade each test as that `README.md` tells you. Also obey these rules:
+   - Run the output tests, the load test, and the manual checks only on your platform. Do not install a different platform for these tests.
+   - When the runner of the project cannot start your platform, add your platform to the runner. Also add your platform to each script that grades the tests. Then run the selected tests.
+   - When the runner accepts a model and an effort, give your model and your effort to the runner. Find these values as "When you find your model and effort" tells you. Do not give a value that is `unknown`.
+   - Start each subagent that grades a test as "When you start a subagent" tells you. Also start each confirmer of a grade in this way.
 7. Run the load test only when the change edits the `description` of a Skill. Only the `description` changes the result of the load test.
 8. Run each selected manual check 1 time, as "When you run a manual check" tells you.
 9. When a test fails, correct the text one time. Then do these checks on the text that the correction changed:
