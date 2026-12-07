@@ -11,7 +11,7 @@ An output test shows if a `wtf` rewrite is clearer than the original message, an
 | `evals.json` | The 8 output tests: the messages, the arguments of the call, the question, the fact list, and the statements of each test. |
 | `fixtures/messages/` | The messages of the tests. Messages 1 to 4 are copies of the 4 messages of the prototype `prototypes/wtf-rewrite.html` on the branch `prototype/wtf-rewrite`. |
 | `project/` | The sample project. Each run starts from a copy. |
-| `run-evals.ts` | Runs the output tests, with and without the Skill. |
+| `run-evals.ts` | Runs the output tests with the Skill. With `--configs with_skill,without_skill`, it also runs the baseline without the Skill. |
 | `eval-lib.ts` | Reads the tests of `evals.json` and their messages. |
 | `assertions.ts` | The script checks, and the check of the copy turns. |
 | `load-requests.json` | The 11 requests of the load test, each with the expected result. |
@@ -68,7 +68,7 @@ The runner has no default model and no default effort. `--model` and `--effort` 
 `timing.json` of each turn and the result file of the load test keep the requested and the actual model and effort of each run and of each subagent. For each actual value that differs from its requested value, the runner prints one warning line. The run still counts. Claude Code does not report the effort of a run, so the runner does not compare the effort on Claude Code.
 
 - `--ids` selects tests. With no `--ids`, the runner runs the 8 tests.
-- `--configs with_skill` skips the baseline.
+- By default, the runner runs only `with_skill`. Run the baseline only when the tests of the Skill change. Then give `--configs with_skill,without_skill`.
 - The runner runs a maximum of 5 runs at the same time (`--jobs 5`). It refuses a `--jobs` value above 5.
 - When a turn hits the usage limit, the runner writes a `LIMIT_HIT` file in the folder of that turn. Run that test again later.
 
@@ -87,7 +87,7 @@ Start each grader and each Confirmer as "When you start a subagent" in `skills/w
 
 ### Compare with the baseline
 
-`script-grading.json` gives the word counts of the messages and of the rewrite in `words`. Compare the word counts and the W5 facts of the baseline with the runs with the Skill. The stop rule uses only the runs with the Skill: stop when each statement is true. After 5 rounds, stop and report each statement that is still false.
+`script-grading.json` gives the word counts of the messages and of the rewrite in `words`. When you run the baseline, compare the word counts and the W5 facts of the baseline with the runs with the Skill. The stop rule uses only the runs with the Skill: stop when each statement is true. After 5 rounds, stop and report each statement that is still false.
 
 ## Load tests
 

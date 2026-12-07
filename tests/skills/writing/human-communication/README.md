@@ -7,7 +7,7 @@ The section "Testing Decisions" of [Spec: human-communication Skill](https://git
 | `project/` | Sample project. Each output test starts from a copy. See [The sample project](#the-sample-project). |
 | `evals.json` | The 38 output tests: request, setup, `expect`, and statements. See [The output tests](#the-output-tests). |
 | `overlays/` | The files that a test copies over `project/`, one folder for each test that names it in `setup.overlay`. Examples are the `AGENTS.md` of test 22 and the fixture Skill `setup-ci` of test 23. |
-| `run-evals.ts` | Runs the output tests on the harness of the session, with and without the Skill. |
+| `run-evals.ts` | Runs the output tests on the harness of the session, with the Skill. With `--configs with_skill,without_skill`, it also runs the baseline without the Skill. |
 | `eval-lib.ts` | The tests of `evals.json`, the temporary copy of the project, and the copy of the outputs before the runner deletes the copy. The runs, the run record, the question host, and the loops come from the platform module `tests/skills/platform/`. |
 | `git-state.ts` | The Git state before and after a run. |
 | `human-text.ts` | The human text of a run, and the word and sentence checks of U2. |
@@ -43,7 +43,7 @@ bun tests/skills/writing/human-communication/run-evals.ts --out /tmp/hc-evals/it
 
 `timing.json` of each run and the result file of the load test keep the requested and the actual model and effort of each run and of each subagent. For each actual value that differs from its requested value, the runner prints one warning line. The run still counts. Claude Code does not report the effort of a run, so the runner does not compare the effort on Claude Code.
 
-The runner runs a maximum of 5 runs at the same time (`--jobs 5`), and refuses a `--jobs` value above 5. When a run hits the usage limit, the runner writes a `LIMIT_HIT` file in the folder of the run. Run that test again later. `--configs with_skill` skips the baseline.
+The runner runs a maximum of 5 runs at the same time (`--jobs 5`), and refuses a `--jobs` value above 5. When a run hits the usage limit, the runner writes a `LIMIT_HIT` file in the folder of the run. Run that test again later. By default, the runner runs only `with_skill`. Run the baseline only when the tests of the Skill change. Then give `--configs with_skill,without_skill`.
 
 Each run folder has the raw files of the harness in `raw/`, the run record in `run-record.json`, and `transcript.md`, which the runner makes from the run record. `grade.ts` and the grader read only the run record, `transcript.md`, and the files in `outputs/`.
 

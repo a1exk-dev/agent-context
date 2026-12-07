@@ -27,8 +27,11 @@ import { collectGitState, renderGitState } from "./git-state.ts";
 const USAGE = `Run the semver output tests on the harness of the session.
 
 Usage:
-  bun run-evals.ts --out <iteration-dir> [--ids 17,18] [--configs with_skill,without_skill]
-                   [--platform claude] [--jobs 5] [--model <model>] [--effort <effort>] [--timeout 1800]`;
+  bun run-evals.ts --out <iteration-dir> [--ids 17,18] [--configs with_skill]
+                   [--platform claude] [--jobs 5] [--model <model>] [--effort <effort>] [--timeout 1800]
+
+--configs runs only with_skill by default. Run the baseline only when the tests
+of the Skill change: give --configs with_skill,without_skill.`;
 
 function saveGitState(work: string, outputs: string, name: string) {
     const state = collectGitState(work);
