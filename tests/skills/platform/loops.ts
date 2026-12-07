@@ -167,6 +167,17 @@ export function runLine(
     );
 }
 
+// Each pair of a test and a configuration that the runner runs. Without
+// `--configs`, the runner runs only `with_skill`, so that a matrix does not
+// pay for a baseline by mistake.
+export function outputRuns<E>(
+    evals: E[],
+    configs: string | undefined,
+): { ev: E; config: string }[] {
+    const names = (configs ?? "with_skill").split(",");
+    return evals.flatMap((ev) => names.map((config) => ({ ev, config })));
+}
+
 // The command line of an output-test runner: reads the flags and runs each
 // selected test in each configuration.
 export async function outputTestMain<E>(
@@ -182,7 +193,7 @@ export async function outputTestMain<E>(
     const values = readOptions(usage, {
         out: { type: "string" },
         ids: { type: "string", default: "" },
-        configs: { type: "string", default: "with_skill,without_skill" },
+        configs: { type: "string" },
         jobs: { type: "string", default: "5" },
         platform: { type: "string" },
         model: { type: "string" },
@@ -191,10 +202,7 @@ export async function outputTestMain<E>(
     });
     const jobs = jobsOption(usage, values.jobs);
     const context = await startContext(usage, values);
-    const configs = values.configs.split(",");
-    const runs = readEvals(values.ids).flatMap((ev) =>
-        configs.map((config) => ({ ev, config })),
-    );
+    const runs = outputRuns(readEvals(values.ids), values.configs);
     await runPool(runs, jobs, async ({ ev, config }) => {
         console.log(await run(ev, config, values.out, context));
     });

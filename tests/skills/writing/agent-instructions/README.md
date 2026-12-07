@@ -11,7 +11,7 @@ Section 12 "Eval plan" of [Spec: agent-instructions skill](https://github.com/a1
 | `assertions.ts` | The `script` statement checks by id, and the lists that the LLM grader examines. |
 | `process.ts` | The process statements [3a], [3c], and [10.2], and the review statements [1], [2], and [4]. See [The review statements](#the-review-statements). |
 | `load-requests.json` | The 20 load-test requests, each with the expected result. |
-| `run-evals.ts` | Runs the output tests on the harness of the session, with and without the Skill. |
+| `run-evals.ts` | Runs the output tests on the harness of the session, with the Skill. With `--configs with_skill,without_skill`, it also runs the baseline without the Skill. |
 | `run-load-test.ts` | Runs the load test on the harness of the session. It gives the load decision. |
 | `eval-lib.ts` | The test project, the text after the request of an output-test run, and the output files that `grade.ts` reads. `eval-lib.test.ts` tests the text and the load decision. The runs, the run record, and the loops come from the platform module `tests/skills/platform/`. |
 | `grader.md` | Instructions for the grader subagent that checks the `llm` and `advisory` statements, and the Confirmer prompt. |
@@ -35,7 +35,7 @@ The runner reads the main session only when the runs use the harness of the main
 
 ```sh
 bun tests/skills/writing/agent-instructions/run-evals.ts --out /tmp/ai-evals/iteration-1
-bun tests/skills/writing/agent-instructions/run-evals.ts --out /tmp/ai-evals/iteration-2 --ids 1,10 --configs with_skill
+bun tests/skills/writing/agent-instructions/run-evals.ts --out /tmp/ai-evals/iteration-2 --ids 1,10 --configs with_skill,without_skill
 bun tests/skills/writing/agent-instructions/run-evals.ts --out /tmp/ai-evals/iteration-3 --platform opencode --model anthropic/claude-opus-5-5 --effort high
 bun tests/skills/writing/agent-instructions/run-load-test.ts --out /tmp/ai-evals/iteration-1/load-test.json
 ```
@@ -45,6 +45,8 @@ bun tests/skills/writing/agent-instructions/run-load-test.ts --out /tmp/ai-evals
 `timing.json` of each run gives the cost of the run in US dollars in `cost_usd`. The result file of the load test gives the cost of each run of a request in `cost_usd`. A harness that gives no cost gives `null`. Codex gives no cost.
 
 Each script runs a maximum of 5 runs at the same time (`--jobs 5`), and refuses a `--jobs` value above 5. When an output run hits the usage limit, the runner writes a `LIMIT_HIT` file in the folder of the run. When an output run ends with an error or a timeout, the runner writes an `INCOMPLETE` file. When a load-test run hits the usage limit, the load test stops with an error. Run that test again later.
+
+By default, the runner runs only `with_skill`. Run the baseline only when the tests of the Skill change. Then give `--configs with_skill,without_skill`.
 
 Each run folder has the raw files of the harness in `raw/`, the run record in `run-record.json`, and `transcript.md`, which the runner makes from the run record. `grade.ts` and the grader read the tool calls and the final message only from the run record. Use a new output folder for each new run, so that old records do not count as new results.
 

@@ -7,7 +7,7 @@ The section "Testing Decisions" of [Spec: common-changelog Skill](https://github
 | `project/` | Sample project. Each output test starts from a copy. Its Changelog policy is the default. |
 | `fixtures/<test>/` | Files that replace or add project files for one or more tests. |
 | `evals.json` | The output tests: request, setup, and statements. `common_assertions` (C1 to C6) apply to each test. |
-| `run-evals.ts` | Runs the output tests on the harness of the session, with and without the Skill. |
+| `run-evals.ts` | Runs the output tests on the harness of the session, with the Skill. With `--configs with_skill,without_skill`, it also runs the baseline without the Skill. |
 | `load-requests.json` | The 20 load requests of the description test, each with the expected result. Some requests also give `steps` for the test repository. |
 | `run-load-test.ts` | Runs the load test on the harness of the session. `eval-lib.ts` gives the load decision. |
 | `eval-lib.ts` | The test repository, the repository state, the tool-call audit, and the load decision. `eval-lib.test.ts` tests them. The runs, the run record, and the loops come from the platform module `tests/skills/platform/`. |
@@ -32,7 +32,7 @@ bun tests/skills/engineering/common-changelog/run-evals.ts --out /tmp/cc-evals/i
 `timing.json` of each run gives the cost of the run in US dollars in `cost_usd`. The result file of the load test gives the cost of each run of a request in `cost_usd`. A harness that gives no cost gives `null`. Codex gives no cost.
 
 
-The runner runs a maximum of 5 runs at the same time (`--jobs 5`), and refuses a `--jobs` value above 5. When a run hits the usage limit, the runner writes a `LIMIT_HIT` file in the folder of the run. Run that test again later.
+The runner runs a maximum of 5 runs at the same time (`--jobs 5`), and refuses a `--jobs` value above 5. When a run hits the usage limit, the runner writes a `LIMIT_HIT` file in the folder of the run. Run that test again later. By default, the runner runs only `with_skill`. Run the baseline only when the tests of the Skill change. Then give `--configs with_skill,without_skill`.
 
 For a run with the Skill, the runner puts the Skill in the Skill folder of the harness, for example `.claude/skills/common-changelog/`. The runner also forces the Skill. On Claude Code, the prompt starts with `/common-changelog`. On OpenCode 2, the prompt request attaches the Skill in `skills`.
 

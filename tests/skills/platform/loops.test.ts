@@ -9,6 +9,7 @@ import {
     loadRun,
     loadStop,
     outputRun,
+    outputRuns,
     type RunContext,
     readEvalsIn,
     summarize,
@@ -28,6 +29,22 @@ describe("ADAPTERS", () => {
             ["claude", "claude"],
             ["codex", "codex"],
             ["opencode", "opencode"],
+        ]);
+    });
+});
+
+describe("outputRuns", () => {
+    it("runs only with_skill when the Operator gives no --configs", () => {
+        expect(outputRuns([1, 2], undefined)).toEqual([
+            { ev: 1, config: "with_skill" },
+            { ev: 2, config: "with_skill" },
+        ]);
+    });
+
+    it("runs the baseline with --configs with_skill,without_skill", () => {
+        expect(outputRuns([1], "with_skill,without_skill")).toEqual([
+            { ev: 1, config: "with_skill" },
+            { ev: 1, config: "without_skill" },
         ]);
     });
 });

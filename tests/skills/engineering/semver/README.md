@@ -7,7 +7,7 @@ The section "Testing Decisions" of [Spec: semver Skill](https://github.com/a1exk
 | `project/` | Sample project. Each output test starts from a copy. It has `CHANGELOG.md`, `package.json` at version 1.2.0, and the default Semver policy with `Finish approval: automatic`. |
 | `fixtures/<name>/` | Files that replace or add project files for one or more tests. `fixtures/merge-commit/` has the policy with `Development merge: merge commit`. `fixtures/finish-local/` has the policy with `Finish mode: local`. |
 | `evals.json` | The output tests: request, setup, and statements. `common_assertions` (V1 to V6) apply to each test. Each statement is `{id, text, grader}`. A `script` statement also names its `check` in `assertions.ts` and gives its `args`. |
-| `run-evals.ts` | Runs the output tests on the harness of the session, with and without the Skill. |
+| `run-evals.ts` | Runs the output tests on the harness of the session, with the Skill. With `--configs with_skill,without_skill`, it also runs the baseline without the Skill. |
 | `load-requests.json` | The 20 load requests of the description test, each with the expected result. |
 | `run-load-test.ts` | Runs the load test on the harness of the session. `eval-lib.ts` gives the load decision. |
 | `eval-lib.ts` | The test repository, the fake `gh` on `PATH`, and the audit of the commands of a run. The runs, the run record, and the loops come from the platform module `tests/skills/platform/`. |
@@ -39,7 +39,7 @@ bun tests/skills/engineering/semver/run-evals.ts --out /tmp/semver-evals/iterati
 `timing.json` of each run gives the cost of the run in US dollars in `cost_usd`. The result file of the load test gives the cost of each run of a request in `cost_usd`. A harness that gives no cost gives `null`. Codex gives no cost.
 
 
-The runner runs a maximum of 5 runs at the same time (`--jobs 5`), and refuses a `--jobs` value above 5. When a run hits the usage limit, the runner writes a `LIMIT_HIT` file in the folder of the run. Run that test again later. `--configs with_skill` skips the baseline.
+The runner runs a maximum of 5 runs at the same time (`--jobs 5`), and refuses a `--jobs` value above 5. When a run hits the usage limit, the runner writes a `LIMIT_HIT` file in the folder of the run. Run that test again later. By default, the runner runs only `with_skill`. Run the baseline only when the tests of the Skill change. Then give `--configs with_skill,without_skill`.
 
 Each run folder has the raw files of the harness in `raw/`, for example the export of each OpenCode session in `raw/sessions/`, the run record in `run-record.json`, and `transcript.md`, which the runner makes from the run record. `grade.ts` and the grader read the tool calls and the final message only from the run record.
 
