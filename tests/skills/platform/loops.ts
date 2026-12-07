@@ -16,6 +16,7 @@ import {
 } from "../writing/agent-instructions/eval-lib.ts";
 import type { Adapter, RunRequest } from "./adapter.ts";
 import { claude } from "./claude.ts";
+import { codex } from "./codex.ts";
 import { detectPlatform, type Env, type Platform } from "./detect.ts";
 import {
     type RunRecord,
@@ -31,8 +32,8 @@ import {
     valueWarnings,
 } from "./values.ts";
 
-// The adapters that exist. Codex and OpenCode 2 come with their tickets.
-export const ADAPTERS: Partial<Record<Platform, Adapter>> = { claude };
+// The adapters that exist. OpenCode 2 comes with its ticket.
+export const ADAPTERS: Partial<Record<Platform, Adapter>> = { claude, codex };
 
 // Reads the tests of `<dir>/evals.json` with the given ids, or all tests with
 // no ids. Each test gets the common statements first.

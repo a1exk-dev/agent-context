@@ -25,6 +25,7 @@ import { type Env, withoutOtherMarkers } from "./detect.ts";
 import {
     hitUsageLimit,
     type Input,
+    type ParseOptions,
     type RunRecord,
     type Step,
     type SubagentRecord,
@@ -52,8 +53,6 @@ type ClaudeEvent = {
     is_error?: boolean;
     usage?: Record<string, number>;
 };
-
-export type ParseOptions = { skill: string; forced: boolean };
 
 const KINDS: Record<string, ToolKind> = {
     Bash: "shell",
