@@ -55,4 +55,5 @@ You grade one run of one output test. This is a read-only task, except for the `
 }
 ```
 
-6. Reply with one line: the pass count, and the text of each failed statement with a one-sentence reason.
+6. Before you reply, read "When you find your model and effort" in `skills/writing/agent-instructions/references/review.md`.
+7. Reply. Write your model line as line 1. After the model line, give one line: the pass count, and the text of each failed statement with a one-sentence reason.
