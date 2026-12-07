@@ -7,7 +7,8 @@
 // and its last turn is BASELINE. The platform module starts the session in
 // a temporary home with only the login of the harness, so wtf is the only
 // installed Skill. After the run, the runner copies the changed files to the
-// run folder and deletes the copy.
+// run folder and deletes the copy. Then the runner grades the run in the job
+// slot of that run.
 
 import {
     cpSync,
@@ -19,6 +20,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { type Grading, gradeRun } from "../../platform/grading.ts";
 import { writeJson } from "../../platform/lib.ts";
 import {
     outputRun,
@@ -38,12 +40,20 @@ import {
 } from "../human-communication/git-state.ts";
 import {
     type Eval,
+    graderInputs,
     HERE,
     readEvals,
     readMessages,
     SKILL,
     SKILL_NAME,
 } from "./eval-lib.ts";
+import { mergeStep, scriptStep } from "./grade.ts";
+
+export const GRADING: Grading = {
+    graderFile: join(HERE, "grader.md"),
+    inputs: graderInputs,
+    mode: { kind: "confirmers", script: scriptStep, merge: mergeStep },
+};
 
 const USAGE = `Run the wtf output tests on the harness of the session.
 
@@ -107,7 +117,9 @@ async function run(ev: Eval, config: string, out: string, context: RunContext) {
         force,
         env: process.env,
     });
+    const label = `${ev.name}/${config}`;
     let changed: string[] = [];
+    let line: string;
     try {
         writeJson(join(evalDir, "eval_metadata.json"), {
             eval_id: ev.id,
@@ -127,7 +139,7 @@ async function run(ev: Eval, config: string, out: string, context: RunContext) {
                 join(runDir, `copy-${i + 1}`),
                 session,
             );
-            console.log(runLine(`${ev.name}/${config}/copy-${i + 1}`, done));
+            console.log(runLine(`${label}/copy-${i + 1}`, done));
         }
         const done = await outputRun(
             context,
@@ -137,11 +149,14 @@ async function run(ev: Eval, config: string, out: string, context: RunContext) {
         );
         const after = saveGitState(work, outputs, "git-after");
         changed = changedFiles(before, after);
-        return runLine(`${ev.name}/${config}`, done);
+        line = runLine(label, done);
     } finally {
         await session.close();
         keepOutputs(root, work, changed, outputs);
     }
+    // The session is closed and the outputs are kept, so grade the run.
+    const grades = await gradeRun(context, GRADING, runDir, label);
+    return [line, ...grades].join("\n");
 }
 
 if (import.meta.main) await outputTestMain(USAGE, readEvals, run);

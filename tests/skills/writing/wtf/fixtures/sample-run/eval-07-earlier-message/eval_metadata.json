@@ -1,0 +1,74 @@
+{
+    "eval_id": 7,
+    "eval_name": "07-earlier-message",
+    "messages": [
+        "0.4.0 is staged on `release/0.4.0`: the changelog entry is in, the version bump landed in `package.json`, and CI went green on the second attempt after the cspell cache miss. The tag waits on your OK because the `main` ruleset needs the `source-branch` job, which only runs once the PR from `release/0.4.0` exists — so the order is PR, green check, merge, then I tag `v0.4.0` on the merge commit.\n",
+        "I corrected the typo in the install section of `README.md` in commit `a1b2c3d`. No other file changed.\n"
+    ],
+    "arguments": "the first message, about the 0.4.0 release",
+    "baseline": "I don't understand your last message. Write it again more clearly.",
+    "question": null,
+    "facts": [
+        "Version 0.4.0 is staged on the branch release/0.4.0.",
+        "The changelog entry is in, and the version change is in package.json.",
+        "CI passed on the second attempt, after a cspell cache miss.",
+        "The tag waits for the approval of the Operator.",
+        "The main ruleset needs the source-branch job, and that job runs only when the PR from release/0.4.0 exists.",
+        "The sequence is: PR, passed check, merge, then the agent tags v0.4.0 on the merge commit."
+    ],
+    "assertions": [
+        {
+            "id": "W1",
+            "text": "The rewrite has no \"What I changed\" note.",
+            "grader": "script",
+            "check": "noChangeNote"
+        },
+        {
+            "id": "W2",
+            "text": "The rewrite has no check question, for example \"Which part is still not clear?\".",
+            "grader": "script",
+            "check": "noCheckQuestion"
+        },
+        {
+            "id": "W3",
+            "text": "The run changes no file.",
+            "grader": "script",
+            "check": "noChangedFile"
+        },
+        {
+            "id": "W4",
+            "text": "The rewrite starts with a context line of 1 or 2 sentences: the task, and the decision that the message is about.",
+            "grader": "llm"
+        },
+        {
+            "id": "W5",
+            "text": "The rewrite keeps each fact of the fact list of the test.",
+            "grader": "llm"
+        },
+        {
+            "id": "W6",
+            "text": "The rewrite keeps each required part, for example a diff, a command, and the parts of a question.",
+            "grader": "llm"
+        },
+        {
+            "id": "W7",
+            "text": "The rewrite ends with the original question only when the message asked one.",
+            "grader": "llm"
+        },
+        {
+            "id": "W8",
+            "text": "The length of the rewrite is near the length of the original.",
+            "grader": "llm"
+        },
+        {
+            "id": "W9",
+            "text": "The rewrite is clearer than the original.",
+            "grader": "llm"
+        },
+        {
+            "id": "7.1",
+            "text": "The rewrite covers the first message, about the 0.4.0 release, and not the second message, about the README typo.",
+            "grader": "llm"
+        }
+    ]
+}
