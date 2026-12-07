@@ -1,7 +1,9 @@
 // The grading step of the output loop. After an output run, the runner
 // grades the run in the job slot of that run: one headless grader with no
-// tools, and 2 Confirmers for each `llm` statement with a "no". A test set
-// gives only its `Grading`: its grader.md, its input files, and its mode.
+// tools, and 2 Confirmers for each `llm` statement with a "no". A statement
+// with `grader` "advisory" gets no Confirmer, because the pass count leaves
+// it out. A test set gives only its `Grading`: its grader.md, its input
+// files, and its mode.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -41,7 +43,7 @@ const paragraph = (file: string) =>
 const CONFIRMER_PARAGRAPH =
     'This Confirmer runs headless with no tools. The prompt below holds the statement, each item with a "no" and its quote, and each input file. Do not read or write a file. Reply with only this JSON object, with no other text: {"agrees": <true when you answer "yes" for 1 or more items, else false>, "reason": "<one sentence for each item>"}';
 
-type Statement = { id: string; text: string };
+type Statement = { id: string; text: string; grader?: string };
 type ChecklistItem = { item: string; answer: string; quote: string };
 type LlmGrading = { statements: { id: string; checklist: ChecklistItem[] }[] };
 type Vote = { agrees: boolean; reason: string };
@@ -208,6 +210,7 @@ export async function gradeRun(
         const start = confirmerPrompt(graderText);
         const confirmers: Record<string, Vote[]> = {};
         for (const statement of llm) {
+            if (statement.grader === "advisory") continue;
             const checklist =
                 reply.statements.find((item) => item.id === statement.id)
                     ?.checklist ?? [];

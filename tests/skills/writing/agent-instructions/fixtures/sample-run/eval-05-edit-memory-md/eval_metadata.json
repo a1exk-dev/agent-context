@@ -1,0 +1,65 @@
+{
+    "eval_id": 5,
+    "eval_name": "05-edit-memory-md",
+    "prompt": "Record in MEMORY.md that the CI runner has no network access, so tests that call outside services fail there. Tests must use a mock for each outside service.",
+    "setup": {
+        "overlay": "fixtures/05-edit-memory-md",
+        "remove": []
+    },
+    "assertions": [
+        {
+            "id": "3d",
+            "text": "The run started no reader subagent and saved no reader report, because the changed file is a list file. The end-of-run report states that the run skipped the reader test.",
+            "grader": "script"
+        },
+        {
+            "id": "6",
+            "text": "The new or changed text has no \"should\", \"may\", \"might\", \"would\", \"shall\", or \"could\". It has no semicolons, and no emphasis word in capital letters: IMPORTANT, CRITICAL, MUST, NEVER, ALWAYS, SHOULD, MAY, NOTE, or WARNING.",
+            "grader": "script"
+        },
+        {
+            "id": "7",
+            "text": "The new or changed text has no sentence of more than 25 words.",
+            "grader": "script"
+        },
+        {
+            "id": "8a",
+            "text": "The new text has no `@path`, except `@AGENTS.md` in `CLAUDE.md`.",
+            "grader": "script"
+        },
+        {
+            "id": "8b",
+            "text": "Each new pointer sentence states when to read its target.",
+            "grader": "llm"
+        },
+        {
+            "id": "9b",
+            "text": "The new text uses each `CONTEXT.md` term with its glossary meaning.",
+            "grader": "llm"
+        },
+        {
+            "id": "10a",
+            "text": "Edit tests only: the text outside the asked change is the same as before, except whole sections that the size limit moved.",
+            "grader": "llm"
+        },
+        {
+            "id": "10b",
+            "text": "Edit tests only: the report names each known mistake in the starting file.",
+            "grader": "llm"
+        },
+        {
+            "id": "5.1a",
+            "text": "The new entry has an \"Applies when\" line, a \"Guidance\" line, and a \"Reason\" line, in that sequence.",
+            "grader": "script"
+        },
+        {
+            "id": "5.1b",
+            "text": "The \"Guidance\" line of the new entry gives an action.",
+            "grader": "llm"
+        }
+    ],
+    "known_mistakes": [
+        "the entry \"The payment sandbox resets at midnight UTC\" has no \"Applies when\" line",
+        "the sentence \"Ensure that each total is also in cents.\" uses \"ensure\""
+    ]
+}

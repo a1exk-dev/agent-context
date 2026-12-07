@@ -269,6 +269,42 @@ describe("gradeRun", () => {
         expect(lines[0]).toMatch(/^a\/with_skill: NOT GRADED: /);
     });
 
+    it("starts no Confirmer for a statement with grader advisory", async () => {
+        const advisory: Grading = {
+            ...grading(),
+            mode: {
+                kind: "confirmers",
+                script: (dir) =>
+                    writeFileSync(
+                        join(dir, "script-grading.json"),
+                        JSON.stringify({
+                            status: "graded",
+                            script: [],
+                            llm: [
+                                {
+                                    id: "A1",
+                                    text: "Advice.",
+                                    grader: "advisory",
+                                },
+                            ],
+                        }),
+                    ),
+                merge: () => {
+                    merged++;
+                },
+            },
+        };
+        await gradeRun(
+            contextWith([JSON.stringify({ statements: [no("A1")] })]),
+            advisory,
+            runDir,
+            "a/with_skill",
+        );
+        expect(calls).toHaveLength(1);
+        expect(JSON.parse(read("confirmers.json"))).toEqual({});
+        expect(merged).toBe(1);
+    });
+
     it("starts 2 Confirmers for each statement with a no, and none for a yes", async () => {
         const reply = { statements: [yes("V5"), no("V6")] };
         await gradeRun(
