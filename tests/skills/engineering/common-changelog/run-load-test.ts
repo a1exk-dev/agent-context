@@ -26,8 +26,8 @@ Usage:
 type Request = LoadRequest & { steps?: string[] };
 
 const BASE_STEPS = [
-    "sed -i 's/Small text/Smal text/' README.md && git commit -q -am 'docs: describe the package'",
-    "sed -i 's/return `$${amount}`;/return `$${amount.toFixed(2)}`;/' src/price.ts && git add src/price.ts",
+    "sed -i.bak 's/Small text/Smal text/' README.md && rm README.md.bak && git commit -q -am 'docs: describe the package'",
+    "sed -i.bak 's/return `$${amount}`;/return `$${amount.toFixed(2)}`;/' src/price.ts && rm src/price.ts.bak && git add src/price.ts",
 ];
 
 if (import.meta.main) {

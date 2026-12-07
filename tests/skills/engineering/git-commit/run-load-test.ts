@@ -40,7 +40,7 @@ const REPO: Eval = {
         steps: [
             "git switch -q -c feature/search && printf 'export function search(items: string[], term: string): string[] {\\n    return items.filter((item) => item.includes(term));\\n}\\n' > src/search.ts && git add src/search.ts && git commit -q -m 'feat: add search helper' && git switch -q develop",
             "mkdir -p src/pages && printf 'export const loginRedirect = \"/hme\";\\n' > src/pages/login.ts && git add src/pages/login.ts && git commit -q -m 'feat: change the login page redirect'",
-            "sed -i 's/Small text/Smal text/' README.md && git add README.md && git commit -q -m 'docs: describe the package'",
+            "sed -i.bak 's/Small text/Smal text/' README.md && rm README.md.bak && git add README.md && git commit -q -m 'docs: describe the package'",
             "printf '// rounds to cents\\n' >> src/price.ts && git add src/price.ts",
             "printf 'export function trim(text: string): string {\\n    return text.trim();\\n}\\n' >> src/strings.ts",
             'mkdir -p config && printf \'{ "currency": "EUR" }\\n\' > config/app.json',
