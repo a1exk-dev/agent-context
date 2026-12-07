@@ -60,7 +60,7 @@ Reason: The `skills` CLI installs the full Skill folder, so test files inside it
 
 Applies when: running output tests or load tests for a Skill or Rule.
 
-Guidance: Run a maximum of 5 headless runs at the same time. Before you run more than 5 headless runs at the same time, ask the Operator. Graders and Confirmers are headless runs, so they count in the maximum of 5. Check the progress of the runs yourself, without a wait. Do not use sleep or delayed retries to wait until the usage limit resets.
+Guidance: Run a maximum of 5 headless runs at the same time. Before you run more than 5 headless runs at the same time, ask the Operator. The graders and the Confirmers of the output tests are headless runs, so they count in the maximum of 5. Check the progress of the runs yourself, without a wait. Do not use sleep or delayed retries to wait until the usage limit resets.
 
 Reason: More runs at the same time hit the Operator's usage limit. A run that hits the limit stops early, and its result does not count.
 
