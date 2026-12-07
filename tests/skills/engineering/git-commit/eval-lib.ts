@@ -8,6 +8,7 @@
 import {
     chmodSync,
     cpSync,
+    existsSync,
     mkdirSync,
     mkdtempSync,
     rmSync,
@@ -36,6 +37,24 @@ export type Eval = {
     };
     assertions: string[];
 };
+
+// The input files of the grader of the run in `runDir`, in the sequence of
+// the "Inputs" section of grader.md. Only a test with `setup.stubs` has
+// `outputs/stub-calls.txt`.
+export function graderInputs(runDir: string): string[] {
+    return [
+        "../../eval_metadata.json",
+        "transcript.md",
+        "run-record.json",
+        "outputs/report.md",
+        "outputs/git-before.md",
+        "outputs/git-after.md",
+        "outputs/stub-calls.txt",
+        "outputs/audit.json",
+    ]
+        .map((path) => join(runDir, path))
+        .filter((path) => !path.endsWith("stub-calls.txt") || existsSync(path));
+}
 
 // Reads the tests of evals.json. Each test gets the common statements first.
 export const readEvals = (ids: string): Eval[] => readEvalsIn<Eval>(HERE, ids);
