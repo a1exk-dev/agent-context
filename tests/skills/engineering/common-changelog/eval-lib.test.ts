@@ -461,6 +461,15 @@ describe("graderInputs", () => {
         ).toEqual(named);
     });
 
+    it("gives run-record.json after transcript.md, for the quotes from the run record", () => {
+        const inputs = graderInputs(runDir).map((path) =>
+            relative(runDir, path),
+        );
+        expect(inputs[inputs.indexOf("transcript.md") + 1]).toBe(
+            "run-record.json",
+        );
+    });
+
     it("gives only paths that exist in a sample run folder", () => {
         for (const path of graderInputs(runDir)) {
             expect(existsSync(path), path).toBe(true);

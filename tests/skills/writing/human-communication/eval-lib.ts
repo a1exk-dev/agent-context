@@ -53,6 +53,7 @@ export function graderInputs(runDir: string): string[] {
         join(runDir, "../../eval_metadata.json"),
         join(runDir, "script-grading.json"),
         join(runDir, "transcript.md"),
+        join(runDir, "run-record.json"),
         join(runDir, "outputs/report.md"),
         ...files,
         join(runDir, "outputs/git-before.md"),

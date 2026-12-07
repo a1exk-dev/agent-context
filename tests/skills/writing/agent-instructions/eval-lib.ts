@@ -254,9 +254,12 @@ export function graderInputs(runDir: string): string[] {
     const glossary = glossaryPath(outputs, setup);
     const inputs = [
         join(runDir, "../../eval_metadata.json"),
-        ...["script-grading.json", "transcript.md", "outputs/changes.diff"].map(
-            (rel) => join(runDir, rel),
-        ),
+        ...[
+            "script-grading.json",
+            "transcript.md",
+            "run-record.json",
+            "outputs/changes.diff",
+        ].map((rel) => join(runDir, rel)),
         ...changed,
         join(outputs, "report.md"),
         ...(glossary ? [glossary] : []),

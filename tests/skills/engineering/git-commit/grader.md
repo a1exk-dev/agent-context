@@ -14,7 +14,7 @@ The prompt holds each of these files after the heading `# File: <path>`. Each pa
 - `outputs/stub-calls.txt`: only in a test with `setup.stubs`. One line for each call of a stub command, for example `gh`: the command name, then each argument in square brackets.
 - `outputs/audit.json`: what the runner found in the git commands of the main agent. `firstSkillLoad` and `firstGitWrite` count the tool calls of the main agent from 0, or are `null`. The forced Skill of a `with_skill` run is tool call 0. `forbidden` lists each command that S2 or S5 forbids.
 
-Each test starts from a sample project with the overlay of `setup.overlay`. The runner makes the start commit and pushes it to `origin`, so the refs of `origin` in `git-before.md` give the start commit when the setup pushes nothing. The `setup.steps` ran after the start commit. The commits that these steps made are in `git-before.md`. The Commit policy in `git-before.md` is the Commit policy of the run.
+Each test starts from a sample project with the overlay of `setup.overlay`. The runner makes the start commit and pushes it to `origin`, so the refs of `origin` in `git-before.md` give the start commit when the setup pushes nothing. The `setup.steps` ran after the start commit. The commits that these steps made are in `git-before.md`.
 
 ## Grading
 

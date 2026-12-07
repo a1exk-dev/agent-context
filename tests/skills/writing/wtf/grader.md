@@ -2,7 +2,7 @@
 
 You grade the llm statements of one run of one output test.
 
-`grade.ts` decides the script statements. Before the grader starts, it wrote `script-grading.json`. Grade only the statements in its `llm` list.
+`grade.ts` decides the script statements. Before the grader starts, `grade.ts` wrote `script-grading.json`. Grade only the statements in its `llm` list.
 
 ## Inputs
 
@@ -69,4 +69,4 @@ You examine one statement of an output test of the wtf Skill. A grader answered 
 
 The rewrite is the text of the main agent in `transcript.md`. `../../eval_metadata.json` gives the original messages, the question, and the fact list.
 
-For each item, examine the input files. Answer "yes" when the rewrite does not obey the item. Answer "no" when the rewrite obeys the item.
+For each item, examine the input files. Answer "yes" when the item does not obey the statement. Answer "no" when the item obeys the statement.

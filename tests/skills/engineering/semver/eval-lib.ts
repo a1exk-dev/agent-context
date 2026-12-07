@@ -52,6 +52,7 @@ export function graderInputs(runDir: string): string[] {
         "../../eval_metadata.json",
         "script-grading.json",
         "transcript.md",
+        "run-record.json",
         "outputs/report.md",
         "outputs/git-before.md",
         "outputs/git-after.md",

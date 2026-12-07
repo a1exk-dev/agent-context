@@ -73,6 +73,7 @@ describe("the grader of a run", () => {
                 ...[
                     "script-grading.json",
                     "transcript.md",
+                    "run-record.json",
                     "outputs/changes.diff",
                     "outputs/files/MEMORY.md",
                     "outputs/report.md",

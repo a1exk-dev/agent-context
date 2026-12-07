@@ -129,6 +129,7 @@ describe("graderInputs", () => {
             join(runDir, "../../eval_metadata.json"),
             join(runDir, "script-grading.json"),
             join(runDir, "transcript.md"),
+            join(runDir, "run-record.json"),
             join(runDir, "outputs/changes.diff"),
             join(runDir, "outputs/files/AGENTS.md"),
             join(runDir, "outputs/files/docs/b.md"),
@@ -181,12 +182,22 @@ describe("graderInputs", () => {
             "../../eval_metadata.json",
             "script-grading.json",
             "transcript.md",
+            "run-record.json",
             "outputs/changes.diff",
             "outputs/files/",
             "outputs/report.md",
             "CONTEXT.md",
         ]);
-        expect(bullets).toEqual([0, 1, 2, 3, 4, 5, 6]);
+        expect(bullets).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    });
+
+    it("gives run-record.json after transcript.md, for the quotes from the run record", () => {
+        const inputs = graderInputs(sample).map((path) =>
+            relative(sample, path),
+        );
+        expect(inputs[inputs.indexOf("transcript.md") + 1]).toBe(
+            "run-record.json",
+        );
     });
 
     it("gives only paths that exist in a sample run folder", () => {

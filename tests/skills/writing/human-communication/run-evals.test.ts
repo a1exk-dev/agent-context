@@ -75,6 +75,7 @@ describe("the grader of a human-communication run", () => {
             "../../eval_metadata.json",
             "script-grading.json",
             "transcript.md",
+            "run-record.json",
             "outputs/report.md",
             "outputs/files/src/fetch.ts",
             "outputs/git-before.md",

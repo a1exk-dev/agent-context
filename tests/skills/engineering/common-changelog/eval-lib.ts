@@ -66,6 +66,7 @@ export function graderInputs(runDir: string): string[] {
     return [
         "../../eval_metadata.json",
         "transcript.md",
+        "run-record.json",
         "outputs/report.md",
         "outputs/state-before.md",
         "outputs/state-after.md",
