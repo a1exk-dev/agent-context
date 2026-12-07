@@ -223,7 +223,12 @@ function readRun(runDir: string, metadata: Metadata): Run {
     const glossary = glossaryPath(outputs, metadata);
     const checked = runCheckScript(outputs, changes);
     const timing = readTiming(runDir);
-    const tmp = savedFiles(join(outputs, "tmp"), timing.tmp_dir);
+    const tmp = savedFiles([
+        [join(outputs, "tmp"), timing.tmp_dir],
+        ...(timing.round_dirs ?? []).map(
+            (dir, n) => [join(outputs, "rounds", String(n)), dir] as const,
+        ),
+    ]);
     const readSaved = (path: string) => {
         const local = tmp.get(path);
         return local === undefined ? null : readFileSync(local, "utf8");
@@ -256,17 +261,22 @@ function readRun(runDir: string, metadata: Metadata): Run {
     };
 }
 
-// The files that the run left in its TMPDIR, which the eval runner copies to
-// outputs/tmp/: the absolute path that the run used, and the saved copy.
+// The files that the run left in its TMPDIR and in its round folders outside
+// the TMPDIR, which the eval runner copies to outputs/tmp/ and
+// outputs/rounds/<n>/: the absolute path that the run used, and the saved
+// copy. Each pair gives the saved folder and the folder of the run.
 function savedFiles(
-    folder: string,
-    tmpDir: string | undefined,
+    folders: (readonly [string, string | undefined])[],
 ): Map<string, string> {
     const files = new Map<string, string>();
-    if (!tmpDir || !existsSync(folder)) return files;
-    for (const path of readdirSync(folder, { recursive: true }) as string[]) {
-        const local = join(folder, path);
-        if (statSync(local).isFile()) files.set(`${tmpDir}/${path}`, local);
+    for (const [folder, runDir] of folders) {
+        if (!runDir || !existsSync(folder)) continue;
+        for (const path of readdirSync(folder, {
+            recursive: true,
+        }) as string[]) {
+            const local = join(folder, path);
+            if (statSync(local).isFile()) files.set(`${runDir}/${path}`, local);
+        }
     }
     return files;
 }
@@ -395,6 +405,7 @@ function oldText(change: FileChange): string {
 function readTiming(runDir: string): {
     work_dir?: string;
     tmp_dir?: string;
+    round_dirs?: string[];
 } {
     const timing = join(runDir, "timing.json");
     return existsSync(timing) ? readJson(timing) : {};

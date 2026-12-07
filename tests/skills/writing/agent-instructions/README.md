@@ -61,8 +61,9 @@ Start each grader and each Confirmer as "When you start a subagent" in `skills/w
 
 The runner copies `project/` to a temporary folder outside this repository. Thus the `AGENTS.md` and `CLAUDE.md` of this repository do not load. The runner also does these steps:
 
-- It gives each run its own empty `TMPDIR` next to that copy. In this `TMPDIR`, the run makes its round folder with `mktemp -d`. The round folder holds the copy of each file at the start of each reader-test round, the reader reports, and the closed lists.
-- After the run, the runner copies the `TMPDIR` to `outputs/tmp/`. `grade.ts` uses this copy to check the vote of each reader-test round for [3a].
+- It gives each run its own empty `TMPDIR` next to that copy. The paths of the copy and of the `TMPDIR` are real paths, so they agree with the paths in the prompts of the run. On macOS, `/var` is a symbolic link to `/private/var`.
+- The run makes its round folder with `mktemp -d`. On Linux, `mktemp -d` makes the round folder in the `TMPDIR`. On macOS, `mktemp -d` ignores `TMPDIR` and makes the round folder in the temporary folder of the user. The round folder holds the copy of each file at the start of each reader-test round, the reader reports, and the closed lists.
+- After the run, the runner copies the `TMPDIR` to `outputs/tmp/`. The runner also finds each folder that a `mktemp -d` command of the run made outside the `TMPDIR`, and copies it to `outputs/rounds/<n>/`. `timing.json` gives the paths of these folders in `round_dirs`. `grade.ts` uses these copies to check the vote of each reader-test round for [3a].
 - For a run with the Skill, the runner copies the Skill to the Skill folder of the harness, for example `.claude/skills/agent-instructions/`, and forces the Skill. On Claude Code, the prompt starts with `/agent-instructions`. On Codex, the prompt starts with the link `[$agent-instructions](<absolute path of SKILL.md>)`. On OpenCode 2, the prompt request attaches the Skill in `skills`. The runner also adds `OUTPUT_TEST` of `eval-lib.ts` after the request.
 - For test 10, the runner denies the subagent tool. Claude Code gets `--disallowedTools Agent`. Codex gets `-c features.multi_agent=false`. OpenCode 2 gets a deny rule for the `subagent` tool.
 

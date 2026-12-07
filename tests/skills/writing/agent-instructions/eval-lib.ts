@@ -5,10 +5,12 @@
 import {
     copyFileSync,
     cpSync,
+    existsSync,
     lstatSync,
     mkdirSync,
     mkdtempSync,
     readFileSync,
+    realpathSync,
     rmSync,
     statSync,
     writeFileSync,
@@ -17,6 +19,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { git, writeJson } from "../../platform/lib.ts";
+import { type RunRecord, toolSteps } from "../../platform/run-record.ts";
 
 export const HERE = dirname(fileURLToPath(import.meta.url));
 export const SKILL_NAME = "agent-instructions";
@@ -79,13 +82,14 @@ export function readEvals(ids: string): Eval[] {
 // or CLAUDE.md of this repository loads, installs the Skill with `install`
 // when it is given, and commits the project as the start point. `tmp` is the
 // empty TMPDIR of the run, next to the project folder. There the run makes
-// its round folder with `mktemp -d`.
+// its round folder with `mktemp -d`. The paths are real paths: on macOS, the
+// run gives `/private/var/...` for the `/var/...` of `tmpdir()`.
 export async function prepare(
     ev: Pick<Eval, "setup">,
     install: ((work: string) => void) | null,
     prefix: string,
 ): Promise<{ work: string; startCommit: string; tmp: string }> {
-    const run = mkdtempSync(join(tmpdir(), prefix));
+    const run = realpathSync(mkdtempSync(join(tmpdir(), prefix)));
     const work = join(run, "project");
     const tmp = join(run, "tmp");
     mkdirSync(tmp);
@@ -117,7 +121,46 @@ export async function prepare(
 // saved reports and closed lists, and the other files of the run. grade.ts
 // examines the vote of each round with them. Only files and folders copy.
 export function collectTmp(tmp: string, outputs: string): void {
-    cpSync(tmp, join(outputs, "tmp"), {
+    copyFolder(tmp, join(outputs, "tmp"));
+}
+
+// On macOS, `mktemp -d` ignores TMPDIR and makes the round folder in the
+// temporary folder of the user. Copies each folder that a `mktemp -d` command
+// of the run made outside `tmp` to outputs/rounds/<n>/, and returns the paths
+// of these folders in the order of <n>.
+export function collectRounds(
+    record: RunRecord,
+    tmp: string,
+    outputs: string,
+): string[] {
+    const rounds = mktempFolders(record).filter(
+        (path) => !path.startsWith(`${tmp}/`) && existsSync(path),
+    );
+    rounds.forEach((path, n) => {
+        copyFolder(path, join(outputs, "rounds", String(n)));
+    });
+    return rounds;
+}
+
+// Each absolute path that a `mktemp -d` command of the run or of its
+// subagents gave as an output line.
+export function mktempFolders(record: RunRecord): string[] {
+    const steps = [record.steps, ...record.subagents.map((sub) => sub.steps)];
+    const paths = toolSteps(steps.flat())
+        .filter(
+            (step) =>
+                step.kind === "shell" &&
+                /\bmktemp\s[^|;&]*-d\b/.test(String(step.input.command ?? "")),
+        )
+        .flatMap((step) => (step.output ?? "").split("\n"))
+        .map((line) => line.trim())
+        .filter((line) => /^\/\S+$/.test(line));
+    return [...new Set(paths)];
+}
+
+// Copies only the files and folders of `from`, no links.
+function copyFolder(from: string, to: string): void {
+    cpSync(from, to, {
         recursive: true,
         filter: (path) => {
             const stat = lstatSync(path);

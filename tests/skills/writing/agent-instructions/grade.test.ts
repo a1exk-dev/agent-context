@@ -60,7 +60,14 @@ function diff({ path, before, after }: File): string {
 function runFolder(
     statements: Statement[],
     files: File[],
-    options: { limitHit?: boolean; record?: RunRecord; report?: string } = {},
+    options: {
+        limitHit?: boolean;
+        record?: RunRecord;
+        report?: string;
+        // The run made the round folder outside its TMPDIR, as `mktemp -d`
+        // does on macOS. The runner then copies it to outputs/rounds/0/.
+        roundOutside?: boolean;
+    } = {},
 ): string {
     const evalDir = join(
         mkdtempSync(join(tmpdir(), "grade-")),
@@ -95,10 +102,17 @@ function runFolder(
     );
     writeFileSync(
         join(runDir, "timing.json"),
-        JSON.stringify({ work_dir: WORK, tmp_dir: TMP }),
+        JSON.stringify({
+            work_dir: WORK,
+            tmp_dir: TMP,
+            round_dirs: options.roundOutside ? [DIR] : [],
+        }),
     );
     for (const [path, text] of Object.entries(record.saved ?? {})) {
-        const saved = join(outputs, "tmp", path.slice(TMP.length + 1));
+        const saved =
+            options.roundOutside && path.startsWith(`${DIR}/`)
+                ? join(outputs, "rounds", "0", path.slice(DIR.length + 1))
+                : join(outputs, "tmp", path.slice(TMP.length + 1));
         mkdirSync(dirname(saved), { recursive: true });
         writeFileSync(saved, text);
     }
@@ -921,6 +935,20 @@ describe("process statements", () => {
             readerRound(run);
             const verdicts = processVerdicts(run.record(), ["3a", "3c"]);
             expect(passed(verdicts)).toEqual(["3a", "3c"]);
+        });
+
+        it(`passes [3a] of a ${platform} run whose round folder is outside its TMPDIR`, () => {
+            const run = start();
+            readerRound(run);
+            const runDir = runFolder([statement("3a")], ONE_FILE, {
+                record: run.record(),
+                roundOutside: true,
+            });
+            expect(grade("script", runDir).code).toBe(0);
+            const [verdict] = readJson(join(runDir, "script-grading.json"))
+                .script as { passed: boolean; evidence: string }[];
+            expect(verdict.evidence).not.toContain("0 closed lists");
+            expect(verdict.passed).toBe(true);
         });
 
         it(`passes [3d] for a ${platform} run without a reader test whose report states the skip`, () => {

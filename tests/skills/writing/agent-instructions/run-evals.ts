@@ -17,6 +17,7 @@ import {
 } from "../../platform/loops.ts";
 import {
     collectChanges,
+    collectRounds,
     collectTmp,
     type Eval,
     OUTPUT_TEST,
@@ -57,11 +58,14 @@ async function run(ev: Eval, config: string, out: string, context: RunContext) {
     const outputs = join(runDir, "outputs");
     await collectChanges(work, startCommit, outputs);
     collectTmp(tmp, outputs);
-    // grade.ts reads the saved files of the run by the TMPDIR of the run.
+    const rounds = collectRounds(done.record, tmp, outputs);
+    // grade.ts reads the saved files of the run by the TMPDIR of the run and
+    // by the round folders outside it.
     const timing = join(runDir, "timing.json");
     writeJson(timing, {
         ...JSON.parse(readFileSync(timing, "utf8")),
         tmp_dir: tmp,
+        round_dirs: rounds,
     });
     if (done.record.outcome === "error" || done.record.outcome === "timeout")
         writeFileSync(
