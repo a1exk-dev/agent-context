@@ -81,7 +81,9 @@ Grade each run folder in 4 steps:
 3. For each `llm` statement with a "no", start 2 Confirmers with the prompt in `grader.md`, and write `confirmers.json`. A failed statement counts only when 1 or more Confirmers agree.
 4. Run `bun tests/skills/writing/wtf/grade.ts merge <run-dir>`. It writes `grading.json`.
 
-Start a maximum of 5 graders or Confirmers at the same time.
+#### When you start a grader or a Confirmer
+
+Start each grader and each Confirmer as "When you start a subagent" in `skills/writing/agent-instructions/references/review.md` tells, with no model and no effort. Start the graders and the Confirmers in groups of 3, as "When you do a round" in `skills/writing/agent-instructions/references/review.md` tells. Line 1 of the last message of each grader and each Confirmer is its model line. Compare the model and the effort of each model line with `model` and `effort` in `run-record.json` of the graded run. For a Confirmer, the graded run is the run of the run folder in its prompt. When a value is `unknown` or `null` on one side, do not compare that value. When the last message of a grader or Confirmer has no model line, the 2 values of that grader or Confirmer are `unknown`. For each different value, give one warning line in your report of the grades. The warning line gives the grader or the Confirmer, the run, and the 2 different values. The grade stays.
 
 ### Compare with the baseline
 

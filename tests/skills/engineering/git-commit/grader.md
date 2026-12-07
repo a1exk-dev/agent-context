@@ -39,4 +39,5 @@ You grade the runs of one output test. This is a read-only task, except for the 
 }
 ```
 
-7. Reply with one line for each configuration: the pass count, the text of each failed statement with a one-sentence reason, and the number of each statement that is not applicable on Codex.
+7. Before you reply, read "When you find your model and effort" in `skills/writing/agent-instructions/references/review.md`.
+8. Reply. Write your model line as line 1. After the model line, give one line for each configuration. Give the pass count and the text of each failed statement with a one-sentence reason. Also give the number of each statement that is not applicable on Codex.

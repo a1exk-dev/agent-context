@@ -53,6 +53,10 @@ Then grade each run folder (`<iteration>/eval-<name>/<configuration>/run-1`) in 
 3. For each `llm` statement with a "no", start 2 Confirmers with the prompt in `grader.md`, and write `confirmers.json`. A failed statement counts only when 1 or more Confirmers agree.
 4. `bun tests/skills/writing/agent-instructions/grade.ts merge <run-dir>` writes `grading.json`. Its summary counts the `script` and `llm` statements. The summary shows the `advisory` statements but does not count them.
 
+### When you start a grader or a Confirmer
+
+Start each grader and each Confirmer as "When you start a subagent" in `skills/writing/agent-instructions/references/review.md` tells, with no model and no effort. Start the graders and the Confirmers in groups of 3, as "When you do a round" in `skills/writing/agent-instructions/references/review.md` tells. Line 1 of the last message of each grader and each Confirmer is its model line. Compare the model and the effort of each model line with `model` and `effort` in `run-record.json` of the graded run. For a Confirmer, the graded run is the run of the run folder in its prompt. When a value is `unknown` or `null` on one side, do not compare that value. When the last message of a grader or Confirmer has no model line, the 2 values of that grader or Confirmer are `unknown`. For each different value, give one warning line in your report of the grades. The warning line gives the grader or the Confirmer, the run, and the 2 different values. The grade stays.
+
 ## The test repository
 
 The runner copies `project/` to a temporary folder outside this repository. Thus the `AGENTS.md` and `CLAUDE.md` of this repository do not load. The runner also does these steps:
@@ -72,15 +76,17 @@ The runner copies `project/` to a temporary folder outside this repository. Thus
 
 The budget of a change to an Agent instruction is a number of rounds and test runs. "When a blocking problem stays open at a limit" in `references/review.md` of the Skill gives the limits: 2 review rounds, 2 reader-test rounds, 1 fix for a failed output test or manual check, 2 runs of an output test, and 3 runs of a manual check. Statement [4] fails a recorded run with more than 2 review rounds or more than 2 reader-test rounds. The agent does not measure tokens. This table gives the Operator an estimate. See [Which round limits and token budget does a change get?](https://github.com/a1exk-dev/agent-context/issues/255).
 
-| Check | Tokens | Source |
-|---|---|---|
-| 1 reviewer | about 115K | #248: 9 reviewers, about 1.03M |
-| 1 Confirmer | about 44K | #248: 8 Confirmers, about 0.35M |
-| 1 review round of 1 file | max about 0.75M | 3 reviewers and max 9 Confirmers |
-| Each more file in a review round | about 0.35M | 3 reviewers: one of each class for each file (#313) |
-| 1 reader-test round | max about 0.4M | 3 readers and max 6 Confirmers, a reader counted as about 50K |
-| 1 output-test run | about 2.7M | #211 matrix: 27.3M for 10 runs on Opus, graders not counted |
-| 1 manual check run | no data | The implementation effort records the cost of the first runs |
+| Check | Tokens | Source | Model and effort |
+|---|---|---|---|
+| 1 reviewer | about 115K | #248: 9 reviewers, about 1.03M | not recorded |
+| 1 Confirmer | about 44K | #248: 8 Confirmers, about 0.35M | not recorded |
+| 1 review round of 1 file | max about 0.75M | 3 reviewers and max 9 Confirmers | not recorded (from #248) |
+| Each more file in a review round | about 0.35M | 3 reviewers: one of each class for each file (#313) | not recorded (from #248) |
+| 1 reader-test round | max about 0.4M | 3 readers and max 6 Confirmers, a reader counted as about 50K | not recorded (from #248) |
+| 1 output-test run | about 2.7M | #211 matrix: 27.3M for 10 runs, graders not counted | `claude-opus-5-5` on Claude Code, default effort: the runner gave no effort flag |
+| 1 manual check run | no data | The implementation work records the cost of the first runs | no data |
+
+A different model or effort can use a different number of tokens for the same check.
 
 Example: a change of 1 file that touches 1 output test and no manual check costs at most about 2 × 0.75M + 2 × 0.4M + 2 × 2.7M = 7.7M tokens. Most changes pass round 1 and cost much less.
 

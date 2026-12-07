@@ -33,6 +33,10 @@ The runner runs a maximum of 5 runs at the same time (`--jobs 5`), and refuses a
 
 Each run folder has the raw files of the harness in `raw/`, the run record in `run-record.json`, and `transcript.md`, which the runner makes from the run record. On Claude Code, `raw/` has the stream JSONL. On Codex, `raw/` has the `--json` events in `events.jsonl` and each rollout file of the run in `rollouts/`. On OpenCode 2, `raw/sessions/` has the export of each session. Then give `grader.md` and one eval folder to a fresh grader subagent, one grader for each run.
 
+### When you start a grader
+
+Start each grader as "When you start a subagent" in `skills/writing/agent-instructions/references/review.md` tells, with no model and no effort. Start the graders in groups of 3, as "When you do a round" in `skills/writing/agent-instructions/references/review.md` tells. Line 1 of the last message of each grader is its model line. Compare the model and the effort of each model line with `model` and `effort` in `run-record.json` of each graded run. When a value is `unknown` or `null` on one side, do not compare that value. When the last message of a grader has no model line, the 2 values of that grader are `unknown`. For each different value, give one warning line in your report of the grades. The warning line gives the grader, the run, and the 2 different values. The grade stays.
+
 ## Load test
 
 ```sh

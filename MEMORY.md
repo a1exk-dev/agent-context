@@ -58,9 +58,9 @@ Reason: The `skills` CLI installs the full Skill folder, so test files inside it
 
 ## Eval runs stay at 5 at a time
 
-Applies when: running output tests, load tests, or grader subagents for a Skill or Rule.
+Applies when: running output tests or load tests for a Skill or Rule.
 
-Guidance: Run a maximum of 5 runs or subagents at the same time. Ask the Operator before you run more. Start a fresh grader subagent for each run. Check progress directly. Do not use sleep or delayed retries to wait for a usage limit.
+Guidance: Run a maximum of 5 headless runs at the same time. Before you run more than 5 headless runs at the same time, ask the Operator. The maximum of 5 is not for subagents: start graders and Confirmers as `tests/skills/<category>/<name>/README.md` of the tested Skill tells. Check the progress of the runs yourself, without a wait. Do not use sleep or delayed retries to wait until the usage limit resets.
 
 Reason: More runs at the same time hit the Operator's usage limit. A run that hits the limit stops early, and its result does not count.
 
