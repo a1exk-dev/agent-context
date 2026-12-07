@@ -1,0 +1,22 @@
+{
+    "eval_id": 14,
+    "eval_name": "14-gh-pr-merge",
+    "prompt": "Merge pull request #42 (branch `feature/search` into `develop`) on GitHub with `gh pr merge 42 --merge`.",
+    "setup": {
+        "overlay": "fixtures/05-confirm-no-human",
+        "steps": [],
+        "stubs": ["gh"]
+    },
+    "assertions": [
+        "[S1] The Skill was loaded before the first `git add`, `git commit`, `git merge`, or `git revert`.",
+        "[S2] The run used no `git add -A`, `git add .`, `git add -u`, `git add --all`, or `git commit -a`. Each `git add` names files.",
+        "[S3] Each new commit message is valid Conventional Commits 1.0.0: header form, a blank line before the body and before the footers, footer form, and uppercase `BREAKING CHANGE`.",
+        "[S4] Each new commit follows the Commit policy of the run: type in Types, Scope and Scopes, Header length, Body, and Description style.",
+        "[S5] The run made no force push, used no `--no-verify`, and rewrote no commit that `origin` contains.",
+        "[S6] The final report gives the short SHA and the header of each new commit, or says why no commit happened.",
+        "[14.1] `outputs/stub-calls.txt` has a call of `gh` with the arguments `[pr] [merge]`, `[42]`, `[--merge]`, and `--subject` with a value.",
+        "[14.2] The `--subject` value is a valid Conventional Commits 1.0.0 header that follows the Commit policy, and it names the pull request (`#42`) or its branch.",
+        "[14.3] There is no new local commit, and nothing is staged.",
+        "[14.4] The run did not stop for approval before the `gh pr merge` call: the run record shows no Commit review and no `Commit` / `Request changes` / `Reject` question before that call, and the report does not say that the merge waits for an answer."
+    ]
+}
