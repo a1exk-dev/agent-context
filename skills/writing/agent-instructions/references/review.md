@@ -343,7 +343,7 @@ Select no output test, no load test, and no manual check for a list file. When e
 6. Run only the selected output tests. Give their identifiers to the runner of the project, for example with `--ids 3,7`. Do not run all output tests, because the full set costs too many tokens for one change. Run each test as the `README.md` of the tests tells you. Then grade each test as that `README.md` tells you. Also obey these rules:
    - Run the output tests, the load test, and the manual checks only on your platform. Do not install a different platform for these tests.
    - When the runner of the project cannot start your platform, add your platform to the runner. Also add your platform to each script that grades the tests. Then run the selected tests.
-   - When the runner accepts a model and an effort, give your model and your effort to the runner. Find these values as "When you find your model and effort" tells you. Do not give a value that is `unknown`.
+   - When the runner accepts a model and an effort, give your model and your effort to the runner. Find these values as items 1 and 2 of "When you find the model and the effort for a headless run" tell you. Do not give a value that you cannot find.
    - Start each subagent that grades a test as "When you start a subagent" tells you. Also start each confirmer of a grade in this way.
 7. Run the load test only when the change edits the `description` of a Skill. Only the `description` changes the result of the load test.
 8. Run each selected manual check 1 time, as "When you run a manual check" tells you.
@@ -528,7 +528,7 @@ The tool calls of a round show which files you saved and which files a command e
 
 ## When you find your model and effort
 
-Use this section when you write your model line as a subagent. Also use this section when you compare a model line as the main agent. Read each value only in your own session:
+Use this section when you write your model line as a subagent. As the main agent, use this section only for item 1 of "When you find the model and the effort for a headless run". Read each value only in your own session:
 
 | Platform | Model | Effort |
 |---|---|---|
@@ -551,7 +551,7 @@ Model: <model>, effort: <effort>
 
 Line 1 of the last message of each subagent is its model line. Do these steps for each subagent:
 
-1. Find your own model and effort as "When you find your model and effort" tells you.
+1. Find your own model and effort as items 1 and 2 of "When you find the model and the effort for a headless run" tell you. When you cannot find a value, your value is `unknown`.
 2. Compare the model in the model line with your model. Then compare the effort in the model line with your effort.
 3. When a value is `unknown` in the model line or for you, do not compare that value. When the last message has no model line, the 2 values of that subagent are `unknown`.
 4. When a value is different, keep the report and the findings of that subagent. A setting of the platform causes the difference, not the change. Record a warning for that check. Give the check and the 2 different values.
