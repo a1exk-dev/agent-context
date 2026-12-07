@@ -302,6 +302,9 @@ export async function loadTestMain<R extends LoadRequest>(
     const jobs = jobsOption(usage, values.jobs);
     const runs = integerOption(usage, "runs", values.runs);
     const context = await startContext(usage, values);
+    // Make the folder of --out first, so that a missing folder does not lose
+    // the results of all runs at the end.
+    mkdirSync(dirname(values.out), { recursive: true });
     // --ids selects requests by their position in load-requests.json, from 1.
     const wanted = values.ids.split(",").filter(Boolean).map(Number);
     const requests = (

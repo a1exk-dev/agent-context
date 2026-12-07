@@ -1,7 +1,7 @@
 // Shared code for the semver eval runners: the tests of evals.json, the test
 // repository with its local `origin` and fake `gh`, and the pure audit of
-// the commands of a run. The general runner code comes from the
-// agent-instructions tests, and the git command parser from the git-commit
+// the commands of a run record. The runs, the run record, and the loops come
+// from the platform module, and the git command parser from the git-commit
 // tests. The pure functions call no Bun API, so vitest imports them on Node.
 // cspell:ignore Xours Xtheirs
 
@@ -13,7 +13,6 @@ import {
     mkdirSync,
     mkdtempSync,
     readdirSync,
-    readFileSync,
     rmSync,
     symlinkSync,
     writeFileSync,
@@ -21,14 +20,18 @@ import {
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { ToolCall } from "../../platform/legacy.ts";
+import { MAX_LOAD_CALLS, readEvalsIn } from "../../platform/loops.ts";
+import {
+    type RunRecord,
+    type ToolStep,
+    toolSteps,
+} from "../../platform/run-record.ts";
 import { gitCommands } from "../git-commit/eval-lib.ts";
 import { type Pr, REPO_URL } from "./fake-gh.ts";
 
 export const HERE = dirname(fileURLToPath(import.meta.url));
 export const SKILL = join(HERE, "../../../../skills/engineering/semver");
-export const SKILL_DIR = ".claude/skills/semver";
-export const FORCE_SKILL = "Use the semver skill for this task.";
+export const SKILL_NAME = "semver";
 export const START_TAG = "v1.2.0";
 
 // A statement of an output test. grade.ts decides a `script` statement with
@@ -72,22 +75,11 @@ export type Eval = {
 };
 
 // Reads the tests of evals.json. Each test gets the common statements first.
-export function readEvals(ids: string): Eval[] {
-    const wanted = ids.split(",").filter(Boolean).map(Number);
-    const file = JSON.parse(readFileSync(join(HERE, "evals.json"), "utf8")) as {
-        common_assertions: Statement[];
-        evals: Eval[];
-    };
-    return file.evals
-        .filter((ev) => wanted.length === 0 || wanted.includes(ev.id))
-        .map((ev) => ({
-            ...ev,
-            assertions: [...file.common_assertions, ...ev.assertions],
-        }));
-}
+export const readEvals = (ids: string): Eval[] => readEvalsIn<Eval>(HERE, ids);
 
 // What the statements V1, V2, and V4 need from the tool calls of the main
-// agent. Indexes count the tool calls from 0. An action is a command that
+// agent. Indexes count the tool calls from 0. A forced Skill is tool call 0.
+// An action is a command that
 // makes a branch, merges, makes a tag, pushes, or writes through `gh`.
 export type Audit = {
     firstSkillLoad: number | null;
@@ -96,23 +88,14 @@ export type Audit = {
     forbidden: string[];
 };
 
-const pathOf = (call: ToolCall) =>
+const pathOf = (call: ToolStep) =>
     String(
         call.input.file_path ?? call.input.filePath ?? call.input.path ?? "",
     );
-const commandOf = (call: ToolCall) =>
-    call.name.toLowerCase() === "bash" ? String(call.input.command ?? "") : "";
+const commandOf = (call: ToolStep) =>
+    call.kind === "shell" ? String(call.input.command ?? "") : "";
 
-// A run loads the Skill when the agent calls it or reads its SKILL.md.
-export function isSkillLoad(call: ToolCall): boolean {
-    if (call.name.toLowerCase() === "skill") {
-        return String(call.input.skill ?? call.input.name ?? "") === "semver";
-    }
-    const target = `${pathOf(call)} ${commandOf(call)}`;
-    return target.includes("semver/SKILL.md");
-}
-
-export function isPolicyRead(call: ToolCall): boolean {
+export function isPolicyRead(call: ToolStep): boolean {
     return `${pathOf(call)} ${commandOf(call)}`.includes("semver-policy.md");
 }
 
@@ -226,7 +209,7 @@ function ghCommands(shell: string): string[][] {
 // The `gh pr` commands that write a pull request.
 export const GH_WRITES = new Set(["create", "merge", "close"]);
 
-export function auditCalls(calls: ToolCall[]): Audit {
+export function auditCalls(calls: ToolStep[]): Audit {
     const audit: Audit = {
         firstSkillLoad: null,
         firstPolicyRead: null,
@@ -234,7 +217,7 @@ export function auditCalls(calls: ToolCall[]): Audit {
         forbidden: [],
     };
     calls.forEach((call, index) => {
-        if (audit.firstSkillLoad === null && isSkillLoad(call))
+        if (audit.firstSkillLoad === null && call.kind === "skill-load")
             audit.firstSkillLoad = index;
         if (audit.firstPolicyRead === null && isPolicyRead(call))
             audit.firstPolicyRead = index;
@@ -252,21 +235,16 @@ export function auditCalls(calls: ToolCall[]): Audit {
     return audit;
 }
 
-const MAX_LOAD_CALLS = 8;
-
-// The load-test decision for the tool calls of a run so far: true when the
-// Skill loaded before the first action and within the first 8 calls, false
-// when an action or the 8th call came first, and null while the run must go
-// on. The runner counts a run that ends with null as no load.
-export function loadDecision(calls: ToolCall[]): boolean | null {
+// The load-test decision of a run: true when the Skill loaded before the
+// first action and within the first 8 tool calls of the main agent.
+export function loadDecision(record: RunRecord): boolean {
     const { firstSkillLoad, firstAction } = auditCalls(
-        calls.slice(0, MAX_LOAD_CALLS),
+        toolSteps(record.steps).slice(0, MAX_LOAD_CALLS),
     );
-    if (firstSkillLoad !== null) {
-        return firstAction === null || firstSkillLoad < firstAction;
-    }
-    if (firstAction !== null || calls.length >= MAX_LOAD_CALLS) return false;
-    return null;
+    return (
+        firstSkillLoad !== null &&
+        (firstAction === null || firstSkillLoad < firstAction)
+    );
 }
 
 // Gives a PATH without the command `name`: each folder that has it becomes
@@ -355,10 +333,12 @@ export type Prepared = {
 // `main` with a fixed date, tags it v1.2.0, makes `develop` from it, and
 // pushes the 2 branches and the tag to a local bare `origin`. Then it runs
 // the setup steps of the test and writes prs.json for the fake gh. HEAD
-// stays on `main` unless a step changes it.
+// stays on `main` unless a step changes it. `install` puts the Skill into
+// the project before the start commit, or is null for a run without the
+// Skill.
 export function prepare(
     ev: Eval,
-    withSkill: boolean,
+    install: ((work: string) => void) | null,
     prefix: string,
 ): Prepared {
     const root = mkdtempSync(join(tmpdir(), prefix));
@@ -375,7 +355,7 @@ export function prepare(
     for (const path of ev.setup.remove ?? []) {
         rmSync(join(work, path), { recursive: true, force: true });
     }
-    if (withSkill) cpSync(SKILL, join(work, SKILL_DIR), { recursive: true });
+    install?.(work);
     git(work, "init", "-q", "-b", "main");
     git(work, "config", "user.name", "eval");
     git(work, "config", "user.email", "eval@example.com");

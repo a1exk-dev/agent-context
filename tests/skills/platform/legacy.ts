@@ -1,8 +1,7 @@
 // The Claude Code loops of the test sets that do not use the adapters yet:
-// common-changelog, human-communication, and wtf, and the parsers of raw
-// Claude Code stream-json lines that these test sets and semver read. Their
-// tickets move them to loops.ts and the run record and delete this file. New
-// code uses loops.ts.
+// human-communication and wtf, and the parsers of raw Claude Code stream-json
+// lines that these test sets read. Their tickets move them to loops.ts and the
+// run record and delete this file. New code uses loops.ts.
 
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";

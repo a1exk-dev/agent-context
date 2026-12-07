@@ -1,28 +1,27 @@
-// Runs the common-changelog load test with `claude -p`.
+// Runs the common-changelog load test on the harness of the session.
 //
 // Each request runs in a fresh test repository with the fixed history of
-// eval-lib.ts, the Skill in .claude/skills/, and no system prompt that names
-// the Skill. Before each run, the repository gets a typo in README.md and a
-// staged fix in src/price.ts, then the setup steps of the request, so that
-// each request fits the repository. A run counts as a load when the agent
-// calls the Skill or reads its SKILL.md before its first change to
-// CHANGELOG.md and within its first 8 tool calls. A request is correct when
-// the load rate is on the correct side of 0.5.
+// eval-lib.ts and the Skill in the Skill folder of the harness, and the
+// prompt does not force the Skill. Before each run, the repository gets a
+// typo in README.md and a staged fix in src/price.ts, then the setup steps
+// of the request, so that each request fits the repository. A run counts as
+// a load when its run record has a `skill-load` step before its first change
+// to CHANGELOG.md and within its first 8 tool calls. A request is correct
+// when the load rate is on the correct side of 0.5.
 // cspell:ignore Smal
 
 import {
-    claudeEnv,
     type LoadRequest,
     loadRun,
     loadTestMain,
-} from "../../platform/legacy.ts";
-import { HERE, loadDecision, prepare } from "./eval-lib.ts";
+} from "../../platform/loops.ts";
+import { HERE, loadDecision, prepare, SKILL, SKILL_NAME } from "./eval-lib.ts";
 
-const USAGE = `Run the common-changelog load test with \`claude -p\`.
+const USAGE = `Run the common-changelog load test on the harness of the session.
 
 Usage:
   bun run-load-test.ts --out <result.json> [--ids 1,9] [--runs 3] [--jobs 5]
-                       [--model <model>] [--effort <effort>] [--timeout 300]`;
+                       [--platform claude] [--model <model>] [--effort <effort>] [--timeout 300]`;
 
 type Request = LoadRequest & { steps?: string[] };
 
@@ -32,7 +31,7 @@ const BASE_STEPS = [
 ];
 
 if (import.meta.main) {
-    await loadTestMain<Request>(USAGE, HERE, async (request, options) => {
+    await loadTestMain<Request>(USAGE, HERE, async (request, context) => {
         const { work } = await prepare(
             {
                 id: 0,
@@ -41,9 +40,18 @@ if (import.meta.main) {
                 assertions: [],
                 setup: { steps: [...BASE_STEPS, ...(request.steps ?? [])] },
             },
-            true,
+            (dir) => context.adapter.installSkill(dir, SKILL),
             "cc-load-",
         );
-        return loadRun(request.query, work, claudeEnv(), options, loadDecision);
+        return loadRun(
+            context,
+            {
+                prompt: request.query,
+                work,
+                skill: SKILL_NAME,
+                env: process.env,
+            },
+            loadDecision,
+        );
     });
 }
