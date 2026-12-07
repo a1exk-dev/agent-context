@@ -7,13 +7,13 @@ The section "Testing Decisions" of [Spec: human-communication Skill](https://git
 | `project/` | Sample project. Each output test starts from a copy. See [The sample project](#the-sample-project). |
 | `evals.json` | The 38 output tests: request, setup, `expect`, and statements. See [The output tests](#the-output-tests). |
 | `overlays/` | The files that a test copies over `project/`, one folder for each test that names it in `setup.overlay`. Examples are the `AGENTS.md` of test 22 and the fixture Skill `setup-ci` of test 23. |
-| `run-evals.ts` | Runs the output tests on the harness of the session, with the Skill. With `--configs with_skill,without_skill`, it also runs the baseline without the Skill. |
+| `run-evals.ts` | Runs the output tests on the harness of the session, with the Skill, and grades each run. With `--configs with_skill,without_skill`, it also runs the baseline without the Skill. |
 | `eval-lib.ts` | The tests of `evals.json`, the temporary copy of the project, and the copy of the outputs before the runner deletes the copy. The runs, the run record, the question host, and the loops come from the platform module `tests/skills/platform/`. |
 | `git-state.ts` | The Git state before and after a run. |
 | `human-text.ts` | The human text of a run, and the word and sentence checks of U2. |
 | `assertions.ts` | The script checks. |
 | `grade.ts` | Grades the script statements of one run, and merges the `llm` results into `grading.json`. |
-| `grader.md` | Instructions for the grader subagent of the `llm` statements, and the Confirmer prompt. |
+| `grader.md` | Instructions for the headless grader of the `llm` statements, and the Confirmer prompt. |
 | `load-requests.json` | The 20 requests of the load test. Each request expects a load of the Skill. |
 | `run-load-test.ts` | Runs the load test on the harness of the session in 2 configurations. See [Load test](#load-test). |
 | `load-decision.ts` | Decides if a load-test run loaded the Skill. |
@@ -24,6 +24,7 @@ The unit tests (`*.test.ts`) test these items:
 - The Git state parser.
 - The copy and the delete of the run folder.
 - The human text, the script checks, and `grade.ts`.
+- The input files of the grader, and the prompt of the grader, on the saved run in `fixtures/sample-run/`.
 - The load decision and the setup of the load test.
 
 The test container has no Git, so the unit tests test the parser with saved Git output.
@@ -47,18 +48,39 @@ bun tests/skills/writing/human-communication/run-evals.ts --out /tmp/hc-evals/it
 
 The runner runs a maximum of 5 runs at the same time (`--jobs 5`), and refuses a `--jobs` value above 5. When a run hits the usage limit, the runner writes a `LIMIT_HIT` file in the folder of the run. Run that test again later. By default, the runner runs only `with_skill`. Run the baseline only when the tests of the Skill change. Then give `--configs with_skill,without_skill`.
 
-Each run folder has the raw files of the harness in `raw/`, the run record in `run-record.json`, and `transcript.md`, which the runner makes from the run record. `grade.ts` and the grader read only the run record, `transcript.md`, and the files in `outputs/`.
+Each run folder has the raw files of the harness in `raw/`, the run record in `run-record.json`, and `transcript.md`, which the runner makes from the run record. `grade.ts` and the grader read only the run record, `transcript.md`, the files in `outputs/`, and the glossary of the sample project.
 
-Then grade each run folder (`<iteration>/eval-<name>/<configuration>/run-1`) in 4 steps:
+### Grading
 
-1. `bun tests/skills/writing/human-communication/grade.ts script <run-dir>` grades the `script` statements and writes `script-grading.json`. When the run has `LIMIT_HIT`, `grade.ts` grades nothing and exits 1. `codex exec` has no question tool, so on Codex `grade.ts` grades no check that needs a question tool call (`questionCalls`, `questionMatches`, and `toolLimits`). `script-grading.json` and `grading.json` list these statements in `not_applicable`, and the summary does not count them.
-2. Give `grader.md` and the run folder to a new grader subagent, one grader for each run. The grader writes `llm-grading.json`.
-3. For each `llm` statement with a "no", start 2 Confirmers with the prompt in `grader.md`, and write `confirmers.json`. A failed statement counts only when 1 or more Confirmers agree.
-4. `bun tests/skills/writing/human-communication/grade.ts merge <run-dir>` writes `grading.json`.
+The runner grades each run itself, in the job slot of that run. The main session starts no grader and no Confirmer. After each run, the runner does these steps in the run folder (`<iteration>/eval-<name>/<configuration>/run-1`):
 
-### When you start a grader or a Confirmer
+1. The runner runs the `script` step of `grade.ts`, which grades the `script` statements and writes `script-grading.json`. On Codex, `codex exec` has no question tool. So on Codex, `grade.ts` grades no check that needs a question tool call (`questionCalls`, `questionMatches`, and `toolLimits`). `script-grading.json` and `grading.json` list these statements in `not_applicable`, and the summary does not count them.
+2. The runner starts 1 headless grader with no tools in a new empty folder. The prompt holds `grader.md`, a paragraph about the headless form, and each file that `graderInputs` in `eval-lib.ts` gives. These files are the files of the run folder, each file of `outputs/files/`, and `project/GLOSSARY.md`. The grader gets the model of `run-record.json` and the effort of the graded run. The effort `default` passes no effort.
+3. The runner writes `llm-grading.json` from the reply. When the reply is not valid JSON, the runner starts the grader 1 more time. After a second bad reply, the runner writes a `NOT_GRADED` file with the reason, and grades nothing more.
+4. For each `llm` statement with a "no", the runner starts 2 Confirmers one after the other, in the same form. The prompt of a Confirmer holds the section "Confirmer prompt" of `grader.md`, the statement, each item with a "no" and its quote, and the same input files. The prompt does not hold the reason of the grader. The runner writes `confirmers.json` from the replies. A failed statement counts only when 1 or more Confirmers agree.
+5. The runner runs the `merge` step of `grade.ts`, which writes `grading.json`.
 
-Start each grader and each Confirmer as "When you start a subagent" in `skills/writing/agent-instructions/references/review.md` tells, with no model and no effort. Start the graders and the Confirmers in groups of 3, as "When you do a round" in `skills/writing/agent-instructions/references/review.md` tells. Line 1 of the last message of each grader and each Confirmer is its model line. Compare the model and the effort of each model line with `model` and `effort` in `run-record.json` of the graded run. For a Confirmer, the graded run is the run of the run folder in its prompt. When a value is `unknown` or `null` on one side, do not compare that value. When the last message of a grader or Confirmer has no model line, the 2 values of that grader or Confirmer are `unknown`. For each different value, give one warning line in your report of the grades. The warning line gives the grader or the Confirmer, the run, and the 2 different values. The grade stays.
+A run with `LIMIT_HIT` gets no grader. Only the Claude Code adapter has the headless call now. On Codex and OpenCode 2, the runner prints 1 line for each run and grades nothing.
+
+Each grader and each Confirmer keeps its prompt, its stream, and its run record with its cost in a folder of `grading/`:
+
+| Folder | Content |
+|---|---|
+| `grading/grader/` | The grader. `grading/grader-retry/` is the second grader after a bad reply. |
+| `grading/confirmer-<id>-<n>/` | Confirmer `<n>` (1 or 2) of the statement `<id>`. A `-retry` folder is the second call after a bad reply. |
+
+Each folder holds `prompt.md`, `raw/stream.jsonl`, and `run-record.json`. `costUsd` in `run-record.json` is the cost of the call.
+
+The runner reads the model of each grader and each Confirmer from the `init` event of its stream. When that model differs from `model` in `run-record.json` of the graded run, the runner writes 1 warning line in `model-warnings.txt` of the run folder and prints the line. The grade stays.
+
+`grade.ts` also runs each of its 2 steps as a command on a saved run folder, for example after a change of `assertions.ts`:
+
+```sh
+bun tests/skills/writing/human-communication/grade.ts script <run-dir>
+bun tests/skills/writing/human-communication/grade.ts merge <run-dir>
+```
+
+`grade.ts script` exits 1 and grades nothing when the run has `LIMIT_HIT`.
 
 ## The output tests
 

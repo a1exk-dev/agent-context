@@ -8,9 +8,9 @@ import {
     writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { keepOutputs, readEvals } from "./eval-lib.ts";
+import { graderInputs, HERE, keepOutputs, readEvals } from "./eval-lib.ts";
 
 describe("keepOutputs", () => {
     const made: string[] = [];
@@ -85,5 +85,42 @@ describe("readEvals", () => {
         expect(ids("01-chat-answer").some((id) => id.startsWith("Q"))).toBe(
             false,
         );
+    });
+});
+
+describe("graderInputs", () => {
+    const evalDir = join(HERE, "fixtures/sample-run/eval-03-behavior-change");
+    const runDir = join(evalDir, "with_skill/run-1");
+    // The path of an input file as grader.md names it: from the run folder
+    // for a file of the eval folder, else from the folder of the test set.
+    const named = (path: string) =>
+        relative(evalDir, path).startsWith("..")
+            ? relative(HERE, path)
+            : relative(runDir, path);
+
+    it("gives each file of the Inputs section of grader.md, in its sequence", () => {
+        const grader = readFileSync(join(HERE, "grader.md"), "utf8");
+        const inputs = grader.split("## Inputs")[1]?.split("\n## ")[0] ?? "";
+        const spans = [...inputs.matchAll(/`([^`\s]+\.(?:md|json|txt))`/g)].map(
+            (match) => match[1],
+        );
+        const files = graderInputs(runDir)
+            .map(named)
+            .filter((path) => !path.startsWith("outputs/files/"));
+        expect(files).toEqual(spans);
+    });
+
+    it("gives each file of outputs/files/ after outputs/report.md", () => {
+        const files = graderInputs(runDir).map(named);
+        const at = files.indexOf("outputs/report.md");
+        expect(files.slice(at + 1, at + 2)).toEqual([
+            "outputs/files/src/fetch.ts",
+        ]);
+    });
+
+    it("gives only paths that exist in a sample run folder", () => {
+        for (const path of graderInputs(runDir)) {
+            expect(existsSync(path), path).toBe(true);
+        }
     });
 });

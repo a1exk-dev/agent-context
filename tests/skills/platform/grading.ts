@@ -16,8 +16,8 @@ import type { RunRecord } from "./run-record.ts";
 //   before the grader. The reply is llm-grading.json. Each `llm` statement
 //   with a "no" gets 2 Confirmers, and the replies give confirmers.json.
 //   Then `merge` writes grading.json. `merge` throws when it cannot merge.
-// - `direct`: the reply is grading.json. No script step, no Confirmer, and
-//   no merge.
+// - `direct`: the reply is grading.json, with an `expectations` list. No
+//   script step, no Confirmer, and no merge.
 export type GradingMode =
     | {
           kind: "confirmers";
@@ -160,7 +160,7 @@ export async function gradeRun(
             const reply = await ask(
                 "grader",
                 `${graderText}\n\n${paragraph("grading.json")}\n\n${files}`,
-                () => true,
+                (value) => Array.isArray(value.expectations),
             );
             writeJson(join(runDir, "grading.json"), reply);
         } else {

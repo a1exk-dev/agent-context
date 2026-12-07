@@ -133,7 +133,7 @@ afterEach(() => rmSync(root, { recursive: true, force: true }));
 describe("gradeRun", () => {
     it("builds the prompt of the grader from grader.md, the paragraph, and each input file", async () => {
         await gradeRun(
-            contextWith([JSON.stringify({ statements: [yes("V5")] })]),
+            contextWith([JSON.stringify({ expectations: [] })]),
             grading("direct"),
             runDir,
             "a/with_skill",
@@ -368,5 +368,21 @@ describe("gradeRun", () => {
         expect(calls).toHaveLength(1);
         expect(JSON.parse(read("grading.json"))).toEqual(reply);
         expect(existsSync(join(runDir, "confirmers.json"))).toBe(false);
+    });
+
+    it("retries a direct reply with no expectations list, then marks the run not graded", async () => {
+        const lines = await gradeRun(
+            contextWith([
+                JSON.stringify({ statements: [] }),
+                JSON.stringify({ expectations: "none" }),
+            ]),
+            grading("direct"),
+            runDir,
+            "a/with_skill",
+        );
+        expect(calls).toHaveLength(2);
+        expect(read("NOT_GRADED")).toContain("not valid JSON");
+        expect(existsSync(join(runDir, "grading.json"))).toBe(false);
+        expect(lines[0]).toMatch(/^a\/with_skill: NOT GRADED: /);
     });
 });
