@@ -4,7 +4,7 @@
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { Adapter, RunRequest } from "./adapter.ts";
+import type { Adapter, RunRequest, Session } from "./adapter.ts";
 import { claude } from "./claude.ts";
 import { codex } from "./codex.ts";
 import { detectPlatform, type Env, type Platform } from "./detect.ts";
@@ -103,21 +103,31 @@ async function startContext(
 
 export type OutputRequest = Pick<
     RunRequest,
-    "prompt" | "work" | "skill" | "force" | "env" | "noSubagents"
+    | "prompt"
+    | "work"
+    | "skill"
+    | "force"
+    | "env"
+    | "noSubagents"
+    | "answers"
+    | "hostError"
 >;
 
 // Runs one output test in `runDir`. It keeps the raw files in `raw/`, and
 // writes `run-record.json`, `transcript.md`, `outputs/report.md`, and
 // `timing.json`. `timing.json` keeps the requested and the actual model and
-// effort. A run that hit the usage limit also gets `LIMIT_HIT`.
+// effort. A run that hit the usage limit also gets `LIMIT_HIT`. With a
+// `session`, the run is the next turn of that session.
 export async function outputRun(
     context: RunContext,
     request: OutputRequest,
     runDir: string,
+    session?: Session,
 ): Promise<{ record: RunRecord; seconds: number; requested: Values }> {
     mkdirSync(join(runDir, "outputs"), { recursive: true });
     const start = performance.now();
-    const record = await context.adapter.run({
+    const runner = session ?? context.adapter;
+    const record = await runner.run({
         ...request,
         ...context.values,
         timeoutSeconds: context.timeoutSeconds,
@@ -200,13 +210,16 @@ export type AdapterLoadRun = LoadRun & {
 
 export const MAX_LOAD_CALLS = 8;
 
-// A load run stops at the first `skill-load` step or after 8 tool calls of
-// the main agent. It also stops at the end of its turn.
+// A load run stops at the first `skill-load` step that has its result, or
+// after 8 tool calls of the main agent. It also stops at the end of its turn.
+// The result shows if the harness refused the load, for example a Skill call
+// of a Manual-only Skill.
 export function loadStop(record: RunRecord): boolean {
     const calls = toolSteps(record.steps);
     return (
-        calls.some((step) => step.kind === "skill-load") ||
-        calls.length >= MAX_LOAD_CALLS
+        calls.some(
+            (step) => step.kind === "skill-load" && step.output !== null,
+        ) || calls.length >= MAX_LOAD_CALLS
     );
 }
 
@@ -217,18 +230,26 @@ export function summarize(step: ToolStep): string {
 }
 
 // Runs one load-test request in the test project `work` with the Skill
-// installed and not forced, then deletes the temporary folder of `work`.
-// `decide` reads the record and tells if the run loaded the Skill.
+// installed, then deletes the temporary folder of `work`. The prompt does not
+// force the Skill, except with `force`, for example for the call of a
+// Manual-only Skill. `decide` reads the record and tells if the run loaded
+// the Skill.
 export async function loadRun(
     context: RunContext,
-    request: { prompt: string; work: string; skill: string; env: Env },
+    request: {
+        prompt: string;
+        work: string;
+        skill: string;
+        env: Env;
+        force?: boolean;
+    },
     decide: (record: RunRecord) => boolean,
 ): Promise<AdapterLoadRun> {
     let record: RunRecord;
     try {
         record = await context.adapter.run({
             ...request,
-            force: false,
+            force: request.force ?? false,
             ...context.values,
             timeoutSeconds: context.timeoutSeconds,
             rawDir: null,
@@ -257,18 +278,27 @@ export async function loadRun(
     };
 }
 
+// The verdict of a request from the load decision of each of its runs.
+export type LoadVerdict = (
+    hits: boolean[],
+    shouldTrigger: boolean,
+) => { load_rate: number; correct: boolean };
+
 // The verdict of each request from its `runs` outcomes, in request order.
+// With no `verdict`, a request is correct when its load rate is on the
+// correct side of 0.5.
 export function loadResults(
     requests: LoadRequest[],
     outcomes: LoadRun[],
     runs: number,
+    verdict: LoadVerdict = loadVerdict,
 ) {
     const results = requests.map((request, i) => {
         const own = outcomes.slice(i * runs, (i + 1) * runs);
         return {
             query: request.query,
             should_trigger: request.should_trigger,
-            ...loadVerdict(
+            ...verdict(
                 own.map((outcome) => outcome.hit),
                 request.should_trigger,
             ),
@@ -282,16 +312,44 @@ export function loadResults(
     return { summary, results };
 }
 
+// The options of a load-test runner. `configs` are the configurations of
+// the test set, for example with and without a pointer text. Each request
+// runs `--runs` times in each selected configuration. `verdict` decides each
+// request from its runs.
+export type LoadTestOptions = { configs?: string[]; verdict?: LoadVerdict };
+
+function printResults(
+    summary: { correct: number; total: number },
+    results: ReturnType<typeof loadResults>["results"],
+    label = "",
+): void {
+    console.log(`${label}${summary.correct}/${summary.total} correct`);
+    for (const result of results) {
+        const mark = result.correct ? "ok  " : "FAIL";
+        console.log(
+            `${mark} rate=${result.load_rate.toFixed(2)} expect=${result.should_trigger}: ${result.query.slice(0, 80)}`,
+        );
+    }
+}
+
 // The command line of a load-test runner: reads the flags, runs each request
-// of `<dir>/load-requests.json` `--runs` times, and writes the result file.
+// of `<dir>/load-requests.json` `--runs` times in each configuration, and
+// writes the result file. A test set with configurations gets one result
+// for each configuration in `configs` of the result file.
 export async function loadTestMain<R extends LoadRequest>(
     usage: string,
     dir: string,
-    runOnce: (request: R, context: RunContext) => Promise<AdapterLoadRun>,
+    runOnce: (
+        request: R,
+        context: RunContext,
+        config: string,
+    ) => Promise<AdapterLoadRun>,
+    options: LoadTestOptions = {},
 ): Promise<void> {
     const values = readOptions(usage, {
         out: { type: "string" },
         ids: { type: "string", default: "" },
+        configs: { type: "string", default: (options.configs ?? []).join(",") },
         runs: { type: "string", default: "3" },
         jobs: { type: "string", default: "5" },
         platform: { type: "string" },
@@ -301,6 +359,15 @@ export async function loadTestMain<R extends LoadRequest>(
     });
     const jobs = jobsOption(usage, values.jobs);
     const runs = integerOption(usage, "runs", values.runs);
+    const configs = options.configs ? values.configs.split(",") : [""];
+    for (const config of configs) {
+        if (options.configs && !options.configs.includes(config)) {
+            usageError(
+                usage,
+                `unknown configuration ${config}, use ${options.configs.join(", ")}`,
+            );
+        }
+    }
     const context = await startContext(usage, values);
     // Make the folder of --out first, so that a missing folder does not lose
     // the results of all runs at the end.
@@ -310,31 +377,54 @@ export async function loadTestMain<R extends LoadRequest>(
     const requests = (
         JSON.parse(readFileSync(join(dir, "load-requests.json"), "utf8")) as R[]
     ).filter((_, i) => wanted.length === 0 || wanted.includes(i + 1));
-    const outcomes = await runPool(
-        requests.flatMap((request) => Array(runs).fill(request) as R[]),
-        jobs,
-        (request) => runOnce(request, context),
+    const items = configs.flatMap((config) =>
+        requests.flatMap((request) =>
+            Array.from({ length: runs }, () => ({ config, request })),
+        ),
     );
-    const { summary, results } = loadResults(requests, outcomes, runs);
+    const outcomes = await runPool(items, jobs, ({ request, config }) =>
+        runOnce(request, context, config),
+    );
+    const per = requests.length * runs;
+    const report = configs.map((config, i) => {
+        const own = outcomes.slice(i * per, (i + 1) * per);
+        const { summary, results } = loadResults(
+            requests,
+            own,
+            runs,
+            options.verdict,
+        );
+        return {
+            config,
+            summary,
+            results: results.map((result, j) => ({
+                ...result,
+                actual: own
+                    .slice(j * runs, (j + 1) * runs)
+                    .map((outcome) => outcome.actual),
+            })),
+        };
+    });
     const warnings = outcomes.flatMap((outcome) => outcome.warnings);
-    writeJson(values.out, {
+    const head = {
         platform: context.adapter.platform,
         requested: context.values,
-        summary,
         warnings,
-        results: results.map((result, i) => ({
-            ...result,
-            actual: outcomes
-                .slice(i * runs, (i + 1) * runs)
-                .map((outcome) => outcome.actual),
-        })),
-    });
-    console.log(`${summary.correct}/${summary.total} correct`);
+    };
+    const [single] = report;
+    writeJson(
+        values.out,
+        options.configs
+            ? {
+                  ...head,
+                  configs: Object.fromEntries(
+                      report.map(({ config, ...rest }) => [config, rest]),
+                  ),
+              }
+            : { ...head, summary: single?.summary, results: single?.results },
+    );
     for (const warning of warnings) console.log(warning);
-    for (const result of results) {
-        const mark = result.correct ? "ok  " : "FAIL";
-        console.log(
-            `${mark} rate=${result.load_rate.toFixed(2)} expect=${result.should_trigger}: ${result.query.slice(0, 80)}`,
-        );
+    for (const { config, summary, results } of report) {
+        printResults(summary, results, config ? `${config}: ` : "");
     }
 }

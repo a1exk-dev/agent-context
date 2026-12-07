@@ -80,6 +80,22 @@ describe("loadResults", () => {
             ],
         });
     });
+
+    it("uses the verdict of the test set when it gives one", () => {
+        const requests = [{ query: "/wtf", should_trigger: true }];
+        const outcomes = [
+            { hit: true, calls: [] },
+            { hit: false, calls: [] },
+        ];
+        const each = (hits: boolean[], shouldTrigger: boolean) => ({
+            load_rate: hits.filter(Boolean).length / hits.length,
+            correct: hits.every((hit) => hit === shouldTrigger),
+        });
+        expect(loadResults(requests, outcomes, 2).summary.correct).toBe(1);
+        expect(loadResults(requests, outcomes, 2, each).summary.correct).toBe(
+            0,
+        );
+    });
 });
 
 describe("loadStop", () => {
@@ -104,9 +120,23 @@ describe("loadStop", () => {
         outcome: "error",
     });
 
-    it("stops at the first skill-load step", () => {
+    it("stops at the first skill-load step that has its result", () => {
         expect(loadStop(record(["shell", "read"]))).toBe(false);
-        expect(loadStop(record(["shell", "skill-load"]))).toBe(true);
+        const load = record(["shell", "skill-load"]);
+        expect(loadStop(load)).toBe(false);
+        const [, , step] = load.steps;
+        if (step && step.kind !== "text") step.output = "Launching skill";
+        expect(loadStop(load)).toBe(true);
+    });
+
+    it("stops at a refused skill-load step, so that the decision sees the error", () => {
+        const load = record(["skill-load"]);
+        const [, step] = load.steps;
+        if (step && step.kind !== "text") {
+            step.output = "Skill wtf cannot be used";
+            step.error = true;
+        }
+        expect(loadStop(load)).toBe(true);
     });
 
     it("stops after 8 tool calls of the main agent", () => {

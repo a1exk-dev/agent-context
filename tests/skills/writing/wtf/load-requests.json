@@ -21,7 +21,5 @@
         "should_trigger": false
     },
     { "query": "wait, what?", "should_trigger": false },
-    { "query": "/wtf", "should_trigger": true, "platform": "claude" },
-    { "query": "$wtf", "should_trigger": true, "platform": "codex" },
-    { "query": "@wtf", "should_trigger": true, "platform": "opencode" }
+    { "query": "", "call": true, "should_trigger": true }
 ]

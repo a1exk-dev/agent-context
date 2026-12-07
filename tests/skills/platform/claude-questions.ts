@@ -1,18 +1,18 @@
-// The question host of the human-communication output tests. `claude -p`
-// offers AskUserQuestion only when the run has a permission host
-// (docs/research/question-tools.md, section 1). The runner copies this file
-// alone into the host folder of the temporary run folder, next to
-// answers.json, so it imports only `node:` built-ins. It has 2 entry points:
+// The question host of the Claude Code adapter. `claude -p` offers
+// AskUserQuestion only when the run has a permission host
+// (docs/research/question-tools.md, section 1). The hook runs in the
+// temporary home of the run, so this file imports only `node:` built-ins.
+// It has 2 entry points:
 //
-//   bun question-host.ts hook <host-dir>   PreToolUse hook on AskUserQuestion
-//   bun question-host.ts mcp               stdio MCP server for
-//                                          --permission-prompt-tool
+//   bun claude-questions.ts hook <host-dir>   PreToolUse hook on AskUserQuestion
+//   bun claude-questions.ts mcp               stdio MCP server for
+//                                             --permission-prompt-tool
 //
-// The hook saves each call input to <host-dir>/questions.jsonl and answers
-// each question with the next answer of <host-dir>/answers.json. When
-// <host-dir>/error.txt exists, the hook denies each call with its text as
-// the error, as a platform with no human does, and saves the call with that
-// `error`. The MCP tool `prompt` allows each tool call with its input
+// The hook saves each call input to <host-dir>/questions.jsonl, so that it
+// counts the answers that it gave. It answers each question with the next
+// answer of <host-dir>/answers.json. When <host-dir>/error.txt exists, the
+// hook denies each call with its text as the error, as a platform with no
+// human does. The MCP tool `prompt` allows each tool call with its input
 // unchanged, so the answers of the hook stay in the input.
 
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
@@ -158,7 +158,7 @@ async function main(argv: string[]): Promise<void> {
         process.stdout.write(answerHook(Buffer.concat(chunks).toString(), dir));
         return;
     }
-    console.error("Usage: question-host.ts hook <host-dir> | mcp");
+    console.error("Usage: claude-questions.ts hook <host-dir> | mcp");
     process.exitCode = 2;
 }
 

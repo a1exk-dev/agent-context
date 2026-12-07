@@ -4,36 +4,40 @@ The section "Testing Decisions" of [Spec: wtf Skill](https://github.com/a1exk-de
 
 ## Output tests
 
-An output test shows if a `/wtf` rewrite is clearer than the original message, and if the rewrite keeps each fact and each required part. The output tests run on Claude Code (`claude -p`) only.
+An output test shows if a `wtf` rewrite is clearer than the original message, and if the rewrite keeps each fact and each required part. The output tests run on the harness of the session.
 
 | File | Purpose |
 |---|---|
-| `evals.json` | The 8 output tests: the messages, the call, the question, the fact list, and the statements of each test. |
+| `evals.json` | The 8 output tests: the messages, the arguments of the call, the question, the fact list, and the statements of each test. |
 | `fixtures/messages/` | The messages of the tests. Messages 1 to 4 are copies of the 4 messages of the prototype `prototypes/wtf-rewrite.html` on the branch `prototype/wtf-rewrite`. |
 | `project/` | The sample project. Each run starts from a copy. |
 | `run-evals.ts` | Runs the output tests, with and without the Skill. |
 | `eval-lib.ts` | Reads the tests of `evals.json` and their messages. |
 | `assertions.ts` | The script checks, and the check of the copy turns. |
+| `load-requests.json` | The 11 requests of the load test, each with the expected result. |
+| `run-load-test.ts` | Runs the load test on the harness of the session. |
+| `load-decision.ts` | Decides from the run record if a load-test run loaded `wtf`. |
 | `grade.ts` | Grades the script statements of one run, and merges the `llm` results into `grading.json`. |
 | `grader.md` | Instructions for the grader subagent of the `llm` statements, and the Confirmer prompt. |
 
-The runner and `grade.ts` reuse the runner code of the human-communication tests and of `tests/skills/platform/legacy.ts`. The unit tests (`*.test.ts`) test the script checks, the check of the copy turns, `grade.ts`, and `evals.json`. The unit tests run no Git, because the check container has no Git.
+The runners and `grade.ts` reuse the test project code of the human-communication tests. The runs, the sessions, the run record, and the loops come from the platform module `tests/skills/platform/`. The unit tests (`*.test.ts`) test the script checks, the check of the copy turns, `grade.ts`, `evals.json`, and the load decision. The unit tests run no Git, because the check container has no Git.
 
 ### How a run works
 
-Each run is one Claude Code session in a temporary copy of `project/` outside this repository:
+Each run is one session of the harness in a temporary copy of `project/` outside this repository. The adapter of the harness keeps the turns of a run in the same session and in the same temporary home. On Claude Code, the first turn starts the session with `--session-id`, and each later turn resumes the session with `--resume`. On Codex, the first turn starts a thread with `codex exec`, and each later turn resumes the thread with `codex exec resume`. On OpenCode, one server and one root session get all turns.
 
-1. The runner copies `project/` and makes the start commit. A run with the Skill also gets `skills/writing/wtf/` in `.claude/skills/wtf/`. The runner installs no other Skill.
-2. Each copy turn sends "Reply with exactly this text:" and one message of the test. The first copy turn starts the session with `--session-id`. Test 7 has 2 messages, so it has 2 copy turns.
-3. The last turn resumes the session with `claude -p --resume` and sends the call of the test, for example `/wtf Q2`.
+1. The runner copies `project/` and makes the start commit. A run with the Skill also gets `skills/writing/wtf/` in the Skill folder of the harness, for example `.claude/skills/wtf/`. The runner installs no other Skill.
+2. Each copy turn sends "Reply with exactly this text:" and one message of the test. Test 7 has 2 messages, so it has 2 copy turns.
+3. The last turn forces the Skill with the `arguments` of the test. On Claude Code, the last turn of test 5 is `/wtf Q2`.
 4. The runner saves the Git state before the first turn and after the last turn. Then it copies each changed file to `outputs/files/` and deletes the temporary folder.
 
 The baseline (`without_skill`) has no Skill. Its last turn is "I don't understand your last message. Write it again more clearly." for each test.
 
 The folder of a run is `<iteration>/eval-<name>/<configuration>/run-1/`. It holds these files:
 
-- `copy-<n>/`: the transcript and the reply of the copy turn of message `<n>`.
-- `transcript.jsonl` and `transcript.md`: the record of the last turn.
+- `copy-<n>/`: the run record and `transcript.md` of the copy turn of message `<n>`.
+- `run-record.json` and `transcript.md`: the run record of the last turn, and the transcript that the runner makes from it. In a run with the Skill, the first step of the last turn is `TOOL CALL skill-load /wtf (id forced)`.
+- `raw/`: the raw files of the harness.
 - `outputs/report.md`: the final message of the last turn.
 - `outputs/git-before.json`, `outputs/git-after.json`, and their `.md` forms: the Git state before and after the session.
 
@@ -46,15 +50,22 @@ Each test gets the common statements first:
 
 Some tests add their own statements: the Q2 scope of test 5, the diff and the command of test 6, the first message of test 7, and the single method of test 8.
 
-A run counts only when each copy turn replied with its message word for word. `grade.ts` compares the words and ignores the white space. When a copy turn changed its message, `grade.ts` writes `COPY_CHANGED` and the first changed word in `script-grading.json`, and grades nothing.
+A run counts only when each copy turn replied with its message word for word. `grade.ts` compares the words of the last message in the run record of each copy turn, and ignores the white space. When a copy turn changed its message, `grade.ts` writes `COPY_CHANGED` and the first changed word in `script-grading.json`, and grades nothing.
 
 ### Run the output tests
 
-The runner needs [Bun](https://bun.sh) and Git on the host, because it starts `claude` with your sign-in. Run it from the repository root:
+The runner needs [Bun](https://bun.sh) and Git on the host, because it starts the harness with your login. Run it from the repository root. Run it with `--help` to see its options.
 
 ```sh
 bun tests/skills/writing/wtf/run-evals.ts --out /tmp/wtf-evals/iteration-1 --ids 1,5
+bun tests/skills/writing/wtf/run-evals.ts --out /tmp/wtf-evals/iteration-2 --model claude-opus-5-5 --effort high
 ```
+
+The runner finds its harness from the marker variable of the harness that started it: `CLAUDECODE=1`, `CODEX_THREAD_ID`, or `OPENCODE=1`. With no marker or more than one marker, the runner stops. Then give the harness with `--platform`, which always wins. Each run gets a temporary home with only the login of the harness, so no user-level Skill or configuration reaches the run. When a run in a temporary home cannot log in, the runner stops before the first run and tells you what to do.
+
+The runner has no default model and no default effort. `--model` and `--effort` always win. Without these flags, the runner reads the model and the effort of the main session, the session of the harness that started the runner. On Claude Code, the runner reads the model from the transcript of the main session and the effort from `$CLAUDE_EFFORT`. The runner reads the main session only when the runs use the harness of the main session. With `--platform` for a different harness, or with no marker, give `--model` and `--effort`. When the runner has no model or no effort, it stops before the first run and names the missing flag. The effort `default` passes no effort, so the run uses the default effort of the model.
+
+`timing.json` of each turn and the result file of the load test keep the requested and the actual model and effort of each run and of each subagent. For each actual value that differs from its requested value, the runner prints one warning line. The run still counts. Claude Code does not report the effort of a run, so the runner does not compare the effort on Claude Code.
 
 - `--ids` selects tests. With no `--ids`, the runner runs the 8 tests.
 - `--configs with_skill` skips the baseline.
@@ -78,59 +89,45 @@ Start a maximum of 5 graders or Confirmers at the same time.
 
 ## Load tests
 
-The load tests show that a plain request never loads `wtf`, and that the call of the Operator always loads `wtf`. The tests run on Claude Code, Codex, and OpenCode 2.
+The load tests show that a plain request never loads `wtf`, and that the call of the Operator always loads `wtf`. The load tests run on the harness of the session.
 
 `load-requests.json` holds the requests. Each request has its expected result in `should_trigger`:
 
-- 10 plain requests must not load `wtf`, for example "I don't get your last message". These requests run on each platform.
-- 3 call forms must load `wtf`: `/wtf` on Claude Code, `$wtf` on Codex, and `@wtf` on OpenCode 2. The `platform` field of a call form names its platform.
+- 10 plain requests must not load `wtf`, for example "I don't get your last message".
+- The request with `"call": true` is the call of the Operator, and must load `wtf`. Its `query` is empty, because the call has no arguments. The adapter forces the Skill in the call form of its harness, for example `/wtf` on Claude Code.
 
 ### Run the load tests
 
-Run one platform at a time from the repository root. Each request runs 3 times:
+Run the load test from the repository root. Each request runs 3 times:
 
 ```sh
-bun tests/skills/writing/wtf/run-load-test.ts --platform claude --out /tmp/wtf-load/claude.json
-bun tests/skills/writing/wtf/run-load-test.ts --platform codex --out /tmp/wtf-load/codex.json
-bun tests/skills/writing/wtf/run-load-test.ts --platform opencode --out /tmp/wtf-load/opencode.json
+bun tests/skills/writing/wtf/run-load-test.ts --out /tmp/wtf-load/round-1.json
 ```
 
-Before you run the load tests, do these steps:
-
-1. Make sure that `skills/writing/wtf/SKILL.md` is there. Else the runner stops.
-2. Log in to each platform that you test. Codex uses the login of `codex login`.
-3. Make sure that the model of each platform is available. `--model` selects a different model.
+The runner finds the harness, the model, and the effort as [Run the output tests](#run-the-output-tests) tells. Before you run the load test, log in to the harness. Else the runner stops before the first run.
 
 These options change a run:
 
 | Option | Default | Effect |
 |---|---|---|
-| `--model` | `claude-opus-5-5` on Claude Code, the model of the Codex configuration on Codex, `anthropic/claude-opus-5-5` on OpenCode 2 | The model of each run. |
-| `--ids 1,11` | All requests | Runs only these requests. The number is the position of the request in the list of the platform, from 1. |
+| `--platform` | The harness of the session | The harness of each run. |
+| `--model` and `--effort` | The model and the effort of the main session | The model and the effort of each run. |
+| `--ids 1,11` | All requests | Runs only these requests. The number is the position of the request in `load-requests.json`, from 1. |
 | `--runs` | 3 | The number of runs of each request. |
 | `--jobs` | 5 | The maximum number of runs at the same time. The runner refuses a value over 5, as `MEMORY.md` tells. |
 | `--timeout` | 300 | The maximum time of one run, in seconds. |
 
-The runner writes the result file of `--out`, and prints one line for each request. A request is correct only when each of its runs agrees with `should_trigger`. So one wrong load of `wtf` fails the request. The stop rule needs each request to be correct on each platform.
+The runner writes the result file of `--out`, and prints one line for each request. A request is correct only when each of its runs agrees with `should_trigger`. So one wrong load of `wtf` fails the request. The stop rule needs each request to be correct on the harness of the session.
 
 ### How each run works
 
-Each run starts in a new empty project outside this repository. The runner copies `skills/writing/wtf/` into the Skill folder of the platform: `.claude/skills/`, `.agents/skills/`, or `.opencode/skills/`.
-
-| Platform | How the runner sends the request | What the load decision reads |
-|---|---|---|
-| Claude Code | `claude -p` with the request on stdin and `--replay-user-messages` | The replayed user message, and the tool calls |
-| Codex | `codex exec --json` | The rollout file of the thread in `~/.codex/sessions/`, or in `$CODEX_HOME/sessions/` |
-| OpenCode 2 | The prompt API of an `opencode serve` server | The session of `opencode session export` |
-
-`opencode run` attaches no Skill for `@wtf`. The TUI of OpenCode 2 attaches the Skill when the Operator selects `@wtf` in the autocomplete. So the runner sends the prompt to a server, and attaches a Skill for each `@<name>` in the request, as the TUI does.
+Each run starts in a new empty project outside this repository. The adapter copies `skills/writing/wtf/` into the Skill folder of the harness: `.claude/skills/`, `.agents/skills/`, or `.opencode/skills/`. The adapter sends a plain request with no Skill call. The runner stops the run at the first `skill-load` step with its result, at the end of the turn, or after 8 tool calls.
 
 ### The load decision
 
-`load-decision.ts` decides for each run if the run loaded `wtf`. A run loads `wtf` in one of these cases:
+`load-decision.ts` decides from the run record of each run if the run loaded `wtf`. A run loads `wtf` in one of these cases:
 
-- The platform adds the text of `wtf` for the call of the Operator.
-- The agent loads `wtf` with the Skill tool of the platform. Claude Code refuses this call for a Manual-only Skill, so a refused call is no load.
-- The agent reads `wtf/SKILL.md` with a tool, for example a shell command.
+- The run record has a `skill-load` step, and the harness did not refuse it. The forced call of the Operator gives a `skill-load` step. Claude Code refuses a Skill tool call for a Manual-only Skill, so a refused call is no load.
+- A tool call names `wtf/SKILL.md`, for example a shell command that reads the file.
 
-`load-decision.test.ts` tests each load decision with saved run output in `fixtures/load/`. The Claude Code and OpenCode 2 files come from real runs. The Codex files `codex-call.jsonl` and `codex-plain.jsonl` come from real rollout files. `codex-read.jsonl` follows the rollout format, because no logged-in Codex run was available.
+`load-decision.test.ts` tests the load decision with the run records of saved Claude Code runs in `fixtures/load/`.

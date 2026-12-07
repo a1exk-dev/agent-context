@@ -17,9 +17,11 @@ import {
     codexCommand,
     codexRecord,
     codexResumeCommand,
+    codexTurnCommand,
     parseCodexEvents,
     readCodexSession,
     runEnv,
+    turnRolloutFiles,
 } from "./codex.ts";
 import { renderTranscript, type Step, toolSteps } from "./run-record.ts";
 
@@ -223,6 +225,30 @@ describe("codexRecord (synthetic fixtures)", () => {
     });
 });
 
+describe("turnRolloutFiles (synthetic fixtures)", () => {
+    const names = readdirSync(join(FIXTURES, "forced-subagent/rollouts"));
+    const main = names.filter((name) => name.includes(MAIN));
+
+    it("keeps each rollout file in the first turn of a session", () => {
+        expect(turnRolloutFiles(names, [], MAIN)).toEqual(names);
+    });
+
+    // The first turn made the child threads. The second turn resumes the main
+    // thread, so that its rollout file has the lines of both turns.
+    it("keeps only the main thread and the new files in a later turn", () => {
+        const later = turnRolloutFiles(names, names, MAIN);
+        expect(later).toEqual(main);
+        const record = codexRecord(
+            lines("answer-resume.jsonl"),
+            later.map((name) => lines(join("forced-subagent/rollouts", name))),
+            unforced,
+        );
+        expect(record.model).toBe("gpt-6.2-sol");
+        expect(record.subagents).toEqual([]);
+        expect(turnRolloutFiles(names, main, MAIN)).toEqual(names);
+    });
+});
+
 describe("readCodexSession (synthetic fixtures)", () => {
     const env = (id: string | undefined) => ({
         CODEX_THREAD_ID: id,
@@ -323,6 +349,19 @@ describe("codexCommand", () => {
             MAIN,
             "Commit",
         ]);
+    });
+
+    it("starts the first turn of a session, and resumes the thread later with the Skill link", () => {
+        expect(codexTurnCommand(request, null)).toEqual(codexCommand(request));
+        const later = codexTurnCommand(request, MAIN);
+        expect(later.slice(-3)).toEqual([
+            "resume",
+            MAIN,
+            "[$git-commit](/tmp/w/project/.agents/skills/git-commit/SKILL.md) Commit the change.",
+        ]);
+        expect(
+            codexTurnCommand({ ...request, force: false }, MAIN).at(-1),
+        ).toBe("Commit the change.");
     });
 });
 
