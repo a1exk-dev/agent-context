@@ -21,6 +21,7 @@ import {
     type OpenCodeExport,
     parseOpenCode,
     promptPayload,
+    promptSessionPayload,
     readOpenCodeSession,
     runEnv,
     sessionPayload,
@@ -228,6 +229,22 @@ describe("the cost of an OpenCode run", () => {
     });
 });
 
+describe("the record of a one-prompt call (synthetic fixture)", () => {
+    // A grader on a different model than the graded run gives a model
+    // warning, so the record must give the model of the call.
+    it("gives the model of the grader, the reply, the cost, and no tool step", () => {
+        const record = parseOpenCode(exported("one-prompt.json"), [], {
+            skill: "",
+        });
+        expect(record.model).toBe("openai/gpt-6-astra-mini");
+        expect(record.effort).toBe("high");
+        expect(kinds(record.steps)).toEqual(["text"]);
+        expect(JSON.parse(record.lastMessage).statements[0].id).toBe("V6");
+        expect(record.costUsd).toBe(0.0412);
+        expect(record.outcome).toBe("completed");
+    });
+});
+
 describe("turnExport", () => {
     it("gives the run record of the last turn only, with the tokens of its messages", () => {
         const first = exported("call.json");
@@ -426,6 +443,27 @@ describe("sessionPayload and promptPayload", () => {
             providerID: "openrouter",
             id: "anthropic/claude-opus-5-5",
         });
+    });
+
+    // A deny rule for all actions removes each tool from the tool list of
+    // the model (Tool.snapshot in packages/core/src/tool.ts of v2.4.5).
+    it("gives a one-prompt call the model, the effort, the empty folder, and a deny rule for all tools", () => {
+        expect(
+            promptSessionPayload(
+                { model: "openai/gpt-6-astra", effort: "high" },
+                "/tmp/opencode-prompt-x",
+            ),
+        ).toEqual({
+            location: { directory: "/tmp/opencode-prompt-x" },
+            model: { providerID: "openai", id: "gpt-6-astra", variant: "high" },
+            permissions: [{ action: "*", resource: "*", effect: "deny" }],
+        });
+        expect(
+            promptSessionPayload(
+                { model: "openai/gpt-6-astra", effort: "default" },
+                "/tmp/x",
+            ).model,
+        ).toEqual({ providerID: "openai", id: "gpt-6-astra" });
     });
 
     it("forces the Skill with skills on the prompt request", () => {

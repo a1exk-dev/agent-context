@@ -18,7 +18,13 @@ import {
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import type { Adapter, RunRequest, Session, SessionValues } from "./adapter.ts";
+import type {
+    Adapter,
+    PromptRequest,
+    RunRequest,
+    Session,
+    SessionValues,
+} from "./adapter.ts";
 import { type Env, withoutOtherMarkers } from "./detect.ts";
 import { resultText, spawnTimed, lines as streamLines } from "./lib.ts";
 import {
@@ -677,6 +683,32 @@ export function codexCommand(request: TurnRequest): string[] {
     ];
 }
 
+// The command of a one-prompt call. Codex has no flag that turns off all
+// tools, so the command turns off the shell, image, web search, and subagent
+// tools, and gives a read-only sandbox for the patch tool. The prompt goes to
+// stdin (`-`), so that a large prompt does not hit the size limit of one
+// argument.
+export function codexPromptCommand(
+    request: Pick<PromptRequest, "model" | "effort">,
+): string[] {
+    return [
+        "codex",
+        "exec",
+        "--json",
+        "-s",
+        "read-only",
+        "--skip-git-repo-check",
+        "-c",
+        "features.shell_tool=false",
+        "-c",
+        "features.view_image=false",
+        "-c",
+        'web_search="disabled"',
+        ...valueFlags({ ...request, noSubagents: true }),
+        "-",
+    ];
+}
+
 // The command of the first turn of a run in a session: a new thread, or the
 // main thread `thread` of the earlier turns.
 export function codexTurnCommand(
@@ -737,6 +769,47 @@ function keepRollouts(files: string[], rawDir: string | null): string[][] {
     });
 }
 
+// Runs one `codex exec` process and adds each line of its events to `raw`.
+// Stops the process when `stop` gives true for the lines so far.
+async function spawnEvents(
+    cmd: string[],
+    raw: string[],
+    options: {
+        cwd: string;
+        env: Env;
+        stdin: "ignore" | Blob;
+        timeoutSeconds: number;
+        stop?: (lines: string[]) => boolean | undefined;
+    },
+): Promise<{ stopped: boolean; timedOut: boolean; stderr: string }> {
+    const { proc, exited } = spawnTimed(
+        cmd,
+        {
+            cwd: options.cwd,
+            env: options.env,
+            stdin: options.stdin,
+            stdout: "pipe",
+            stderr: "pipe",
+        },
+        options.timeoutSeconds,
+    );
+    const errors = new Response(proc.stderr).text();
+    let stopped = false;
+    try {
+        for await (const line of streamLines(proc.stdout)) {
+            raw.push(line);
+            if (options.stop?.(raw)) {
+                stopped = true;
+                break;
+            }
+        }
+    } finally {
+        proc.kill();
+    }
+    const { timedOut } = await exited;
+    return { stopped, timedOut, stderr: await errors };
+}
+
 // The main thread of a session, or null before its first turn.
 type MainThread = { id: string | null };
 
@@ -763,31 +836,18 @@ async function runTurn(
     let timedOut = false;
     while (true) {
         const seconds = (deadline - performance.now()) / 1000;
-        const { proc, exited } = spawnTimed(
-            cmd,
-            {
-                cwd: request.work,
-                env,
-                stdin: "ignore",
-                stdout: "pipe",
-                stderr: "pipe",
-            },
-            Math.max(seconds, 1),
-        );
-        const errors = new Response(proc.stderr).text();
-        try {
-            for await (const line of streamLines(proc.stdout)) {
-                raw.push(line);
-                if (request.stop?.(parseCodexEvents(raw, options))) {
-                    stopped = true;
-                    break;
-                }
-            }
-        } finally {
-            proc.kill();
-        }
-        timedOut = (await exited).timedOut;
-        stderr.push(await errors);
+        const result = await spawnEvents(cmd, raw, {
+            cwd: request.work,
+            env,
+            stdin: "ignore",
+            timeoutSeconds: Math.max(seconds, 1),
+            stop: request.stop
+                ? (lines) => request.stop?.(parseCodexEvents(lines, options))
+                : undefined,
+        });
+        stopped = result.stopped;
+        timedOut = result.timedOut;
+        stderr.push(result.stderr);
         thread.id ??=
             raw
                 .flatMap((line) => parseLine<CodexEvent>(line))
@@ -799,27 +859,65 @@ async function runTurn(
         if (thread.id === null || answer === undefined) break;
         cmd = codexResumeCommand(request, thread.id, answer);
     }
-    if (request.rawDir) {
-        mkdirSync(request.rawDir, { recursive: true });
-        writeFileSync(join(request.rawDir, "events.jsonl"), raw.join("\n"));
-        const text = stderr.join("");
-        if (text) writeFileSync(join(request.rawDir, "stderr.txt"), text);
-    }
     const files = turnRolloutFiles(
         rolloutFiles(join(home, ".codex")),
         earlier,
         thread.id,
     );
-    const record = codexRecord(
-        raw,
-        keepRollouts(files, request.rawDir),
-        options,
-    );
-    if (stopped) return { ...record, outcome: "completed" };
-    if (timedOut && record.outcome !== "limit") {
+    return finish(raw, stderr.join(""), files, request.rawDir, options, {
+        stopped,
+        timedOut,
+    });
+}
+
+// Keeps the events, the error output, and the rollout files `files` in
+// `rawDir`, when it is not null, and gives the run record.
+function finish(
+    raw: string[],
+    stderr: string,
+    files: string[],
+    rawDir: string | null,
+    options: ParseOptions,
+    end: { stopped: boolean; timedOut: boolean },
+): RunRecord {
+    if (rawDir) {
+        mkdirSync(rawDir, { recursive: true });
+        writeFileSync(join(rawDir, "events.jsonl"), raw.join("\n"));
+        if (stderr) writeFileSync(join(rawDir, "stderr.txt"), stderr);
+    }
+    const record = codexRecord(raw, keepRollouts(files, rawDir), options);
+    if (end.stopped) return { ...record, outcome: "completed" };
+    if (end.timedOut && record.outcome !== "limit") {
         return { ...record, outcome: "timeout" };
     }
     return record;
+}
+
+// A one-prompt call in a new temporary home and a new empty folder. The
+// rollout file of the call gives the model.
+async function onePrompt(request: PromptRequest): Promise<RunRecord> {
+    const home = makeHome(request.env);
+    const work = mkdtempSync(join(tmpdir(), "codex-prompt-"));
+    try {
+        const raw: string[] = [];
+        const result = await spawnEvents(codexPromptCommand(request), raw, {
+            cwd: work,
+            env: runEnv(request.env, home),
+            stdin: new Blob([request.prompt]),
+            timeoutSeconds: request.timeoutSeconds,
+        });
+        return finish(
+            raw,
+            result.stderr,
+            rolloutFiles(join(home, ".codex")),
+            request.rawDir,
+            { skill: "", forced: false },
+            { stopped: false, timedOut: result.timedOut },
+        );
+    } finally {
+        rmSync(home, { recursive: true, force: true });
+        rmSync(work, { recursive: true, force: true });
+    }
 }
 
 // A session of more than one turn: the first turn starts a thread with
@@ -860,4 +958,5 @@ export const codex: Adapter = {
     },
     run,
     session,
+    onePrompt,
 };

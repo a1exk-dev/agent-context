@@ -32,3 +32,20 @@ export const readEvals = (ids: string): Eval[] => readEvalsIn<Eval>(HERE, ids);
 // The text of each message of the test, in sequence.
 export const readMessages = (ev: Eval): string[] =>
     ev.messages.map((path) => readFileSync(join(HERE, path), "utf8"));
+
+// The input files of the grader of the run in `runDir`: the files of the
+// "Inputs" section of grader.md, in the same sequence. The run has one copy
+// turn for each message of eval_metadata.json.
+export function graderInputs(runDir: string): string[] {
+    const metadata = join(runDir, "../../eval_metadata.json");
+    const { messages } = JSON.parse(readFileSync(metadata, "utf8")) as {
+        messages: string[];
+    };
+    return [
+        "../../eval_metadata.json",
+        "script-grading.json",
+        "transcript.md",
+        "outputs/report.md",
+        ...messages.map((_, i) => `copy-${i + 1}/transcript.md`),
+    ].map((path) => join(runDir, path));
+}

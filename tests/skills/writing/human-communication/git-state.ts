@@ -1,6 +1,6 @@
 // The git state of one human-communication output test, before or after the
 // run. The runner saves it as git-before.json and git-after.json for
-// grade.ts, and as git-before.md and git-after.md for the grader subagent.
+// grade.ts, and as git-before.md and git-after.md for the headless grader.
 // `collectGitState` runs git on the host. The parser is pure, so vitest
 // tests it with saved output.
 

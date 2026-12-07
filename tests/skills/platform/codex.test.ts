@@ -15,6 +15,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
     codexCommand,
+    codexPromptCommand,
     codexRecord,
     codexResumeCommand,
     codexTurnCommand,
@@ -235,6 +236,23 @@ describe("codexRecord (synthetic fixtures)", () => {
     });
 });
 
+describe("the record of a one-prompt call (synthetic fixtures)", () => {
+    // A grader on a different model than the graded run gives a model
+    // warning, so the record must give the model of the call.
+    it("gives the model of the grader from its rollout file, the reply, and no tool step", () => {
+        const record = codexRecord(
+            lines("one-prompt/events.jsonl"),
+            rollouts("one-prompt/rollouts"),
+            { skill: "", forced: false },
+        );
+        expect(record.model).toBe("gpt-6.2-sol-mini");
+        expect(record.effort).toBe("high");
+        expect(toolSteps(record.steps)).toEqual([]);
+        expect(JSON.parse(record.lastMessage).statements[0].id).toBe("V6");
+        expect(record.outcome).toBe("completed");
+    });
+});
+
 describe("turnRolloutFiles (synthetic fixtures)", () => {
     const names = readdirSync(join(FIXTURES, "forced-subagent/rollouts"));
     const main = names.filter((name) => name.includes(MAIN));
@@ -372,6 +390,45 @@ describe("codexCommand", () => {
         expect(
             codexTurnCommand({ ...request, force: false }, MAIN).at(-1),
         ).toBe("Commit the change.");
+    });
+});
+
+describe("codexPromptCommand", () => {
+    // The one-prompt call of a grader or a Confirmer. Codex has no flag that
+    // turns off all tools, so the command turns off each tool that can read
+    // or change a file or start a subagent, and gives a read-only sandbox.
+    it("gives one turn with no tools, the model, the effort, and the prompt on stdin", () => {
+        expect(
+            codexPromptCommand({ model: "gpt-6.2-sol", effort: "high" }),
+        ).toEqual([
+            "codex",
+            "exec",
+            "--json",
+            "-s",
+            "read-only",
+            "--skip-git-repo-check",
+            "-c",
+            "features.shell_tool=false",
+            "-c",
+            "features.view_image=false",
+            "-c",
+            'web_search="disabled"',
+            "-m",
+            "gpt-6.2-sol",
+            "-c",
+            "model_reasoning_effort=high",
+            "-c",
+            "features.multi_agent=false",
+            "-",
+        ]);
+    });
+
+    it("passes no effort for the effort default", () => {
+        const cmd = codexPromptCommand({
+            model: "gpt-6.2-sol",
+            effort: "default",
+        });
+        expect(cmd.join(" ")).not.toContain("model_reasoning_effort");
     });
 });
 

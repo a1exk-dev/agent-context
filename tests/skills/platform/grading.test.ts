@@ -158,6 +158,34 @@ describe("gradeRun", () => {
         );
     });
 
+    it("writes NOT_GRADED and starts no grader when the script step refuses the run", async () => {
+        const refused: Grading = {
+            ...grading(),
+            mode: {
+                kind: "confirmers",
+                script: (dir) =>
+                    writeFileSync(
+                        join(dir, "script-grading.json"),
+                        JSON.stringify({ status: "COPY_CHANGED" }),
+                    ),
+                merge: () => {
+                    merged++;
+                },
+            },
+        };
+        const lines = await gradeRun(
+            contextWith([]),
+            refused,
+            runDir,
+            "a/with_skill",
+        );
+        const reason = "The script step gave the status COPY_CHANGED.";
+        expect(calls).toHaveLength(0);
+        expect(merged).toBe(0);
+        expect(read("NOT_GRADED")).toBe(`${reason}\n`);
+        expect(lines).toEqual([`a/with_skill: NOT GRADED: ${reason}`]);
+    });
+
     it("starts the grader with the model of run-record.json and the requested effort", async () => {
         await gradeRun(
             contextWith([JSON.stringify({ statements: [] })]),
@@ -239,6 +267,42 @@ describe("gradeRun", () => {
         expect(existsSync(join(runDir, "llm-grading.json"))).toBe(false);
         expect(merged).toBe(0);
         expect(lines[0]).toMatch(/^a\/with_skill: NOT GRADED: /);
+    });
+
+    it("starts no Confirmer for a statement with grader advisory", async () => {
+        const advisory: Grading = {
+            ...grading(),
+            mode: {
+                kind: "confirmers",
+                script: (dir) =>
+                    writeFileSync(
+                        join(dir, "script-grading.json"),
+                        JSON.stringify({
+                            status: "graded",
+                            script: [],
+                            llm: [
+                                {
+                                    id: "A1",
+                                    text: "Advice.",
+                                    grader: "advisory",
+                                },
+                            ],
+                        }),
+                    ),
+                merge: () => {
+                    merged++;
+                },
+            },
+        };
+        await gradeRun(
+            contextWith([JSON.stringify({ statements: [no("A1")] })]),
+            advisory,
+            runDir,
+            "a/with_skill",
+        );
+        expect(calls).toHaveLength(1);
+        expect(JSON.parse(read("confirmers.json"))).toEqual({});
+        expect(merged).toBe(1);
     });
 
     it("starts 2 Confirmers for each statement with a no, and none for a yes", async () => {
