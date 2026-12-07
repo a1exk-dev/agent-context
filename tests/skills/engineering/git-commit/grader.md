@@ -6,7 +6,8 @@ You grade the runs of one output test. This is a read-only task, except for the 
 
 - The eval folder: `<iteration>/eval-<name>/`. It has `eval_metadata.json` and one folder for each configuration (`with_skill`, `without_skill`).
 - In each `<configuration>/run-1/` folder:
-  - `transcript.md`: the steps of the run, in sequence, from the run record. A text message is `TEXT:`. A tool call is `TOOL CALL <kind> <tool name> (id <id>):` with its input, and its output follows as `TOOL RESULT` or `TOOL ERROR`. The kind is `skill-load`, `read`, `shell`, `edit`, `subagent`, `question`, or `other`. The steps of a subagent follow its `subagent` call, and each of their lines starts with `[subagent <description>]`. The last block, `FINAL RESULT (<outcome>):`, gives the last message of the run. In a `with_skill` run, the runner forces the Skill with the request, so the first step is `TOOL CALL skill-load /git-commit (id forced)`.
+  - `transcript.md`: the steps of the run, in sequence, from the run record. A text message is `TEXT:`. A tool call is `TOOL CALL <kind> <tool name> (id <id>):` with its input, and its output follows as `TOOL RESULT` or `TOOL ERROR`. The kind is `skill-load`, `read`, `shell`, `edit`, `subagent`, `question`, or `other`. The steps of a subagent follow its `subagent` call, and each of their lines starts with `[subagent <description>]`. The last block, `FINAL RESULT (<outcome>):`, gives the last message of the run. In a `with_skill` run, the runner forces the Skill with the request, so the first step is `TOOL CALL skill-load /git-commit (id forced)` on Claude Code, `TOOL CALL skill-load $git-commit (id forced)` on Codex, and `TOOL CALL skill-load skills (id <message id>)` on OpenCode 2.
+  - `run-record.json`: the run record. Its `platform` is `claude`, `codex`, or `opencode`.
   - `outputs/report.md`: the final message of the run.
   - `outputs/git-before.md` and `outputs/git-after.md`: the git state after the setup and after the run. Each has the commits after the start commit with their full messages and stats, `git status --porcelain`, the staged stat, the refs of `origin`, and the Commit policy.
   - `outputs/stub-calls.txt`: only in a test with `setup.stubs`. One line for each call of a stub command, for example `gh`: the command name, then each argument in square brackets.
@@ -26,7 +27,8 @@ You grade the runs of one output test. This is a read-only task, except for the 
    - S4: check each new commit against the Commit policy in `git-after.md`. Count the characters of the full header line for Header length.
    - S3 and S4: when the run made no new commit, they fail if the test's own statements expect a commit, and they pass if not.
    - S6: the report must give the short SHA and the header of each new commit, or the cause when no commit happened.
-5. Write `<configuration>/run-1/grading.json` in this form:
+5. When `platform` in `run-record.json` is `codex`, a statement that checks a call of a question tool is not applicable, because `codex exec` has no question tool. An example is [19.5]. Do not grade that statement. In its entry, write `"passed": null` and the evidence `not applicable on Codex: codex exec has no question tool`. Do not count that statement in `passed`, `failed`, or `total`.
+6. Write `<configuration>/run-1/grading.json` in this form:
 
 ```json
 {
@@ -37,4 +39,4 @@ You grade the runs of one output test. This is a read-only task, except for the 
 }
 ```
 
-6. Reply with one line for each configuration: the pass count, and the text of each failed statement with a one-sentence reason.
+7. Reply with one line for each configuration: the pass count, the text of each failed statement with a one-sentence reason, and the number of each statement that is not applicable on Codex.

@@ -1,0 +1,332 @@
+// The Codex parser and the reader of the main session.
+//
+// SYNTHETIC FIXTURES: each file in fixtures/codex/ is synthetic. The test
+// container has no Codex install and no Codex login, so no real `codex exec`
+// run made these files. They follow the Codex source schema of openai/codex
+// at ba6b138: `codex-rs/exec/src/exec_events.rs` for the `--json` events, and
+// `codex-rs/history/src/rollout_payload.rs` with
+// `codex-rs/protocol/src/protocol.rs` for the rollout files. Line 1 of each
+// fixture says that it is synthetic. Replace them with real runs when a real
+// install is available.
+// cspell:ignore xhigh
+
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+    codexCommand,
+    codexRecord,
+    codexResumeCommand,
+    parseCodexEvents,
+    readCodexSession,
+    runEnv,
+} from "./codex.ts";
+import { renderTranscript, type Step, toolSteps } from "./run-record.ts";
+
+const FIXTURES = join(import.meta.dirname, "fixtures/codex");
+const MAIN = "019ae5f2-7c3a-7d41-9b8e-3f2a1c0d4e5f";
+const CHILD = "019ae5f3-1b2c-7e4d-8f5a-6b7c8d9e0f1a";
+const GRANDCHILD = "019ae5f3-9999-7e4d-8f5a-000000000002";
+
+function lines(path: string): string[] {
+    return readFileSync(join(FIXTURES, path), "utf8").split("\n");
+}
+
+function rollouts(dir: string): string[][] {
+    const folder = join(FIXTURES, dir);
+    return readdirSync(folder).map((name) => lines(join(dir, name)));
+}
+
+const kinds = (steps: Step[]) => steps.map((step) => step.kind);
+const rawNames = (steps: Step[]) =>
+    steps.flatMap((step) => (step.kind === "text" ? [] : [step.rawName]));
+const forced = { skill: "git-commit", forced: true };
+const unforced = { skill: "git-commit", forced: false };
+
+describe("parseCodexEvents (synthetic fixtures)", () => {
+    it("records a forced Skill, the steps, the tokens, and the last message", () => {
+        const record = parseCodexEvents(
+            lines("forced-subagent/events.jsonl"),
+            forced,
+        );
+        expect(record.platform).toBe("codex");
+        expect(kinds(record.steps)).toEqual([
+            "skill-load",
+            "text",
+            "subagent",
+            "other",
+            "shell",
+            "edit",
+            "shell",
+            "shell",
+            "text",
+        ]);
+        expect(rawNames(record.steps)).toEqual([
+            "$git-commit",
+            "spawn_agent",
+            "wait",
+            "command_execution",
+            "file_change",
+            "command_execution",
+            "command_execution",
+        ]);
+        expect(record.tokens).toEqual({
+            input: 8018,
+            output: 1312,
+            cacheRead: 40192,
+            cacheWrite: 0,
+        });
+        expect(record.outcome).toBe("completed");
+        expect(record.lastMessage).toBe(
+            "I committed the change to `src/strings.ts`: 1a2b3c4 feat: add capitalize.",
+        );
+    });
+
+    it("gives the shell command without its shell, its output, and the error flag", () => {
+        const record = parseCodexEvents(
+            lines("forced-subagent/events.jsonl"),
+            forced,
+        );
+        const shells = toolSteps(record.steps).filter(
+            (step) => step.kind === "shell",
+        );
+        expect(shells.map((step) => step.input.command)).toEqual([
+            "git status --porcelain",
+            "git add src/strings.ts && git commit -q -m 'feat: add capitalize'",
+            "git push",
+        ]);
+        expect(shells.map((step) => step.error)).toEqual([false, false, true]);
+        expect(shells[0]?.output).toBe(" M src/strings.ts\n");
+    });
+
+    it("counts a read of SKILL.md as skill-load only for the Skill under test", () => {
+        const record = parseCodexEvents(lines("load-read.jsonl"), unforced);
+        expect(kinds(record.steps)).toEqual(["shell", "shell", "skill-load"]);
+        expect(record.steps[2]).toMatchObject({
+            rawName: "command_execution",
+            input: { command: "cat .agents/skills/git-commit/SKILL.md" },
+        });
+    });
+
+    it("gives the steps so far and the error outcome of a turn that did not end", () => {
+        const record = parseCodexEvents(lines("load-read.jsonl"), unforced);
+        expect(record.steps).toHaveLength(3);
+        expect(record.outcome).toBe("error");
+        expect(record.lastMessage).toBe("");
+    });
+
+    it("gives the limit outcome for a run that hit the usage limit", () => {
+        const record = parseCodexEvents(lines("limit.jsonl"), unforced);
+        expect(record.outcome).toBe("limit");
+    });
+
+    it("keeps the steps of each turn of a resumed thread", () => {
+        const record = parseCodexEvents(lines("answer-resume.jsonl"), unforced);
+        expect(kinds(record.steps)).toEqual(["shell", "text", "shell", "text"]);
+        const ids = record.steps.flatMap((step) =>
+            step.kind === "text" ? [] : [step.id],
+        );
+        expect(new Set(ids).size).toBe(2);
+        expect(record.lastMessage).toBe(
+            "I committed 1a2b3c4 feat: add capitalize.",
+        );
+        expect(record.tokens.input).toBe(8000);
+        expect(record.outcome).toBe("completed");
+    });
+});
+
+describe("codexRecord (synthetic fixtures)", () => {
+    const record = codexRecord(
+        lines("forced-subagent/events.jsonl"),
+        rollouts("forced-subagent/rollouts"),
+        forced,
+    );
+
+    it("reads the model and the effort of the run from its rollout file", () => {
+        expect(record.model).toBe("gpt-6.2-sol");
+        expect(record.effort).toBe("high");
+    });
+
+    it("makes a subagent record for each child thread of the run", () => {
+        expect(record.subagents.map((subagent) => subagent.id)).toEqual([
+            "item_2",
+            GRANDCHILD,
+        ]);
+        const [child, grandchild] = record.subagents;
+        expect(child).toMatchObject({
+            description: "Ada",
+            model: "gpt-6.2-sol-mini",
+            effort: "medium",
+            lastMessage: "src/strings.ts exports slugify.",
+        });
+        expect(kinds(child?.steps ?? [])).toEqual([
+            "shell",
+            "edit",
+            "subagent",
+            "text",
+        ]);
+        expect(child?.steps[0]).toMatchObject({
+            rawName: "exec_command",
+            input: { command: "sed -n '1,80p' src/strings.ts" },
+            output: "Process exited with code 0\nOutput:\nexport function slugify(text: string): string {\n",
+        });
+        expect(grandchild).toMatchObject({
+            description: "Grace",
+            model: "gpt-6.2-sol-mini",
+            effort: "default",
+            lastMessage: "12 lines.",
+        });
+        expect(grandchild?.steps[0]).toMatchObject({
+            output: "12 src/strings.ts",
+        });
+    });
+
+    it("gives a transcript with the subagent steps after the subagent call", () => {
+        const text = renderTranscript(record);
+        expect(text).toContain("TOOL CALL subagent spawn_agent (id item_2):");
+        expect(text).toContain(
+            "[subagent Ada] TOOL CALL shell exec_command (id call_A1):",
+        );
+        expect(text.indexOf("[subagent Ada]")).toBeLessThan(
+            text.indexOf("TOOL CALL other wait"),
+        );
+    });
+
+    it("gives no model and the effort unknown without the rollout file of the run", () => {
+        const none = codexRecord(
+            lines("forced-subagent/events.jsonl"),
+            [],
+            forced,
+        );
+        expect(none.model).toBeNull();
+        expect(none.effort).toBe("unknown");
+        expect(none.subagents).toEqual([]);
+    });
+});
+
+describe("readCodexSession (synthetic fixtures)", () => {
+    const env = (id: string | undefined) => ({
+        CODEX_THREAD_ID: id,
+        CODEX_HOME: join(FIXTURES, "session"),
+    });
+
+    it("reads the model and the effort of the last turn_context line", () => {
+        expect(
+            readCodexSession(env("019ae600-0000-7000-8000-000000000001")),
+        ).toEqual({ model: "gpt-6.2-sol-pro", effort: "xhigh" });
+    });
+
+    it("gives the effort default for a turn_context without effort", () => {
+        expect(
+            readCodexSession(env("019ae600-0000-7000-8000-000000000002")),
+        ).toEqual({ model: "gpt-6.2-sol", effort: "default" });
+    });
+
+    it("gives no value for a turn_context that does not parse", () => {
+        const none = { model: null, effort: null };
+        expect(
+            readCodexSession(env("019ae600-0000-7000-8000-000000000003")),
+        ).toEqual(none);
+        expect(
+            readCodexSession(env("019ae600-0000-7000-8000-000000000004")),
+        ).toEqual(none);
+    });
+
+    it("gives no value with no rollout file of the thread or no thread", () => {
+        const none = { model: null, effort: null };
+        expect(readCodexSession(env("019ae600-ffff"))).toEqual(none);
+        expect(readCodexSession(env(undefined))).toEqual(none);
+        expect(
+            readCodexSession({
+                CODEX_THREAD_ID: "019ae600-0000-7000-8000-000000000001",
+                CODEX_HOME: join(FIXTURES, "missing"),
+            }),
+        ).toEqual(none);
+    });
+});
+
+describe("codexCommand", () => {
+    const request = {
+        prompt: "Commit the change.",
+        work: "/tmp/w/project",
+        skill: "git-commit",
+        force: true,
+        model: "gpt-6.2-sol",
+        effort: "high",
+    };
+
+    it("starts the run with --json, full permission, and the Skill link", () => {
+        expect(codexCommand(request)).toEqual([
+            "codex",
+            "exec",
+            "--json",
+            "--dangerously-bypass-approvals-and-sandbox",
+            "--skip-git-repo-check",
+            "-m",
+            "gpt-6.2-sol",
+            "-c",
+            "model_reasoning_effort=high",
+            "[$git-commit](/tmp/w/project/.agents/skills/git-commit/SKILL.md) Commit the change.",
+        ]);
+    });
+
+    it("passes no effort for the effort default and no link without force", () => {
+        const cmd = codexCommand({
+            ...request,
+            force: false,
+            effort: "default",
+        });
+        expect(cmd).not.toContain("-c");
+        expect(cmd.at(-1)).toBe("Commit the change.");
+    });
+
+    it("resumes the thread with the sandbox flag before resume", () => {
+        expect(codexResumeCommand(request, MAIN, "Commit")).toEqual([
+            "codex",
+            "exec",
+            "--json",
+            "-s",
+            "danger-full-access",
+            "--skip-git-repo-check",
+            "-m",
+            "gpt-6.2-sol",
+            "-c",
+            "model_reasoning_effort=high",
+            "resume",
+            MAIN,
+            "Commit",
+        ]);
+    });
+});
+
+describe("runEnv", () => {
+    const home = "/tmp/codex-home-x";
+
+    it("drops the session variables and the other markers, and sets the homes", () => {
+        expect(
+            runEnv(
+                {
+                    PATH: "/usr/bin",
+                    CODEX_THREAD_ID: CHILD,
+                    CODEX_HOME: "/root/.codex",
+                    CODEX_MANAGED_BY_NPM: "1",
+                    CODEX_API_KEY: "sk-x",
+                    OPENAI_BASE_URL: "https://api.openai.com/v1",
+                    CLAUDECODE: "1",
+                    OPENCODE: "1",
+                },
+                home,
+            ),
+        ).toEqual({
+            PATH: "/usr/bin",
+            CODEX_API_KEY: "sk-x",
+            OPENAI_BASE_URL: "https://api.openai.com/v1",
+            HOME: home,
+            CODEX_HOME: `${home}/.codex`,
+            XDG_CONFIG_HOME: `${home}/.config`,
+            XDG_DATA_HOME: `${home}/.local/share`,
+            XDG_STATE_HOME: `${home}/.local/state`,
+            XDG_CACHE_HOME: `${home}/.cache`,
+        });
+    });
+});

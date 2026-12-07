@@ -65,6 +65,10 @@ export type RunRecord = {
     outcome: Outcome;
 };
 
+// What a parser needs: the name of the Skill under test, and whether the
+// adapter forced the Skill with the prompt.
+export type ParseOptions = { skill: string; forced: boolean };
+
 export const toolSteps = (steps: Step[]): ToolStep[] =>
     steps.filter((step): step is ToolStep => step.kind !== "text");
 

@@ -1,0 +1,3 @@
+{"synthetic": "SYNTHETIC FIXTURE. Written by hand from the Codex source schema (openai/codex at ba6b138, codex-rs/exec/src/exec_events.rs and codex-rs/history/src/rollout_payload.rs). No real Codex run made this file, because the test container has no Codex install and no Codex login."}
+{"timestamp":"2026-12-06T10:00:00.120Z","type":"session_meta","payload":{"session_id":"019ae5f2-7c3a-7d41-9b8e-3f2a1c0d4e5f","id":"019ae600-0000-7000-8000-000000000003","timestamp":"2026-12-06T10:00:00.100Z","cwd":"/tmp/gc-eval-01-with_skill-x/project","originator":"codex_exec","cli_version":"0.174.0","source":"cli","model_provider":"openai"}}
+{"timestamp":"2026-12-06T12:00:00.130Z","type":"turn_context","payload":{"cwd":"/w","model":"gpt-6

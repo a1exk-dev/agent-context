@@ -16,6 +16,7 @@ import {
 } from "../writing/agent-instructions/eval-lib.ts";
 import type { Adapter, RunRequest } from "./adapter.ts";
 import { claude } from "./claude.ts";
+import { codex } from "./codex.ts";
 import { detectPlatform, type Env, type Platform } from "./detect.ts";
 import { opencode } from "./opencode.ts";
 import {
@@ -32,9 +33,10 @@ import {
     valueWarnings,
 } from "./values.ts";
 
-// The adapters that exist. Codex comes with its ticket.
+// The adapters of the 3 harnesses.
 export const ADAPTERS: Partial<Record<Platform, Adapter>> = {
     claude,
+    codex,
     opencode,
 };
 
