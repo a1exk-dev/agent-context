@@ -15,7 +15,7 @@ import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import type { Subprocess } from "bun";
-import type { Adapter, RunRequest, SessionValues } from "./adapter.ts";
+import type { Adapter, RunRequest, Session, SessionValues } from "./adapter.ts";
 import { type Env, withoutOtherMarkers } from "./detect.ts";
 import { lines as streamLines } from "./lib.ts";
 import {
@@ -722,29 +722,61 @@ const emptyRecord = (outcome: Outcome): RunRecord => ({
     outcome,
 });
 
-async function run(request: RunRequest): Promise<RunRecord> {
+// The export of one turn of a session: the messages after the first
+// `before` messages. The token total of the session info counts each turn,
+// so the turn counts only the tokens of its own messages.
+export function turnExport(
+    session: OpenCodeExport,
+    before: number,
+): OpenCodeExport {
+    const { tokens: _, ...info } = session.info;
+    return { info, messages: session.messages.slice(before) };
+}
+
+// The state of a session: the temporary home, the server, the root session,
+// the number of messages of the earlier turns, and the child sessions of
+// the earlier turns.
+type SessionState = {
+    home: string;
+    server?: Server;
+    root?: string;
+    messages: number;
+    children: Set<string>;
+};
+
+// One turn of a session. The first turn starts the server in the test
+// project and creates the root session. Each later turn sends its prompt to
+// the same root session.
+async function runTurn(
+    request: RunRequest,
+    state: SessionState,
+): Promise<RunRecord> {
     const options = { skill: request.skill };
-    const home = mkdtempSync(join(tmpdir(), "opencode-home-"));
-    const env = runEnv(request.env, home, randomBytes(16).toString("hex"));
     if (request.rawDir) mkdirSync(request.rawDir, { recursive: true });
     const deadline = AbortSignal.timeout(request.timeoutSeconds * 1000);
-    let server: Server | undefined;
     let stopped = false;
     let timedOut = false;
     try {
-        server = await startServer(
-            request.work,
-            env,
-            request.rawDir ? join(request.rawDir, "server.txt") : null,
-        );
-        importLogins(server, await exportLogins(request.env));
-        const created = await server.call(
-            "POST",
-            "/api/session",
-            sessionPayload(request),
-            deadline,
-        );
-        const root = (created.data as SessionInfo).id;
+        if (!state.server) {
+            const password = randomBytes(16).toString("hex");
+            state.server = await startServer(
+                request.work,
+                runEnv(request.env, state.home, password),
+                request.rawDir ? join(request.rawDir, "server.txt") : null,
+            );
+            importLogins(state.server, await exportLogins(request.env));
+        }
+        const server = state.server;
+        if (!state.root) {
+            const created = await server.call(
+                "POST",
+                "/api/session",
+                sessionPayload(request),
+                deadline,
+            );
+            state.root = (created.data as SessionInfo).id;
+        }
+        const root = state.root;
         const host = startQuestionHost(server, root, request, deadline);
         try {
             await server.call(
@@ -771,22 +803,26 @@ async function run(request: RunRequest): Promise<RunRecord> {
             host.stop();
         }
         const rootExport = await exportSession(server, root);
-        const children = await Promise.all(
-            (await descendants(server, root)).map((child) =>
-                exportSession(server as Server, child.id),
-            ),
+        const turn = turnExport(rootExport, state.messages);
+        state.messages = rootExport.messages.length;
+        const newChildren = (await descendants(server, root)).filter(
+            (child) => !state.children.has(child.id),
         );
+        const children = await Promise.all(
+            newChildren.map((child) => exportSession(server, child.id)),
+        );
+        for (const child of newChildren) state.children.add(child.id);
         if (request.rawDir) {
             const dir = join(request.rawDir, "sessions");
             mkdirSync(dir, { recursive: true });
-            for (const session of [rootExport, ...children]) {
+            for (const session of [turn, ...children]) {
                 writeFileSync(
                     join(dir, `${session.info.id}.json`),
                     JSON.stringify(session, null, 2),
                 );
             }
         }
-        const record = parseOpenCode(rootExport, children, options);
+        const record = parseOpenCode(turn, children, options);
         if (stopped) return { ...record, outcome: "completed" };
         if (timedOut && record.outcome !== "limit") {
             return { ...record, outcome: "timeout" };
@@ -800,9 +836,32 @@ async function run(request: RunRequest): Promise<RunRecord> {
             );
         }
         return emptyRecord(timedOut || deadline.aborted ? "timeout" : "error");
+    }
+}
+
+// A session of more than one turn: one server in one temporary home, and
+// one root session for all turns.
+function session(): Session {
+    const state: SessionState = {
+        home: mkdtempSync(join(tmpdir(), "opencode-home-")),
+        messages: 0,
+        children: new Set(),
+    };
+    return {
+        run: (request) => runTurn(request, state),
+        async close() {
+            await stopServer(state.server);
+            rmSync(state.home, { recursive: true, force: true });
+        },
+    };
+}
+
+async function run(request: RunRequest): Promise<RunRecord> {
+    const one = session();
+    try {
+        return await one.run(request);
     } finally {
-        await stopServer(server);
-        rmSync(home, { recursive: true, force: true });
+        await one.close();
     }
 }
 
@@ -839,4 +898,5 @@ export const opencode: Adapter = {
         });
     },
     run,
+    session,
 };

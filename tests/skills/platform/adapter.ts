@@ -29,18 +29,24 @@ export type RunRequest = {
     rawDir: string | null;
     // Stops the run early when it gives true for the record so far.
     stop?: (record: RunRecord) => boolean;
-    // The question host: the answers of the questions of the run in
-    // sequence, or the error text that refuses each question. The OpenCode
-    // adapter replies to each question form. The Codex adapter sends the next
-    // answer in the same session when a turn ends and answers are left, and
-    // does not read `hostError`. The Claude Code adapter reads neither yet.
+    // The question host of the run. With `answers`, the host answers the
+    // questions of the run in sequence, and then with the first option of
+    // each question. With `hostError`, the host refuses each question with
+    // this error, as a harness with no human does. With neither, the run has
+    // no question host. `codex exec` cannot ask with a tool: the Codex
+    // adapter sends the next answer in the same session when a turn ends and
+    // answers are left, and does not read `hostError`.
     answers?: string[];
     hostError?: string;
-    // The prompts of the next turns, for a run with more than one turn. The
-    // Codex adapter sends each prompt in the same session when the turn
-    // before ends and no answers are left. The other adapters do not read
-    // them yet.
-    turns?: string[];
+};
+
+// A session of more than one turn, for example a wtf test. Each run of the
+// session continues the conversation of the earlier runs, in the same
+// temporary home. Each run gives the run record of its own turn only.
+export type Session = {
+    run(request: RunRequest): Promise<RunRecord>;
+    // Ends the session and deletes its temporary home.
+    close(): Promise<void>;
 };
 
 // The model and the effort of the main session in the form of its harness.
@@ -59,5 +65,8 @@ export type Adapter = {
     // Reads the main session from `env`. The runner calls it only when the
     // main session runs on the harness of this adapter.
     readSession(env: Env): SessionValues;
+    // Starts one run in a session of one turn.
     run(request: RunRequest): Promise<RunRecord>;
+    // Starts a session of more than one turn.
+    session(): Session;
 };

@@ -18,7 +18,7 @@ import {
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import type { Adapter, RunRequest, SessionValues } from "./adapter.ts";
+import type { Adapter, RunRequest, Session, SessionValues } from "./adapter.ts";
 import { type Env, withoutOtherMarkers } from "./detect.ts";
 import { resultText, spawnTimed, lines as streamLines } from "./lib.ts";
 import {
@@ -643,13 +643,12 @@ const valueFlags = (request: CommandRequest) => [
     ...(request.noSubagents ? ["-c", "features.multi_agent=false"] : []),
 ];
 
-// The command of the first turn of a run. A forced Skill gets a Markdown link
-// in the prompt: the text `$<name>` and the absolute path of its SKILL.md.
-// `workspace-write` keeps `.git` read-only, so the run gets no sandbox.
-export function codexCommand(
-    request: CommandRequest &
-        Pick<RunRequest, "prompt" | "work" | "skill" | "force">,
-): string[] {
+type TurnRequest = CommandRequest &
+    Pick<RunRequest, "prompt" | "work" | "skill" | "force">;
+
+// The prompt of a turn. A forced Skill gets a Markdown link in the prompt:
+// the text `$<name>` and the absolute path of its SKILL.md.
+function codexPrompt(request: TurnRequest): string {
     const skillFile = join(
         request.work,
         ".agents",
@@ -657,9 +656,14 @@ export function codexCommand(
         request.skill,
         "SKILL.md",
     );
-    const prompt = request.force
+    return request.force
         ? `[$${request.skill}](${skillFile}) ${request.prompt}`
         : request.prompt;
+}
+
+// The command of the first turn of a run. `workspace-write` keeps `.git`
+// read-only, so the run gets no sandbox.
+export function codexCommand(request: TurnRequest): string[] {
     return [
         "codex",
         "exec",
@@ -667,8 +671,19 @@ export function codexCommand(
         "--dangerously-bypass-approvals-and-sandbox",
         "--skip-git-repo-check",
         ...valueFlags(request),
-        prompt,
+        codexPrompt(request),
     ];
+}
+
+// The command of the first turn of a run in a session: a new thread, or the
+// main thread `thread` of the earlier turns.
+export function codexTurnCommand(
+    request: TurnRequest,
+    thread: string | null,
+): string[] {
+    return thread === null
+        ? codexCommand(request)
+        : codexResumeCommand(request, thread, codexPrompt(request));
 }
 
 // The command of a next turn in the thread `thread`. The sandbox flag must
@@ -692,10 +707,25 @@ export function codexResumeCommand(
     ];
 }
 
-// Copies each rollout file of the temporary CODEX_HOME to `rawDir/rollouts/`
-// and gives the lines of each file.
-function keepRollouts(home: string, rawDir: string | null): string[][] {
-    return rolloutFiles(join(home, ".codex")).map((file) => {
+// The rollout files of the current turn of a session: the file of the main
+// thread `thread`, and each file that the earlier turns did not make. Each
+// turn resumes the main thread, so that its file has the lines of all turns.
+export function turnRolloutFiles(
+    files: string[],
+    earlier: string[],
+    thread: string | null,
+): string[] {
+    return files.filter(
+        (file) =>
+            !earlier.includes(file) ||
+            (thread !== null && basename(file).includes(`-${thread}`)),
+    );
+}
+
+// Copies each rollout file of the current turn to `rawDir/rollouts/` and
+// gives the lines of each file.
+function keepRollouts(files: string[], rawDir: string | null): string[][] {
+    return files.map((file) => {
         const text = readFileSync(file, "utf8");
         if (rawDir) {
             mkdirSync(join(rawDir, "rollouts"), { recursive: true });
@@ -705,77 +735,113 @@ function keepRollouts(home: string, rawDir: string | null): string[][] {
     });
 }
 
-// Runs the first turn, and then one turn for each answer and each next turn.
-// After a turn ends, the adapter sends the next answer while answers are
-// left, else the next turn. `codex exec` cannot ask with a tool, so the
-// question host answers in this way.
-async function run(request: RunRequest): Promise<RunRecord> {
+// The main thread of a session, or null before its first turn.
+type MainThread = { id: string | null };
+
+// Runs one turn in the temporary home `home`, and then one turn for each
+// answer. After a turn ends, the adapter sends the next answer while answers
+// are left. `codex exec` cannot ask with a tool, so the question host answers
+// in this way. With a main thread from an earlier turn of the session, the
+// first turn resumes that thread. The record has the events and the child
+// threads of this run only.
+async function runTurn(
+    request: RunRequest,
+    home: string,
+    thread: MainThread,
+): Promise<RunRecord> {
     const options = { skill: request.skill, forced: request.force };
-    const home = makeHome(request.env);
     const env = runEnv(request.env, home);
-    const next = [...(request.answers ?? []), ...(request.turns ?? [])];
+    const answers = [...(request.answers ?? [])];
+    const earlier = rolloutFiles(join(home, ".codex"));
     const deadline = performance.now() + request.timeoutSeconds * 1000;
     const raw: string[] = [];
     const stderr: string[] = [];
-    let thread: string | null = null;
-    let cmd = codexCommand(request);
+    let cmd = codexTurnCommand(request, thread.id);
     let stopped = false;
     let timedOut = false;
-    try {
-        while (true) {
-            const seconds = (deadline - performance.now()) / 1000;
-            const { proc, exited } = spawnTimed(
-                cmd,
-                {
-                    cwd: request.work,
-                    env,
-                    stdin: "ignore",
-                    stdout: "pipe",
-                    stderr: "pipe",
-                },
-                Math.max(seconds, 1),
-            );
-            const errors = new Response(proc.stderr).text();
-            try {
-                for await (const line of streamLines(proc.stdout)) {
-                    raw.push(line);
-                    if (request.stop?.(parseCodexEvents(raw, options))) {
-                        stopped = true;
-                        break;
-                    }
-                }
-            } finally {
-                proc.kill();
-            }
-            timedOut = (await exited).timedOut;
-            stderr.push(await errors);
-            thread ??=
-                raw
-                    .flatMap((line) => parseLine<CodexEvent>(line))
-                    .find((event) => event.type === "thread.started")
-                    ?.thread_id ?? null;
-            const record = parseCodexEvents(raw, options);
-            const prompt = next.shift();
-            if (stopped || timedOut || record.outcome !== "completed") break;
-            if (thread === null || prompt === undefined) break;
-            cmd = codexResumeCommand(request, thread, prompt);
-        }
-        if (request.rawDir) {
-            mkdirSync(request.rawDir, { recursive: true });
-            writeFileSync(join(request.rawDir, "events.jsonl"), raw.join("\n"));
-            const text = stderr.join("");
-            if (text) writeFileSync(join(request.rawDir, "stderr.txt"), text);
-        }
-        const record = codexRecord(
-            raw,
-            keepRollouts(home, request.rawDir),
-            options,
+    while (true) {
+        const seconds = (deadline - performance.now()) / 1000;
+        const { proc, exited } = spawnTimed(
+            cmd,
+            {
+                cwd: request.work,
+                env,
+                stdin: "ignore",
+                stdout: "pipe",
+                stderr: "pipe",
+            },
+            Math.max(seconds, 1),
         );
-        if (stopped) return { ...record, outcome: "completed" };
-        if (timedOut && record.outcome !== "limit") {
-            return { ...record, outcome: "timeout" };
+        const errors = new Response(proc.stderr).text();
+        try {
+            for await (const line of streamLines(proc.stdout)) {
+                raw.push(line);
+                if (request.stop?.(parseCodexEvents(raw, options))) {
+                    stopped = true;
+                    break;
+                }
+            }
+        } finally {
+            proc.kill();
         }
-        return record;
+        timedOut = (await exited).timedOut;
+        stderr.push(await errors);
+        thread.id ??=
+            raw
+                .flatMap((line) => parseLine<CodexEvent>(line))
+                .find((event) => event.type === "thread.started")?.thread_id ??
+            null;
+        const record = parseCodexEvents(raw, options);
+        const answer = answers.shift();
+        if (stopped || timedOut || record.outcome !== "completed") break;
+        if (thread.id === null || answer === undefined) break;
+        cmd = codexResumeCommand(request, thread.id, answer);
+    }
+    if (request.rawDir) {
+        mkdirSync(request.rawDir, { recursive: true });
+        writeFileSync(join(request.rawDir, "events.jsonl"), raw.join("\n"));
+        const text = stderr.join("");
+        if (text) writeFileSync(join(request.rawDir, "stderr.txt"), text);
+    }
+    const files = turnRolloutFiles(
+        rolloutFiles(join(home, ".codex")),
+        earlier,
+        thread.id,
+    );
+    const record = codexRecord(
+        raw,
+        keepRollouts(files, request.rawDir),
+        options,
+    );
+    if (stopped) return { ...record, outcome: "completed" };
+    if (timedOut && record.outcome !== "limit") {
+        return { ...record, outcome: "timeout" };
+    }
+    return record;
+}
+
+// A session of more than one turn: the first turn starts a thread with
+// `codex exec`, and each later turn resumes it with `codex exec resume`, in
+// one temporary home, because Codex keeps the thread in that home. The home
+// copies the login from the environment of the first turn.
+function session(): Session {
+    const thread: MainThread = { id: null };
+    let home: string | null = null;
+    return {
+        async run(request) {
+            home ??= makeHome(request.env);
+            return runTurn(request, home, thread);
+        },
+        async close() {
+            if (home) rmSync(home, { recursive: true, force: true });
+        },
+    };
+}
+
+async function run(request: RunRequest): Promise<RunRecord> {
+    const home = makeHome(request.env);
+    try {
+        return await runTurn(request, home, { id: null });
     } finally {
         rmSync(home, { recursive: true, force: true });
     }
@@ -791,4 +857,5 @@ export const codex: Adapter = {
         });
     },
     run,
+    session,
 };

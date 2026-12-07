@@ -24,6 +24,7 @@ import {
     readOpenCodeSession,
     runEnv,
     sessionPayload,
+    turnExport,
 } from "./opencode.ts";
 import { renderTranscript, type Step } from "./run-record.ts";
 
@@ -185,6 +186,29 @@ describe("parseOpenCode", () => {
         ).toBe("limit");
         const running = { ...base, messages: base.messages.slice(0, 2) };
         expect(parseOpenCode(running, [], options).outcome).toBe("error");
+    });
+});
+
+describe("turnExport", () => {
+    it("gives the run record of the last turn only, with the tokens of its messages", () => {
+        const first = exported("call.json");
+        const second = exported("skill-tool.json");
+        const session: OpenCodeExport = {
+            info: {
+                ...second.info,
+                tokens: { input: 999, output: 999 } as never,
+            },
+            messages: [...first.messages, ...second.messages],
+        };
+        const turn = parseOpenCode(
+            turnExport(session, first.messages.length),
+            [],
+            { skill: "wtf" },
+        );
+        const alone = parseOpenCode(second, [], { skill: "wtf" });
+        expect(kinds(turn.steps)).toEqual(["text", "skill-load", "text"]);
+        expect(turn.lastMessage).toBe("Done.");
+        expect(turn.tokens).toEqual(alone.tokens);
     });
 });
 

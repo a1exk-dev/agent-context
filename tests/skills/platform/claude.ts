@@ -2,6 +2,7 @@
 // temporary home. `parseClaude` calls no Bun API, so vitest can import it on
 // Node.
 
+import { randomUUID } from "node:crypto";
 import {
     copyFileSync,
     cpSync,
@@ -15,7 +16,8 @@ import {
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import type { Adapter, RunRequest, SessionValues } from "./adapter.ts";
+import type { Adapter, RunRequest, Session, SessionValues } from "./adapter.ts";
+import { PERMISSION_TOOL, SERVER } from "./claude-questions.ts";
 import { type Env, withoutOtherMarkers } from "./detect.ts";
 import { resultText, spawnTimed, lines as streamLines } from "./lib.ts";
 import {
@@ -343,14 +345,22 @@ async function checkLogin(env: Env): Promise<void> {
     }
 }
 
+// The turn of a session: the first turn starts the session with its id, and
+// each later turn resumes it.
+export type Turn = { id: string; resume: boolean };
+
 // The command of a run. With the effort `default`, the command gives no
 // effort, so that the run uses the default of the model. A run with no
-// subagents cannot call the subagent tool.
+// subagents cannot call the subagent tool. `turn` is the turn of a session of
+// more than one turn, or null. `host` is the folder of the question host, or
+// null for a run with no question host.
 export function claudeCommand(
     request: Pick<
         RunRequest,
         "prompt" | "skill" | "force" | "model" | "effort" | "noSubagents"
     >,
+    turn: Turn | null = null,
+    host: string | null = null,
 ): string[] {
     const prompt = request.force
         ? `/${request.skill} ${request.prompt}`
@@ -364,18 +374,83 @@ export function claudeCommand(
         "--verbose",
         "--permission-mode",
         "bypassPermissions",
-        "--model",
-        request.model,
     ];
+    if (turn) cmd.push(turn.resume ? "--resume" : "--session-id", turn.id);
+    if (host) {
+        cmd.push(
+            "--settings",
+            join(host, "settings.json"),
+            "--mcp-config",
+            join(host, "mcp.json"),
+            "--permission-prompt-tool",
+            PERMISSION_TOOL,
+        );
+    }
+    cmd.push("--model", request.model);
     if (request.effort !== "default") cmd.push("--effort", request.effort);
     if (request.noSubagents) cmd.push("--disallowedTools", "Agent");
     return cmd;
 }
 
-async function run(request: RunRequest): Promise<RunRecord> {
+const HOST_SCRIPT = join(import.meta.dirname, "claude-questions.ts");
+
+// Writes the question host to `<home>/question-host`, outside the test
+// project, so that the host never shows in the Git state of the project.
+// Gives the folder of the host.
+function installHost(
+    home: string,
+    request: Pick<RunRequest, "answers" | "hostError">,
+): string {
+    const host = join(home, "question-host");
+    mkdirSync(host, { recursive: true });
+    writeFileSync(
+        join(host, "answers.json"),
+        JSON.stringify(request.answers ?? []),
+    );
+    if (request.hostError !== undefined) {
+        writeFileSync(join(host, "error.txt"), request.hostError);
+    }
+    const hook = [process.execPath, HOST_SCRIPT, "hook", host]
+        .map((part) => JSON.stringify(part))
+        .join(" ");
+    const settings = {
+        hooks: {
+            PreToolUse: [
+                {
+                    matcher: "AskUserQuestion",
+                    hooks: [{ type: "command", command: hook }],
+                },
+            ],
+        },
+    };
+    const mcp = {
+        mcpServers: {
+            [SERVER]: {
+                type: "stdio",
+                command: process.execPath,
+                args: [HOST_SCRIPT, "mcp"],
+            },
+        },
+    };
+    writeFileSync(join(host, "settings.json"), JSON.stringify(settings));
+    writeFileSync(join(host, "mcp.json"), JSON.stringify(mcp));
+    return host;
+}
+
+// One turn in the temporary home `home`. The question host of a request
+// replaces the question host of an earlier turn.
+async function runTurn(
+    request: RunRequest,
+    home: string,
+    turn: Turn | null,
+): Promise<RunRecord> {
     const options = { skill: request.skill, forced: request.force };
-    const home = makeHome(request.env);
-    const cmd = claudeCommand(request);
+    rmSync(join(home, "question-host"), { recursive: true, force: true });
+    const host =
+        request.answers !== undefined || request.hostError !== undefined
+            ? installHost(home, request)
+            : null;
+    const cmd = claudeCommand(request, turn, host);
     const { proc, exited } = spawnTimed(
         cmd,
         {
@@ -402,7 +477,6 @@ async function run(request: RunRequest): Promise<RunRecord> {
         proc.kill();
     }
     const { timedOut } = await exited;
-    rmSync(home, { recursive: true, force: true });
     if (request.rawDir) {
         mkdirSync(request.rawDir, { recursive: true });
         writeFileSync(join(request.rawDir, "stream.jsonl"), raw.join("\n"));
@@ -417,6 +491,34 @@ async function run(request: RunRequest): Promise<RunRecord> {
     return record;
 }
 
+// A session of more than one turn: `--session-id` for the first turn and
+// `--resume` for each later turn, in one temporary home, because Claude Code
+// keeps the transcript of the session in that home. The home copies the
+// login from the environment of the first turn.
+function session(): Session {
+    const id = randomUUID();
+    let home: string | null = null;
+    return {
+        async run(request) {
+            const resume = home !== null;
+            home ??= makeHome(request.env);
+            return runTurn(request, home, { id, resume });
+        },
+        async close() {
+            if (home) rmSync(home, { recursive: true, force: true });
+        },
+    };
+}
+
+async function run(request: RunRequest): Promise<RunRecord> {
+    const home = makeHome(request.env);
+    try {
+        return await runTurn(request, home, null);
+    } finally {
+        rmSync(home, { recursive: true, force: true });
+    }
+}
+
 export const claude: Adapter = {
     platform: "claude",
     checkLogin,
@@ -427,4 +529,5 @@ export const claude: Adapter = {
         });
     },
     run,
+    session,
 };
