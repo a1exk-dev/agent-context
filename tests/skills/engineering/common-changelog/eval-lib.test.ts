@@ -1,4 +1,6 @@
 // cspell:ignore pathlib yzxoz nsed
+import { existsSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import type {
     RunRecord,
@@ -9,6 +11,8 @@ import type {
 import {
     auditRun,
     changelogBefore,
+    graderInputs,
+    HERE,
     isChangelogWrite,
     isPolicyRead,
     isPolicyWrite,
@@ -436,5 +440,30 @@ describe("loadDecision", () => {
         expect(loadDecision(record([...Array(7).fill(text), cat, load]))).toBe(
             true,
         );
+    });
+});
+
+describe("graderInputs", () => {
+    const runDir = join(
+        HERE,
+        "fixtures/sample-run/eval-02-write-unreleased/with_skill/run-1",
+    );
+
+    it("gives each file of the Inputs section of grader.md, in its sequence", () => {
+        const grader = readFileSync(join(HERE, "grader.md"), "utf8");
+        const inputs = grader.split("## Inputs")[1]?.split("\n## ")[0] ?? "";
+        // Each list item starts with 1 or 2 paths: "- `a`:" or "- `a` and `b`:".
+        const named = [
+            ...inputs.matchAll(/^- `([^`]+)`(?: and `([^`]+)`)?:/gm),
+        ].flatMap((match) => match.slice(1).filter(Boolean));
+        expect(
+            graderInputs(runDir).map((path) => relative(runDir, path)),
+        ).toEqual(named);
+    });
+
+    it("gives only paths that exist in a sample run folder", () => {
+        for (const path of graderInputs(runDir)) {
+            expect(existsSync(path), path).toBe(true);
+        }
     });
 });

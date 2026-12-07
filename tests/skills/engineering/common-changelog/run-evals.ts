@@ -4,11 +4,12 @@
 // this repository, with the fixed history of eval-lib.ts, so no CLAUDE.md or
 // AGENTS.md of this repository loads and no test needs the network. The
 // platform module starts the run in a temporary home with only the login of
-// the harness. Give grader.md and one eval folder to a fresh grader subagent
-// for each run.
+// the harness. After each run, the runner grades the run in the job slot of
+// that run.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { type Grading, gradeRun } from "../../platform/grading.ts";
 import { writeJson } from "../../platform/lib.ts";
 import {
     outputRun,
@@ -19,12 +20,20 @@ import {
 import {
     auditRun,
     type Eval,
+    graderInputs,
+    HERE,
     prepare,
     readEvals,
     repoState,
     SKILL,
     SKILL_NAME,
 } from "./eval-lib.ts";
+
+const GRADING: Grading = {
+    graderFile: join(HERE, "grader.md"),
+    inputs: graderInputs,
+    mode: { kind: "direct" },
+};
 
 const USAGE = `Run the common-changelog output tests on the harness of the session.
 
@@ -69,7 +78,9 @@ async function run(ev: Eval, config: string, out: string, context: RunContext) {
         run_date: runDate,
         assertions: ev.assertions,
     });
-    return runLine(`${ev.name}/${config}`, done);
+    const label = `${ev.name}/${config}`;
+    const grades = await gradeRun(context, GRADING, runDir, label);
+    return [runLine(label, done), ...grades].join("\n");
 }
 
 if (import.meta.main) {

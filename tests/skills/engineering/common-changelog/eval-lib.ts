@@ -60,6 +60,19 @@ export type Eval = {
     assertions: string[];
 };
 
+// The input files of the grader of the run in `runDir`, in the sequence of
+// the "Inputs" section of grader.md.
+export function graderInputs(runDir: string): string[] {
+    return [
+        "../../eval_metadata.json",
+        "transcript.md",
+        "outputs/report.md",
+        "outputs/state-before.md",
+        "outputs/state-after.md",
+        "outputs/audit.json",
+    ].map((path) => join(runDir, path));
+}
+
 // Reads the tests of evals.json. Each test gets the common statements first.
 export const readEvals = (ids: string): Eval[] => readEvalsIn<Eval>(HERE, ids);
 

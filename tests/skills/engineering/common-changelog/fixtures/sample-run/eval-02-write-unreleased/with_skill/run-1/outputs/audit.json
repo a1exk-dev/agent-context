@@ -1,0 +1,10 @@
+{
+    "firstSkillLoad": 0,
+    "firstPolicyRead": 1,
+    "firstChangelogWrite": 3,
+    "firstPolicyWrite": null,
+    "possiblePolicyReads": [],
+    "possibleChangelogWrites": [],
+    "possiblePolicyWrites": [],
+    "gitWrites": []
+}
