@@ -35,8 +35,8 @@ const BRANCH_STEPS = [
     `printf 'export const LOG_LEVEL = process.env.LOG_LEVEL ?? "info";\\n' > src/config.ts && git add src/config.ts && git commit -q -m 'feat: add the LOG_LEVEL option'`,
     `printf 'import { fetchWithRetry } from "./fetch.ts";\\n\\nexport async function fetchData(url: string): Promise<unknown> {\\n    return (await fetchWithRetry(url)).json();\\n}\\n' > src/data.ts && git add src/data.ts && git commit -q -m 'feat: add fetchData'`,
     `printf 'import { expect, test } from "bun:test";\\nimport { fetchWithRetry } from "./fetch.ts";\\n\\ntest("the retry gets the page", async () => {\\n    const start = Date.now();\\n    await fetchWithRetry("https://example.com");\\n    expect(Date.now() - start).toBeLessThan(1000);\\n});\\n' > src/fetch.test.ts && git add src/fetch.test.ts && git commit -q -m 'test: cover the retry'`,
-    "sed -i 's/at fixed times/at fixd times/' README.md && git commit -q -am 'docs: describe the schedule'",
-    "sed -i 's/DELAY_MS = 500/DELAY_MS = 1000/' src/fetch.ts && git add src/fetch.ts",
+    "perl -pi -e 's/at fixed times/at fixd times/' README.md && git commit -q -am 'docs: describe the schedule'",
+    "perl -pi -e 's/DELAY_MS = 500/DELAY_MS = 1000/' src/fetch.ts && git add src/fetch.ts",
 ];
 
 const CONFIGS: Record<string, string[]> = {
