@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
     claudeCommand,
+    claudePromptCommand,
     parseClaude,
     readClaudeSession,
     runEnv,
@@ -353,6 +354,41 @@ describe("readClaudeSession", () => {
                 CLAUDE_CODE_SESSION_ID: session,
             }).model,
         ).toBeNull();
+    });
+});
+
+describe("claudePromptCommand", () => {
+    it("gives the flags of the one-prompt call with no tools, with the model and the effort", () => {
+        expect(
+            claudePromptCommand({ model: "claude-opus-5-5", effort: "high" }),
+        ).toEqual([
+            "claude",
+            "-p",
+            "--output-format",
+            "stream-json",
+            "--verbose",
+            "--tools",
+            "",
+            "--strict-mcp-config",
+            "--disable-slash-commands",
+            "--setting-sources",
+            "",
+            "--system-prompt",
+            "You grade output tests. Obey the instructions in the prompt.",
+            "--model",
+            "claude-opus-5-5",
+            "--effort",
+            "high",
+        ]);
+    });
+
+    it("passes no effort for the effort default", () => {
+        const cmd = claudePromptCommand({
+            model: "claude-opus-5-5",
+            effort: "default",
+        });
+        expect(cmd).not.toContain("--effort");
+        expect(cmd.slice(-2)).toEqual(["--model", "claude-opus-5-5"]);
     });
 });
 

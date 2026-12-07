@@ -16,7 +16,7 @@ The section "Testing Decisions" of [Spec: semver Skill](https://github.com/a1exk
 | `assertions.ts` | The script checks. |
 | `grade.ts` | Grades the script statements of one run from its run record, and merges the llm results into `grading.json`. |
 | `check-script.test.ts` | Runs the check script of the Skill with `sh` and a fake `git` on `PATH`. It also makes sure that the Agent instructions of the Skill name no other Skill. |
-| `grader.md` | Instructions for the grader subagent of the `llm` statements, and the prompt of the Confirmer. |
+| `grader.md` | Instructions for the headless grader of the `llm` statements, and the prompt of the Confirmer. |
 
 The unit tests (`*.test.ts`) test the fake `gh`, the Git state parser, the audit, the load decision, and the checks. The container of `bun run check` has no Git, so the unit tests give saved Git output to the parsers.
 
@@ -43,16 +43,37 @@ The runner runs a maximum of 5 runs at the same time (`--jobs 5`), and refuses a
 
 Each run folder has the raw files of the harness in `raw/`, for example the export of each OpenCode session in `raw/sessions/`, the run record in `run-record.json`, and `transcript.md`, which the runner makes from the run record. `grade.ts` and the grader read the tool calls and the final message only from the run record.
 
-Then grade each run folder (`<iteration>/eval-<name>/<configuration>/run-1`) in 4 steps:
+### Grading
 
-1. `bun tests/skills/engineering/semver/grade.ts script <run-dir>` grades the `script` statements and writes `script-grading.json`. It exits 1 and grades nothing when the run has `LIMIT_HIT`.
-2. Give `grader.md` and the run folder to a fresh grader subagent, one grader for each run. It writes `llm-grading.json`.
-3. For each `llm` statement with a "no", start 2 Confirmers with the prompt in `grader.md`, and write `confirmers.json`. A failed statement counts only when at least 1 Confirmer agrees.
-4. `bun tests/skills/engineering/semver/grade.ts merge <run-dir>` writes `grading.json`.
+The runner grades each run itself, in the job slot of that run. The main session starts no grader and no Confirmer. After each run, the runner does these steps in the run folder (`<iteration>/eval-<name>/<configuration>/run-1`):
 
-### When you start a grader or a Confirmer
+1. The runner runs the `script` step of `grade.ts`, which grades the `script` statements and writes `script-grading.json`.
+2. The runner starts 1 headless grader with no tools in a new empty folder. The prompt holds `grader.md`, a paragraph about the headless form, and each file that `graderInputs` in `eval-lib.ts` gives. The grader gets the model of `run-record.json` and the effort of the graded run. The effort `default` passes no effort.
+3. The runner writes `llm-grading.json` from the reply. When the reply is not valid JSON, the runner starts the grader 1 more time. After a second bad reply, the runner writes a `NOT_GRADED` file with the reason, and grades nothing more.
+4. For each `llm` statement with a "no", the runner starts 2 Confirmers one after the other, in the same form. The prompt of a Confirmer holds the section "Confirmer prompt" of `grader.md`, the statement, each item with a "no" and its quote, and the same input files. The prompt does not hold the reason of the grader. The runner writes `confirmers.json` from the replies. A failed statement counts only when at least 1 Confirmer agrees.
+5. The runner runs the `merge` step of `grade.ts`, which writes `grading.json`.
 
-Start each grader and each Confirmer as "When you start a subagent" in `skills/writing/agent-instructions/references/review.md` tells, with no model and no effort. Start the graders and the Confirmers in groups of 3, as "When you do a round" in `skills/writing/agent-instructions/references/review.md` tells. Line 1 of the last message of each grader and each Confirmer is its model line. Compare the model and the effort of each model line with `model` and `effort` in `run-record.json` of the graded run. For a Confirmer, the graded run is the run of the run folder in its prompt. When a value is `unknown` or `null` on one side, do not compare that value. When the last message of a grader or Confirmer has no model line, the 2 values of that grader or Confirmer are `unknown`. For each different value, give one warning line in your report of the grades. The warning line gives the grader or the Confirmer, the run, and the 2 different values. The grade stays.
+A run with `LIMIT_HIT` gets no grader. Only the Claude Code adapter has the headless call now. On Codex and OpenCode 2, the runner prints 1 line for each run and grades nothing.
+
+Each grader and each Confirmer keeps its prompt, its stream, and its run record with its cost in a folder of `grading/`:
+
+| Folder | Content |
+|---|---|
+| `grading/grader/` | The grader. `grading/grader-retry/` is the second grader after a bad reply. |
+| `grading/confirmer-<id>-<n>/` | Confirmer `<n>` (1 or 2) of the statement `<id>`. A `-retry` folder is the second call after a bad reply. |
+
+Each folder holds `prompt.md`, `raw/stream.jsonl`, and `run-record.json`. `costUsd` in `run-record.json` is the cost of the call.
+
+The runner reads the model of each grader and each Confirmer from the `init` event of its stream. When that model differs from `model` in `run-record.json` of the graded run, the runner writes 1 warning line in `model-warnings.txt` of the run folder and prints the line. The grade stays.
+
+`grade.ts` also runs each of its 2 steps as a command on a saved run folder, for example after a change of `assertions.ts`:
+
+```sh
+bun tests/skills/engineering/semver/grade.ts script <run-dir>
+bun tests/skills/engineering/semver/grade.ts merge <run-dir>
+```
+
+`grade.ts script` exits 1 and grades nothing when the run has `LIMIT_HIT`.
 
 ## Load test
 

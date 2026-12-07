@@ -16,7 +16,13 @@ import {
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import type { Adapter, RunRequest, Session, SessionValues } from "./adapter.ts";
+import type {
+    Adapter,
+    PromptRequest,
+    RunRequest,
+    Session,
+    SessionValues,
+} from "./adapter.ts";
 import { PERMISSION_TOOL, SERVER } from "./claude-questions.ts";
 import { type Env, withoutOtherMarkers } from "./detect.ts";
 import { resultText, spawnTimed, lines as streamLines } from "./lib.ts";
@@ -440,30 +446,59 @@ function installHost(
     return host;
 }
 
-// One turn in the temporary home `home`. The question host of a request
-// replaces the question host of an earlier turn.
-async function runTurn(
-    request: RunRequest,
-    home: string,
-    turn: Turn | null,
+// The command of a one-prompt call: no tools, no MCP servers, no slash
+// commands, and no settings files. The prompt goes to stdin, so that a
+// large prompt does not hit the size limit of one argument.
+export function claudePromptCommand(
+    request: Pick<PromptRequest, "model" | "effort">,
+): string[] {
+    const cmd = [
+        "claude",
+        "-p",
+        "--output-format",
+        "stream-json",
+        "--verbose",
+        "--tools",
+        "",
+        "--strict-mcp-config",
+        "--disable-slash-commands",
+        "--setting-sources",
+        "",
+        "--system-prompt",
+        "You grade output tests. Obey the instructions in the prompt.",
+        "--model",
+        request.model,
+    ];
+    if (request.effort !== "default") cmd.push("--effort", request.effort);
+    return cmd;
+}
+
+// Runs `cmd` in `cwd` with the temporary home `home`, and gives the run
+// record of its stream. It keeps the stream and the error output in
+// `rawDir`, when it is not null.
+async function runStream(
+    cmd: string[],
+    options: {
+        cwd: string;
+        env: Env;
+        home: string;
+        stdin: "ignore" | Blob;
+        timeoutSeconds: number;
+        rawDir: string | null;
+        parse: ParseOptions;
+        stop?: (record: RunRecord) => boolean;
+    },
 ): Promise<RunRecord> {
-    const options = { skill: request.skill, forced: request.force };
-    rmSync(join(home, "question-host"), { recursive: true, force: true });
-    const host =
-        request.answers !== undefined || request.hostError !== undefined
-            ? installHost(home, request)
-            : null;
-    const cmd = claudeCommand(request, turn, host);
     const { proc, exited } = spawnTimed(
         cmd,
         {
-            cwd: request.work,
-            env: runEnv(request.env, home),
-            stdin: "ignore",
+            cwd: options.cwd,
+            env: runEnv(options.env, options.home),
+            stdin: options.stdin,
             stdout: "pipe",
             stderr: "pipe",
         },
-        request.timeoutSeconds,
+        options.timeoutSeconds,
     );
     const stderr = new Response(proc.stderr).text();
     const raw: string[] = [];
@@ -471,7 +506,7 @@ async function runTurn(
     try {
         for await (const line of streamLines(proc.stdout)) {
             raw.push(line);
-            if (request.stop?.(parseClaude(raw, options))) {
+            if (options.stop?.(parseClaude(raw, options.parse))) {
                 stopped = true;
                 break;
             }
@@ -480,18 +515,62 @@ async function runTurn(
         proc.kill();
     }
     const { timedOut } = await exited;
-    if (request.rawDir) {
-        mkdirSync(request.rawDir, { recursive: true });
-        writeFileSync(join(request.rawDir, "stream.jsonl"), raw.join("\n"));
+    if (options.rawDir) {
+        mkdirSync(options.rawDir, { recursive: true });
+        writeFileSync(join(options.rawDir, "stream.jsonl"), raw.join("\n"));
         const text = await stderr;
-        if (text) writeFileSync(join(request.rawDir, "stderr.txt"), text);
+        if (text) writeFileSync(join(options.rawDir, "stderr.txt"), text);
     }
-    const record = parseClaude(raw, options);
+    const record = parseClaude(raw, options.parse);
     if (stopped) return { ...record, outcome: "completed" };
     if (timedOut && record.outcome !== "limit") {
         return { ...record, outcome: "timeout" };
     }
     return record;
+}
+
+// One turn in the temporary home `home`. The question host of a request
+// replaces the question host of an earlier turn.
+async function runTurn(
+    request: RunRequest,
+    home: string,
+    turn: Turn | null,
+): Promise<RunRecord> {
+    rmSync(join(home, "question-host"), { recursive: true, force: true });
+    const host =
+        request.answers !== undefined || request.hostError !== undefined
+            ? installHost(home, request)
+            : null;
+    return runStream(claudeCommand(request, turn, host), {
+        cwd: request.work,
+        env: request.env,
+        home,
+        stdin: "ignore",
+        timeoutSeconds: request.timeoutSeconds,
+        rawDir: request.rawDir,
+        parse: { skill: request.skill, forced: request.force },
+        stop: request.stop,
+    });
+}
+
+// A one-prompt call in a new temporary home and a new empty folder.
+async function onePrompt(request: PromptRequest): Promise<RunRecord> {
+    const home = makeHome(request.env);
+    const work = mkdtempSync(join(tmpdir(), "claude-prompt-"));
+    try {
+        return await runStream(claudePromptCommand(request), {
+            cwd: work,
+            env: request.env,
+            home,
+            stdin: new Blob([request.prompt]),
+            timeoutSeconds: request.timeoutSeconds,
+            rawDir: request.rawDir,
+            parse: { skill: "", forced: false },
+        });
+    } finally {
+        rmSync(home, { recursive: true, force: true });
+        rmSync(work, { recursive: true, force: true });
+    }
 }
 
 // A session of more than one turn: `--session-id` for the first turn and
@@ -533,4 +612,5 @@ export const claude: Adapter = {
     },
     run,
     session,
+    onePrompt,
 };

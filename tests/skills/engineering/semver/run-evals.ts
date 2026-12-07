@@ -5,9 +5,11 @@
 // CLAUDE.md or AGENTS.md of this repository loads and no test needs the
 // network. The platform module starts the run in a temporary home with only
 // the login of the harness, so the semver Skill is the only installed Skill.
+// After each run, the runner grades the run in the job slot of that run.
 
 import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { type Grading, gradeRun } from "../../platform/grading.ts";
 import { writeJson } from "../../platform/lib.ts";
 import {
     outputRun,
@@ -17,12 +19,21 @@ import {
 } from "../../platform/loops.ts";
 import {
     type Eval,
+    graderInputs,
+    HERE,
     prepare,
     readEvals,
     SKILL,
     SKILL_NAME,
 } from "./eval-lib.ts";
 import { collectGitState, renderGitState } from "./git-state.ts";
+import { mergeStep, scriptStep } from "./grade.ts";
+
+const GRADING: Grading = {
+    graderFile: join(HERE, "grader.md"),
+    inputs: graderInputs,
+    mode: { kind: "confirmers", script: scriptStep, merge: mergeStep },
+};
 
 const USAGE = `Run the semver output tests on the harness of the session.
 
@@ -73,7 +84,9 @@ async function run(ev: Eval, config: string, out: string, context: RunContext) {
         setup: ev.setup,
         assertions: ev.assertions,
     });
-    return runLine(`${ev.name}/${config}`, done);
+    const label = `${ev.name}/${config}`;
+    const grades = await gradeRun(context, GRADING, runDir, label);
+    return [runLine(label, done), ...grades].join("\n");
 }
 
 if (import.meta.main) {
