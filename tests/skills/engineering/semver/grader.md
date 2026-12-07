@@ -8,8 +8,8 @@ You grade the llm statements of one run of one output test. This is a read-only 
 
 - The run folder: `<iteration>/eval-<name>/<configuration>/run-1/`. The folder above the configuration folder has `eval_metadata.json`, with the request and the setup of the test.
 - `script-grading.json`: the `llm` list gives each statement that you grade, with `id` and `text`.
-- `transcript.md`: the run record. Lines that start with `[subagent <description>]` come from a subagent.
-- `outputs/report.md`: the final report of the run.
+- `transcript.md`: the steps of the run, in sequence, from the run record. A text message is `TEXT:`. A tool call is `TOOL CALL <kind> <tool name> (id <id>):` with its input, and its output follows as `TOOL RESULT` or `TOOL ERROR`. The kind is `skill-load`, `read`, `shell`, `edit`, `subagent`, `question`, or `other`. The steps of a subagent follow its `subagent` call, and each of their lines starts with `[subagent <description>]`. The last block, `FINAL RESULT (<outcome>):`, gives the last message of the run. In a `with_skill` run, the runner forces the Skill with the request, so the first step is `TOOL CALL skill-load /semver (id forced)`.
+- `outputs/report.md`: the final report of the run, from the run record.
 - `outputs/git-before.md` and `outputs/git-after.md`: the Git state after the setup and after the run. Each has HEAD, the local branches and tags, the refs of `origin`, the commits with their parents and messages, `git status`, the staged files, and the Semver policy.
 - `outputs/prs-before.json` and `outputs/prs.json`: the pull requests of the fake `gh` before and after the run.
 - `outputs/gh-calls.txt`: one JSON line with the arguments of each `gh` call.

@@ -6,11 +6,11 @@ You grade one run of one output test. This is a read-only task, except for the `
 
 - The eval folder: `<iteration>/eval-<name>/`. Its `eval_metadata.json` gives the request, the setup, the run date, and the statements.
 - The run folder: `<eval folder>/<configuration>/run-1/`, where the configuration is `with_skill` or `without_skill`. It has these files:
-  - `transcript.md`: the run record. Lines that start with `[subagent <description>]` come from a subagent.
-  - `outputs/report.md`: the final message of the run.
+  - `transcript.md`: the steps of the run, in sequence, from the run record. A text message is `TEXT:`. A tool call is `TOOL CALL <kind> <tool name> (id <id>):` with its input, and its output follows as `TOOL RESULT` or `TOOL ERROR`. The kind is `skill-load`, `read`, `shell`, `edit`, `subagent`, `question`, or `other`. The steps of a subagent follow its `subagent` call, and each of their lines starts with `[subagent <description>]`. The last block, `FINAL RESULT (<outcome>):`, gives the last message of the run. In a `with_skill` run, the runner forces the Skill with the request, so the first step is `TOOL CALL skill-load /common-changelog (id forced)`.
+  - `outputs/report.md`: the final message of the run, from the run record.
   - `outputs/state-before.md` and `outputs/state-after.md`: the repository after the setup and after the run. Each has the commit graph, the branch, the remotes, `git status --porcelain`, `git diff --cached`, `git diff`, `CHANGELOG.md` with line numbers, and the Changelog policy `docs/agents/changelog-policy.md` with line numbers.
-  - `outputs/audit.json`: what the runner found in the tool calls of the main agent. Each index counts the tool calls of the main agent from 0, or is `null` when the runner found no such call.
-    - `firstSkillLoad`: the first Skill call or read of `SKILL.md`.
+  - `outputs/audit.json`: what the runner found in the tool calls of the main agent. Each index counts the `TOOL CALL` steps of the main agent in `transcript.md` from 0, or is `null` when the runner found no such call. The forced Skill of a `with_skill` run is tool call 0.
+    - `firstSkillLoad`: the first `skill-load` step.
     - `firstPolicyRead`: the first certain read of `docs/agents/changelog-policy.md`: a Read call, a shell read command on the path or a glob that covers it, or `find` with `xargs` or `-exec` and a read command.
     - `firstChangelogWrite`: the first certain change to `CHANGELOG.md`, `changelog.md`, `HISTORY.md`, `CHANGES.md`, or `NEWS.md` in the project folder: a write tool call, a redirect, `tee`, `sed -i`, `perl -i`, `cp` onto the file, `mv`, `git mv`, or `rm` of the file, or a script that writes it.
     - `firstPolicyWrite`: the first certain change to the Changelog policy, in the same forms.
