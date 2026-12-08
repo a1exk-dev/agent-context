@@ -118,6 +118,13 @@ export function changelogBefore(text: string, pulls: number[]): string {
     );
 }
 
+// Gives the local date of `date` as YYYY-MM-DD, the same date that `date +%F`
+// gives to the agent under test.
+export function localDate(date: Date): string {
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
 // The source changes of pull requests #5 and #6 in the fixed history.
 const TRUNCATE = `
 export function truncate(text: string, max: number): string {

@@ -1,4 +1,4 @@
-// cspell:ignore pathlib yzxoz nsed
+// cspell:ignore pathlib yzxoz nsed Kiritimati
 import { existsSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -17,6 +17,7 @@ import {
     isPolicyRead,
     isPolicyWrite,
     loadDecision,
+    localDate,
     readEvals,
 } from "./eval-lib.ts";
 
@@ -473,6 +474,21 @@ describe("graderInputs", () => {
     it("gives only paths that exist in a sample run folder", () => {
         for (const path of graderInputs(runDir)) {
             expect(existsSync(path), path).toBe(true);
+        }
+    });
+});
+
+describe("localDate", () => {
+    it("gives the local date, as date +%F gives it, not the UTC date", () => {
+        const before = process.env.TZ;
+        process.env.TZ = "Pacific/Kiritimati";
+        try {
+            expect(localDate(new Date("2026-12-07T12:00:00Z"))).toBe(
+                "2026-12-08",
+            );
+        } finally {
+            if (before === undefined) delete process.env.TZ;
+            else process.env.TZ = before;
         }
     });
 });

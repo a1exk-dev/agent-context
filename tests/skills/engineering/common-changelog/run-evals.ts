@@ -22,6 +22,7 @@ import {
     type Eval,
     graderInputs,
     HERE,
+    localDate,
     prepare,
     readEvals,
     repoState,
@@ -55,7 +56,7 @@ async function run(ev: Eval, config: string, out: string, context: RunContext) {
         withSkill ? (dir) => context.adapter.installSkill(dir, SKILL) : null,
         `cc-eval-${String(ev.id).padStart(2, "0")}-${config}-`,
     );
-    const runDate = new Date().toISOString().slice(0, 10);
+    const runDate = localDate(new Date());
     writeFileSync(join(outputs, "state-before.md"), await repoState(work));
     const done = await outputRun(
         context,
