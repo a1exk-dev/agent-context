@@ -42,6 +42,8 @@ This Skill writes one of your messages again in a clearer form. The Operator cal
 - When the message gives a recommended answer, keep the recommended answer.
 - Obey your other writing instructions together with the 4 methods. Do not let the 4 methods replace these instructions.
 - Keep the rewrite near the length of the message. Without this Skill, an agent often writes a rewrite that is much longer than the message.
+- Give each fact one time. When you rewrite only a part of the message, give no fact of the other parts, also not in the context line. When the message asks the Operator for a decision, name the open question of that decision in the context line. In the context line, give no recommended answer and no options.
+- Add an example or an explanation only in place of a longer text of the message. Do not add an example or an explanation next to the text that it explains. Add no new heading. Method 3 gives the only exception: the first explanation of a glossary term.
 - Change no file. For example, do not record a lesson in `MEMORY.md`. This Skill gives only the rewrite.
 
 ## When you give the rewrite
@@ -52,5 +54,7 @@ Give these parts in this sequence:
    In the context line, give only the decisions that the Operator made. A recommended answer that waits for the Operator is not a decision. Do not give that answer in the context line, also not as a part of the task.
 2. The rewritten text.
 3. The question of the message, only when the message asked a question. When you rewrite only a part of the message, give only the question of that part. Put the question at the end, so that the Operator can answer it directly.
+   When the message gives the question only as a heading or a title, write that heading or title as a question.
+   When the message gives a recommended answer, put the recommended answer before the question.
 
 Give only these parts. Add no note about the changes. Ask no question about whether the rewrite is clear. Ask no new question that the message did not ask, for example "Do you approve?". Each added part makes the rewrite longer for the Operator.
