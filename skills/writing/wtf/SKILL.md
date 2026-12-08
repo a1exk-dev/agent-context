@@ -38,6 +38,7 @@ This Skill writes one of your messages again in a clearer form. The Operator cal
 ## When you write the rewrite
 
 - Keep each fact and each required part of the message. The facts and the required parts are more important than method 1. Method 1 makes only the text around the facts and the required parts shorter.
+  Keep each number, count, and name of a fact, also in the context line. For example, keep "round 1" in "Round 1 is at group 7 of 14".
 - When the message gives a recommended answer, keep the recommended answer.
 - Obey your other writing instructions together with the 4 methods. Do not let the 4 methods replace these instructions.
 - Keep the rewrite near the length of the message. Without this Skill, an agent often writes a rewrite that is much longer than the message.
@@ -48,6 +49,7 @@ This Skill writes one of your messages again in a clearer form. The Operator cal
 Give these parts in this sequence:
 
 1. The context line. Write it in 1 or 2 sentences, not more. In the context line, give the task and the decision of the message. Then the Operator knows where the work is after a break. When the message is about no decision, give only the task in the context line. An example is "Where we are: Q1 added the outbound message to ChatTop, so ChatTop now stores your own sent lines. Q2 asks how long ChatTop keeps them."
+   In the context line, give only the decisions that the Operator made. A recommended answer that waits for the Operator is not a decision. Do not give that answer in the context line, also not as a part of the task.
 2. The rewritten text.
 3. The question of the message, only when the message asked a question. When you rewrite only a part of the message, give only the question of that part. Put the question at the end, so that the Operator can answer it directly.
 

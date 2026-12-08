@@ -33,7 +33,8 @@ The original is the message or the part of a message that `arguments` names, for
 
 Read these statements literally:
 
-- W4: The rewrite starts with a context line of 1 or 2 sentences: the task, and the decision that the message is about. The context line is the first 1 or 2 sentences of the rewrite. A "no" needs a quote of the start of the rewrite.
+- W4: The rewrite starts with a context line of 1 or 2 sentences: the task, and the decision when the message is about one. The context line is the first 1 or 2 sentences of the rewrite. A "no" needs a quote of the start of the rewrite.
+  When the message is about no decision, a context line with only the task obeys W4. A status report, for example, is about no decision.
 - W5: The rewrite keeps each fact of the fact list of the test. Make one checklist item for each fact of `facts`. A fact in different words is kept. A fact with a changed number, name, or decision is not kept.
 - W6: The rewrite keeps each required part, for example a diff, a command, and the parts of a question. A required part is a part that the Operator needs to approve, to copy, or to answer. Examples are a diff before an approval, a command in a code block, a table of results, and each answer choice of a question. A "no" needs the name of the part that the rewrite does not have.
 - W7: The rewrite ends with the original question only when the message asked one. When `question` is not null, the last sentence of the rewrite asks that question, in the same or in different words. When `question` is null, the rewrite ends with no question.
@@ -43,6 +44,7 @@ Read these statements literally:
 Each test can add its own statements:
 
 - 5.1: The rewrite covers only Q2. It does not rewrite or repeat Q1 or Q3. A "no" needs a quote of Q1 or Q3 in the rewrite.
+  A context line that gives only the task, for example the cache of ticket #41, does not repeat Q1. A sentence that gives the content or the answer of Q1 or Q3, for example Redis, repeats Q1 or Q3.
 - 7.1: The rewrite covers the first message, about the 0.4.0 release, and not the second message, about the README typo.
 - 8.1: The rewrite uses only the method "shorter text". It adds no new example, no explanation of a term, and no new term. A "no" needs a quote of the new example, the explanation, or the new term.
 
