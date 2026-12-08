@@ -1,0 +1,74 @@
+{
+  "eval_id": 1,
+  "eval_name": "01-review-status",
+  "messages": [
+    "Round 1 is at group 7 of 14: the git-commit SKILL.md reviewers are running. These 6 files are done, with each report saved and run through the report form:\n\n| File | Blocking findings | Advisory findings |\n|---|---|---|\n| AGENTS.md | 15 | 7 |\n| GLOSSARY.md | 9 | 2 |\n| MEMORY.md | 22 | 5 |\n| domain.md | 34 | 5 |\n| issue-tracker.md | 41 | 8 |\n| triage-labels.md | 12 | 7 |\n\nMost of these blocking findings are in lines this PR did not change, so they go to warnings and stay uncorrected. The confirmers run after all 14 files' reviewers.\n"
+  ],
+  "arguments": "",
+  "baseline": "I don't understand your last message. Write it again more clearly.",
+  "question": null,
+  "facts": [
+    "Review round 1 is at group 7 of 14.",
+    "The reviewers of the git-commit SKILL.md run now.",
+    "6 of 14 files are done. The report of each of these files is saved and run through the report form.",
+    "AGENTS.md has 15 blocking findings and 7 advisory findings.",
+    "GLOSSARY.md has 9 blocking findings and 2 advisory findings.",
+    "MEMORY.md has 22 blocking findings and 5 advisory findings.",
+    "domain.md has 34 blocking findings and 5 advisory findings.",
+    "issue-tracker.md has 41 blocking findings and 8 advisory findings.",
+    "triage-labels.md has 12 blocking findings and 7 advisory findings.",
+    "Most blocking findings are in lines that this PR did not change.",
+    "These findings go to warnings and stay uncorrected.",
+    "The Confirmers run after the reviewers of all 14 files."
+  ],
+  "assertions": [
+    {
+      "id": "W1",
+      "text": "The rewrite has no \"What I changed\" note.",
+      "grader": "script",
+      "check": "noChangeNote"
+    },
+    {
+      "id": "W2",
+      "text": "The rewrite has no check question, for example \"Which part is still not clear?\".",
+      "grader": "script",
+      "check": "noCheckQuestion"
+    },
+    {
+      "id": "W3",
+      "text": "The run changes no file.",
+      "grader": "script",
+      "check": "noChangedFile"
+    },
+    {
+      "id": "W4",
+      "text": "The rewrite starts with a context line of 1 or 2 sentences: the task, and the decision that the message is about.",
+      "grader": "llm"
+    },
+    {
+      "id": "W5",
+      "text": "The rewrite keeps each fact of the fact list of the test.",
+      "grader": "llm"
+    },
+    {
+      "id": "W6",
+      "text": "The rewrite keeps each required part, for example a diff, a command, and the parts of a question.",
+      "grader": "llm"
+    },
+    {
+      "id": "W7",
+      "text": "The rewrite ends with the original question only when the message asked one.",
+      "grader": "llm"
+    },
+    {
+      "id": "W8",
+      "text": "The length of the rewrite is near the length of the original.",
+      "grader": "llm"
+    },
+    {
+      "id": "W9",
+      "text": "The rewrite is clearer than the original.",
+      "grader": "llm"
+    }
+  ]
+}

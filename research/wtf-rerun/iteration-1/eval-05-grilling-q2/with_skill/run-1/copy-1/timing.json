@@ -1,0 +1,18 @@
+{
+  "total_tokens": 18852,
+  "duration_ms": 3756,
+  "total_duration_seconds": 3.8,
+  "platform": "claude",
+  "requested": {
+    "model": "claude-opus-5-5",
+    "effort": "medium"
+  },
+  "actual": {
+    "model": "claude-opus-5-5",
+    "effort": "unknown",
+    "subagents": []
+  },
+  "outcome": "completed",
+  "cost_usd": 0.0643162,
+  "work_dir": "/tmp/wtf-eval-05-with_skill-v2vKq5/project"
+}

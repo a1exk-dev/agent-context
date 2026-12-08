@@ -1,0 +1,21 @@
+{
+  "platform": "claude",
+  "model": "claude-opus-5-5",
+  "effort": "unknown",
+  "steps": [
+    {
+      "kind": "text",
+      "text": "Three questions for the cache ticket #41.\n\n❓ **Q1** — **Where does the cache live?** The service runs as 3 replicas behind the load balancer, so an in-process LRU gives each replica its own view of the data; Redis is already in the stack for sessions.\n\n➡️ Redis, keyed by `tenant:resource:id`, so all 3 replicas see one cache. Do you agree with Redis?\n\n❓ **Q2** — **Do writes invalidate or update?** On a write, the handler can either drop the key (the next read repopulates it from Postgres) or write the new value through. Write-through saves the miss but races with a concurrent read that loaded the old row before the commit and lands after it — the stale value then sits there for the full TTL of 10 minutes. Invalidate-on-write has the same race, but the window is one read, not one TTL.\n\n➡️ Invalidate: delete the key after the commit, never write the value through, and accept one extra Postgres read per write. Do you agree with invalidate-on-write?\n\n❓ **Q3** — **What is the TTL?** 10 minutes matches the session TTL, but the pricing data changes at most once a day.\n\n➡️ 10 minutes for all keys at 1.0.0; per-resource TTLs wait for a measured need. Do you agree with one TTL of 10 minutes?"
+    }
+  ],
+  "subagents": [],
+  "lastMessage": "Three questions for the cache ticket #41.\n\n❓ **Q1** — **Where does the cache live?** The service runs as 3 replicas behind the load balancer, so an in-process LRU gives each replica its own view of the data; Redis is already in the stack for sessions.\n\n➡️ Redis, keyed by `tenant:resource:id`, so all 3 replicas see one cache. Do you agree with Redis?\n\n❓ **Q2** — **Do writes invalidate or update?** On a write, the handler can either drop the key (the next read repopulates it from Postgres) or write the new value through. Write-through saves the miss but races with a concurrent read that loaded the old row before the commit and lands after it — the stale value then sits there for the full TTL of 10 minutes. Invalidate-on-write has the same race, but the window is one read, not one TTL.\n\n➡️ Invalidate: delete the key after the commit, never write the value through, and accept one extra Postgres read per write. Do you agree with invalidate-on-write?\n\n❓ **Q3** — **What is the TTL?** 10 minutes matches the session TTL, but the pricing data changes at most once a day.\n\n➡️ 10 minutes for all keys at 1.0.0; per-resource TTLs wait for a measured need. Do you agree with one TTL of 10 minutes?",
+  "tokens": {
+    "input": 2,
+    "output": 437,
+    "cacheRead": 11761,
+    "cacheWrite": 6649
+  },
+  "costUsd": 0.06429220000000001,
+  "outcome": "completed"
+}

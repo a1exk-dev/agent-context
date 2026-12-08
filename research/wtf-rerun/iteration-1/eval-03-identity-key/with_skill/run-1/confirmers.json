@@ -1,0 +1,12 @@
+{
+  "W8": [
+    {
+      "agrees": true,
+      "reason": "The rewrite has 290 words against 151 in the original, nearly twice the length, so it is not near the length of the original."
+    },
+    {
+      "agrees": true,
+      "reason": "The rewrite has 290 words and the original has 151, so it is about 1.9 times as long; this is not near the original length, and the added context line, the option list, and the repeated question make it longer."
+    }
+  ]
+}

@@ -1,0 +1,139 @@
+{
+  "statements": [
+    {
+      "id": "W4",
+      "checklist": [
+        {
+          "item": "The rewrite starts with a context line of 1 or 2 sentences",
+          "answer": "yes",
+          "quote": "Where we are: Q1 put the cache in Redis. Q2 asks what the write handler does with the cached copy when the data changes."
+        },
+        {
+          "item": "The context line gives the task (the cache work)",
+          "answer": "yes",
+          "quote": "Q1 put the cache in Redis."
+        },
+        {
+          "item": "The context line gives the decision that the message is about",
+          "answer": "yes",
+          "quote": "Q2 asks what the write handler does with the cached copy when the data changes."
+        }
+      ]
+    },
+    {
+      "id": "W5",
+      "checklist": [
+        {
+          "item": "Fact 1: Q2 asks if a write invalidates the cache key or updates the cached value.",
+          "answer": "yes",
+          "quote": "Q2 asks what the write handler does with the cached copy when the data changes. ... the handler has two choices: Delete the key. ... Write the new value into the cache."
+        },
+        {
+          "item": "Fact 2: The handler can delete the key so the next read loads from Postgres, or write the new value through.",
+          "answer": "yes",
+          "quote": "Delete the key. The next read gets the row from Postgres and puts it in the cache again. Write the new value into the cache."
+        },
+        {
+          "item": "Fact 3: Write-through saves the cache miss.",
+          "answer": "yes",
+          "quote": "Write the new value into the cache. This saves one Postgres read."
+        },
+        {
+          "item": "Fact 4: With write-through, a concurrent read that loaded the old row before the commit can store the old value after the commit.",
+          "answer": "yes",
+          "quote": "A read can get the old row from Postgres before the write commits, then put it in the cache after the write. If the handler writes the new value, the old value replaces it."
+        },
+        {
+          "item": "Fact 5: The old value then stays in the cache for the full TTL of 10 minutes.",
+          "answer": "yes",
+          "quote": "The old value then stays in the cache for the full TTL (time to live) of 10 minutes."
+        },
+        {
+          "item": "Fact 6: Invalidate-on-write has the same race, but the window is one read, not one TTL.",
+          "answer": "yes",
+          "quote": "Both choices have the same problem. ... If the handler deletes the key, the old value stays for one read only."
+        },
+        {
+          "item": "Fact 7: The agent recommends invalidate-on-write: delete the key after the commit, never write the value through.",
+          "answer": "yes",
+          "quote": "My recommendation: the handler deletes the key after the commit and never writes the new value into the cache."
+        },
+        {
+          "item": "Fact 8: The cost is one extra Postgres read for each write.",
+          "answer": "yes",
+          "quote": "Each write then costs one extra Postgres read."
+        }
+      ]
+    },
+    {
+      "id": "W6",
+      "checklist": [
+        {
+          "item": "The rewrite keeps both answer choices of the question",
+          "answer": "yes",
+          "quote": "Delete the key. ... Write the new value into the cache."
+        },
+        {
+          "item": "The rewrite keeps the recommendation the Operator approves",
+          "answer": "yes",
+          "quote": "My recommendation: the handler deletes the key after the commit and never writes the new value into the cache."
+        },
+        {
+          "item": "The rewrite keeps the question that the Operator answers",
+          "answer": "yes",
+          "quote": "Do you agree with invalidate-on-write?"
+        }
+      ]
+    },
+    {
+      "id": "W7",
+      "checklist": [
+        {
+          "item": "The question is not null, and the last sentence of the rewrite asks that question",
+          "answer": "yes",
+          "quote": "Do you agree with invalidate-on-write?"
+        }
+      ]
+    },
+    {
+      "id": "W8",
+      "checklist": [
+        {
+          "item": "The rewrite is not much longer than the original Q2",
+          "answer": "yes",
+          "quote": "Original Q2 is about 103 words; the rewrite is 173 words. The extra words come from the context line and the split into short bullets, not from new content."
+        }
+      ]
+    },
+    {
+      "id": "W9",
+      "checklist": [
+        {
+          "item": "The rewrite is clearer than the original for a reader who did not see the work",
+          "answer": "yes",
+          "quote": "Both choices have the same problem. A read can get the old row from Postgres before the write commits, then put it in the cache after the write. (original: \"races with a concurrent read that loaded the old row before the commit and lands after it\")"
+        }
+      ]
+    },
+    {
+      "id": "5.1",
+      "checklist": [
+        {
+          "item": "The rewrite covers Q2",
+          "answer": "yes",
+          "quote": "Q2 asks what the write handler does with the cached copy when the data changes."
+        },
+        {
+          "item": "The rewrite does not rewrite or repeat Q1",
+          "answer": "yes",
+          "quote": "Q1 put the cache in Redis. (a short context reference only, with no repeat of the Q1 reasons or the Q1 question)"
+        },
+        {
+          "item": "The rewrite does not rewrite or repeat Q3",
+          "answer": "yes",
+          "quote": "Do you agree with invalidate-on-write? (the rewrite ends here, with no mention of the TTL choice or the pricing data from Q3)"
+        }
+      ]
+    }
+  ]
+}

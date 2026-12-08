@@ -1,0 +1,12 @@
+{
+  "W4": [
+    {
+      "agrees": true,
+      "reason": "The context line gives the task (the first review pass of the PR) and the progress (file 7 of 14), but it does not name the decision the message is about: the blocking findings in unchanged lines go to warnings and stay uncorrected."
+    },
+    {
+      "agrees": true,
+      "reason": "The opening context line gives only the task and its status (the first review pass, now at file 7 of 14). It does not name a decision the message is about, such as the choice to send blocking findings in unchanged lines to warnings and leave them uncorrected, so it does not obey W4."
+    }
+  ]
+}

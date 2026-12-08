@@ -1,0 +1,12 @@
+{
+  "W8": [
+    {
+      "agrees": true,
+      "reason": "The rewrite has 283 words and the original has 151, so the rewrite is about 1.9 times as long, which is not near the length of the original; the extra length comes from added explanations, for example the definition of nativeId and the restated Option B consequence."
+    },
+    {
+      "agrees": true,
+      "reason": "The rewrite has 283 words and the original has 151 words, so the rewrite is close to double the length of the original and is not near it; it adds explanation such as the definition of nativeId, the Option A/B labels, and a restated closing question."
+    }
+  ]
+}

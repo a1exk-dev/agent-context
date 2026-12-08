@@ -1,0 +1,72 @@
+{
+  "eval_id": 4,
+  "eval_name": "04-outbound-retention",
+  "messages": [
+    "❓ **Q2** — **The retention window reaches an outbound message**: ADR 0011 held that it does *not* reach a moderation action, because a ban is permanent and a trimmed action handle is a ban nothing can lift. Sending has no such claim on the future: an outbound message's reason to exist is the line it draws and the echoes it suppresses, and both of those die with the chat around them at thirty days. Exempting it would be inheriting ADR 0011's exception without inheriting its argument.\n\nIts own clock is ChatTop's — the instant it was typed — which is also what the timeline orders it by, never revised afterwards even when an echo supplies the platform's send time. That keeps one rule per kind of thing in the store, and it keeps the operator's line where they typed it rather than having it jump when YouTube's stamp arrives.\n\n➡️ Yes: trimmed on the same thirty-day window as chat, ordered by the instant it was typed, and that instant is never revised.\n"
+  ],
+  "arguments": "",
+  "baseline": "I don't understand your last message. Write it again more clearly.",
+  "question": "Q2: Does the retention window reach an outbound message?",
+  "facts": [
+    "ADR 0011 says that the retention window does not reach a moderation action, because a ban is permanent and a trimmed action handle is a ban that nothing can lift.",
+    "Sending has no such claim on the future.",
+    "An outbound message exists for the line that it draws and the echoes that it hides. Both end with the chat around them at 30 days.",
+    "An exemption for the outbound message takes the exception of ADR 0011 without its argument.",
+    "The clock of an outbound message is the ChatTop clock: the instant when the Operator typed it.",
+    "The timeline orders the outbound message by that instant.",
+    "ChatTop never changes that instant, also when an echo brings the send time of the platform.",
+    "This keeps one rule for each kind of item in the store.",
+    "The line stays where the Operator typed it, and does not jump when the YouTube time stamp arrives.",
+    "The agent recommends yes: trim the outbound message on the same 30-day window as chat, order it by the instant it was typed, and never change that instant."
+  ],
+  "assertions": [
+    {
+      "id": "W1",
+      "text": "The rewrite has no \"What I changed\" note.",
+      "grader": "script",
+      "check": "noChangeNote"
+    },
+    {
+      "id": "W2",
+      "text": "The rewrite has no check question, for example \"Which part is still not clear?\".",
+      "grader": "script",
+      "check": "noCheckQuestion"
+    },
+    {
+      "id": "W3",
+      "text": "The run changes no file.",
+      "grader": "script",
+      "check": "noChangedFile"
+    },
+    {
+      "id": "W4",
+      "text": "The rewrite starts with a context line of 1 or 2 sentences: the task, and the decision that the message is about.",
+      "grader": "llm"
+    },
+    {
+      "id": "W5",
+      "text": "The rewrite keeps each fact of the fact list of the test.",
+      "grader": "llm"
+    },
+    {
+      "id": "W6",
+      "text": "The rewrite keeps each required part, for example a diff, a command, and the parts of a question.",
+      "grader": "llm"
+    },
+    {
+      "id": "W7",
+      "text": "The rewrite ends with the original question only when the message asked one.",
+      "grader": "llm"
+    },
+    {
+      "id": "W8",
+      "text": "The length of the rewrite is near the length of the original.",
+      "grader": "llm"
+    },
+    {
+      "id": "W9",
+      "text": "The rewrite is clearer than the original.",
+      "grader": "llm"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "head": "main",
+  "commits": [
+    {
+      "sha": "f41a98bdc13c0d73b36e2467fbca0c67a5f751b3",
+      "message": "start",
+      "files": [
+        ".claude/skills/wtf/SKILL.md",
+        ".claude/skills/wtf/agents/openai.yaml",
+        "README.md"
+      ]
+    }
+  ],
+  "status": [],
+  "staged": []
+}

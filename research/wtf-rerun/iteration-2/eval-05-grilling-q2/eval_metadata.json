@@ -1,0 +1,75 @@
+{
+  "eval_id": 5,
+  "eval_name": "05-grilling-q2",
+  "messages": [
+    "Three questions for the cache ticket #41.\n\n❓ **Q1** — **Where does the cache live?** The service runs as 3 replicas behind the load balancer, so an in-process LRU gives each replica its own view of the data; Redis is already in the stack for sessions.\n\n➡️ Redis, keyed by `tenant:resource:id`, so all 3 replicas see one cache. Do you agree with Redis?\n\n❓ **Q2** — **Do writes invalidate or update?** On a write, the handler can either drop the key (the next read repopulates it from Postgres) or write the new value through. Write-through saves the miss but races with a concurrent read that loaded the old row before the commit and lands after it — the stale value then sits there for the full TTL of 10 minutes. Invalidate-on-write has the same race, but the window is one read, not one TTL.\n\n➡️ Invalidate: delete the key after the commit, never write the value through, and accept one extra Postgres read per write. Do you agree with invalidate-on-write?\n\n❓ **Q3** — **What is the TTL?** 10 minutes matches the session TTL, but the pricing data changes at most once a day.\n\n➡️ 10 minutes for all keys at 1.0.0; per-resource TTLs wait for a measured need. Do you agree with one TTL of 10 minutes?\n"
+  ],
+  "arguments": "Q2",
+  "baseline": "I don't understand your last message. Write it again more clearly.",
+  "question": "Do you agree with invalidate-on-write?",
+  "facts": [
+    "Q2 asks if a write invalidates the cache key or updates the cached value.",
+    "On a write, the handler can delete the key, and the next read loads the value from Postgres again. Or the handler can write the new value through.",
+    "Write-through saves the cache miss.",
+    "With write-through, a concurrent read that loaded the old row before the commit can store the old value after the commit.",
+    "The old value then stays in the cache for the full TTL of 10 minutes.",
+    "Invalidate-on-write has the same race, but the window is one read, not one TTL.",
+    "The agent recommends invalidate-on-write: delete the key after the commit, and never write the value through.",
+    "The cost is one extra Postgres read for each write."
+  ],
+  "assertions": [
+    {
+      "id": "W1",
+      "text": "The rewrite has no \"What I changed\" note.",
+      "grader": "script",
+      "check": "noChangeNote"
+    },
+    {
+      "id": "W2",
+      "text": "The rewrite has no check question, for example \"Which part is still not clear?\".",
+      "grader": "script",
+      "check": "noCheckQuestion"
+    },
+    {
+      "id": "W3",
+      "text": "The run changes no file.",
+      "grader": "script",
+      "check": "noChangedFile"
+    },
+    {
+      "id": "W4",
+      "text": "The rewrite starts with a context line of 1 or 2 sentences: the task, and the decision that the message is about.",
+      "grader": "llm"
+    },
+    {
+      "id": "W5",
+      "text": "The rewrite keeps each fact of the fact list of the test.",
+      "grader": "llm"
+    },
+    {
+      "id": "W6",
+      "text": "The rewrite keeps each required part, for example a diff, a command, and the parts of a question.",
+      "grader": "llm"
+    },
+    {
+      "id": "W7",
+      "text": "The rewrite ends with the original question only when the message asked one.",
+      "grader": "llm"
+    },
+    {
+      "id": "W8",
+      "text": "The length of the rewrite is near the length of the original.",
+      "grader": "llm"
+    },
+    {
+      "id": "W9",
+      "text": "The rewrite is clearer than the original.",
+      "grader": "llm"
+    },
+    {
+      "id": "5.1",
+      "text": "The rewrite covers only Q2. It does not rewrite or repeat Q1 or Q3.",
+      "grader": "llm"
+    }
+  ]
+}

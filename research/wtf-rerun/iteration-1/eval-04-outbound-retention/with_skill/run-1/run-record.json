@@ -1,0 +1,45 @@
+{
+  "platform": "claude",
+  "model": "claude-opus-5-5",
+  "effort": "unknown",
+  "steps": [
+    {
+      "kind": "skill-load",
+      "id": "forced",
+      "rawName": "/wtf",
+      "input": {
+        "skill": "wtf"
+      },
+      "output": null,
+      "error": false
+    },
+    {
+      "kind": "shell",
+      "id": "toolu_01DtdrML3atjknpiuUMjrohH",
+      "rawName": "Bash",
+      "input": {
+        "command": "cd /tmp/wtf-eval-04-with_skill-NS3eiI/project; ls; cat GLOSSARY.md 2>/dev/null || cat CONTEXT.md 2>/dev/null",
+        "description": "Read project glossary"
+      },
+      "output": "Exit code 1\nREADME.md",
+      "error": true,
+      "message": "msg_011ChpJTWYSyXx7XCYoFaCZv",
+      "at": 2,
+      "end": 4
+    },
+    {
+      "kind": "text",
+      "text": "Where we are: Q1 added the outbound message to ChatTop, so ChatTop now stores the lines you send. Q2 asks how long ChatTop keeps them, and which time it uses to order them.\n\n**How long ChatTop keeps them:** ChatTop deletes chat messages after thirty days. I recommend the same rule for your sent messages.\n\nADR 0011 made one exception to the thirty days: moderation actions. A ban never ends. If ChatTop deleted the stored record of a ban, nobody could lift that ban. Your sent messages have no similar need. A sent message has two jobs:\n\n- It shows your line in the timeline.\n- It hides the echo. The echo is the copy of your message that YouTube sends back into the chat.\n\nThe two jobs end when the chat around the message is deleted at thirty days. ADR 0011's argument does not apply to sent messages, so its exception does not apply either.\n\n**Which time ChatTop uses:** ChatTop uses the time when you typed the message. The timeline orders the message by this time. ChatTop never changes this time, not even when the echo arrives with YouTube's send time. This gives one rule for each kind of item in the store. Your line also stays where you typed it and does not move when YouTube's time arrives.\n\n➡️ My recommendation is yes. ChatTop deletes sent messages after thirty days, the same as chat. It orders each sent message by the time you typed it and never changes that time.\n\n**Do you agree?**"
+    }
+  ],
+  "subagents": [],
+  "lastMessage": "Where we are: Q1 added the outbound message to ChatTop, so ChatTop now stores the lines you send. Q2 asks how long ChatTop keeps them, and which time it uses to order them.\n\n**How long ChatTop keeps them:** ChatTop deletes chat messages after thirty days. I recommend the same rule for your sent messages.\n\nADR 0011 made one exception to the thirty days: moderation actions. A ban never ends. If ChatTop deleted the stored record of a ban, nobody could lift that ban. Your sent messages have no similar need. A sent message has two jobs:\n\n- It shows your line in the timeline.\n- It hides the echo. The echo is the copy of your message that YouTube sends back into the chat.\n\nThe two jobs end when the chat around the message is deleted at thirty days. ADR 0011's argument does not apply to sent messages, so its exception does not apply either.\n\n**Which time ChatTop uses:** ChatTop uses the time when you typed the message. The timeline orders the message by this time. ChatTop never changes this time, not even when the echo arrives with YouTube's send time. This gives one rule for each kind of item in the store. Your line also stays where you typed it and does not move when YouTube's time arrives.\n\n➡️ My recommendation is yes. ChatTop deletes sent messages after thirty days, the same as chat. It orders each sent message by the time you typed it and never changes that time.\n\n**Do you agree?**",
+  "tokens": {
+    "input": 4,
+    "output": 788,
+    "cacheRead": 35049,
+    "cacheWrite": 6193
+  },
+  "costUsd": 0.13330599999999998,
+  "outcome": "completed"
+}

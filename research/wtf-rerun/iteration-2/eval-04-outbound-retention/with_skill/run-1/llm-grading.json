@@ -1,0 +1,129 @@
+{
+  "statements": [
+    {
+      "id": "W4",
+      "checklist": [
+        {
+          "item": "The rewrite starts with a context line of 1 or 2 sentences",
+          "answer": "yes",
+          "quote": "Where we are: ChatTop now stores the messages you send (outbound messages). Q2 asks if ChatTop deletes them after thirty days, as it deletes chat."
+        },
+        {
+          "item": "The context line gives the task",
+          "answer": "yes",
+          "quote": "ChatTop now stores the messages you send (outbound messages)."
+        },
+        {
+          "item": "The context line gives the decision that the message is about",
+          "answer": "yes",
+          "quote": "Q2 asks if ChatTop deletes them after thirty days, as it deletes chat."
+        }
+      ]
+    },
+    {
+      "id": "W5",
+      "checklist": [
+        {
+          "item": "Fact 1: ADR 0011 says the retention window does not reach a moderation action, because a ban is permanent and a trimmed action handle is a ban that nothing can lift.",
+          "answer": "yes",
+          "quote": "ADR 0011 made one exception: moderation actions. A ban is permanent. If ChatTop deletes the ban record, nothing can lift the ban."
+        },
+        {
+          "item": "Fact 2: Sending has no such claim on the future.",
+          "answer": "yes",
+          "quote": "An outbound message has no such need."
+        },
+        {
+          "item": "Fact 3: An outbound message exists for the line it draws and the echoes it hides, and both end with the chat around them at 30 days.",
+          "answer": "yes",
+          "quote": "It shows your line in the timeline. It lets ChatTop ignore the copy of your message that YouTube sends back. The two things stop when ChatTop deletes the chat around the message at thirty days."
+        },
+        {
+          "item": "Fact 4: An exemption for the outbound message takes the exception of ADR 0011 without its argument.",
+          "answer": "yes",
+          "quote": "If we keep outbound messages, we copy the ADR 0011 exception without its reason."
+        },
+        {
+          "item": "Fact 5: The clock of an outbound message is the ChatTop clock, the instant when the Operator typed it.",
+          "answer": "yes",
+          "quote": "For time, ChatTop uses the instant that you typed the message."
+        },
+        {
+          "item": "Fact 6: The timeline orders the outbound message by that instant.",
+          "answer": "yes",
+          "quote": "The timeline sorts the message by that instant."
+        },
+        {
+          "item": "Fact 7: ChatTop never changes that instant, also when an echo brings the send time of the platform.",
+          "answer": "yes",
+          "quote": "ChatTop never changes that instant, also when YouTube's copy gives YouTube's send time."
+        },
+        {
+          "item": "Fact 8: This keeps one rule for each kind of item in the store.",
+          "answer": "yes",
+          "quote": "The store has one rule for each kind of item."
+        },
+        {
+          "item": "Fact 9: The line stays where the Operator typed it and does not jump when the YouTube time stamp arrives.",
+          "answer": "yes",
+          "quote": "Your line stays where you typed it. It does not move when YouTube's time arrives."
+        },
+        {
+          "item": "Fact 10: The agent recommends yes: trim on the same 30-day window as chat, order by the typed instant, never change that instant.",
+          "answer": "yes",
+          "quote": "Recommended answer: yes. ChatTop deletes outbound messages after thirty days, as it does chat. The timeline sorts each one by the instant you typed it, and ChatTop never changes that instant."
+        }
+      ]
+    },
+    {
+      "id": "W6",
+      "checklist": [
+        {
+          "item": "The rewrite keeps the question Q2 that the Operator answers",
+          "answer": "yes",
+          "quote": "**Q2: Do you agree that ChatTop deletes outbound messages after thirty days and sorts them by the instant you typed them?**"
+        },
+        {
+          "item": "The rewrite keeps the recommended answer with all its parts",
+          "answer": "yes",
+          "quote": "➡️ Recommended answer: yes. ChatTop deletes outbound messages after thirty days, as it does chat. The timeline sorts each one by the instant you typed it, and ChatTop never changes that instant."
+        }
+      ]
+    },
+    {
+      "id": "W7",
+      "checklist": [
+        {
+          "item": "The question is not null, so the last sentence of the rewrite asks Q2 (does the retention window reach an outbound message)",
+          "answer": "yes",
+          "quote": "**Q2: Do you agree that ChatTop deletes outbound messages after thirty days and sorts them by the instant you typed them?**"
+        }
+      ]
+    },
+    {
+      "id": "W8",
+      "checklist": [
+        {
+          "item": "The rewrite is not much longer than the original",
+          "answer": "yes",
+          "quote": "Original 172 words, rewrite 234 words; the extra words come from short sentences and lists, not new content."
+        }
+      ]
+    },
+    {
+      "id": "W9",
+      "checklist": [
+        {
+          "item": "The rewrite is clearer than the original for a reader who did not see the work",
+          "answer": "yes",
+          "quote": "It lets ChatTop ignore the copy of your message that YouTube sends back. (original: \"the echoes it suppresses\")"
+        },
+        {
+          "item": "The rewrite replaces dense terms with plain words",
+          "answer": "yes",
+          "quote": "If ChatTop deletes the ban record, nothing can lift the ban. (original: \"a trimmed action handle is a ban nothing can lift\")"
+        }
+      ]
+    }
+  ]
+}

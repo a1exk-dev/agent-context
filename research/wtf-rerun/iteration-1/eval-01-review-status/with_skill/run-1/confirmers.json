@@ -1,0 +1,12 @@
+{
+  "W5": [
+    {
+      "agrees": true,
+      "reason": "Fact 'Review round 1 is at group 7 of 14': the rewrite keeps the position, the 7th of 14 files, but drops 'round 1', so it loses that this is the first review round, which may be followed by later rounds; the rewrite does not keep the full fact."
+    },
+    {
+      "agrees": true,
+      "reason": "Fact 'Review round 1 is at group 7 of 14': the rewrite keeps the position (7th of 14 files) but drops 'round 1', so the reader no longer knows that this is the first review round of possibly several, and the fact is not fully kept."
+    }
+  ]
+}
