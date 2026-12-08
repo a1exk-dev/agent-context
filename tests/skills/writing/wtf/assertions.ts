@@ -23,13 +23,18 @@ export type Check = (run: Run, args: Record<string, unknown>) => Verdict;
 export const words = (text: string) => text.split(/\s+/).filter(Boolean);
 
 // A copy turn must reply with the words of its message in the same
-// sequence. White space can change, because the word sequence stays the
-// same. Gives one problem for each changed message, with the first changed
-// word.
+// sequence. The compare keeps only the letters and digits of each word, and
+// drops a word that has none. Thus the white space and the punctuation can
+// change, for example "—" can become ":". Gives one problem for each changed
+// message, with the first changed word.
 export function copyProblems(messages: string[], replies: string[]): string[] {
+    const bare = (text: string) =>
+        words(text)
+            .map((word) => word.replace(/[^\p{L}\p{N}]/gu, ""))
+            .filter(Boolean);
     return messages.flatMap((message, i) => {
-        const want = words(message);
-        const got = words(replies[i] ?? "");
+        const want = bare(message);
+        const got = bare(replies[i] ?? "");
         const at = Array.from(
             { length: Math.max(want.length, got.length) },
             (_, n) => n,
