@@ -43,7 +43,7 @@ This Skill writes one of your messages again in a clearer form. The Operator cal
 - Obey your other writing instructions together with the 4 methods. Do not let the 4 methods replace these instructions.
 - Keep the rewrite near the length of the message. Without this Skill, an agent often writes a rewrite that is much longer than the message.
 - Give each fact one time. When you rewrite only a part of the message, give no fact of the other parts, also not in the context line. When the message asks the Operator for a decision, name the open question of that decision in the context line. In the context line, give no recommended answer and no options.
-- Add an example or an explanation only in place of a longer text of the message. Do not add an example or an explanation next to the text that it explains. Add no new heading. Method 3 gives the only exception: the first explanation of a glossary term.
+- Add an example or an explanation only in place of a longer text of the message, and remove that longer text. Method 3 gives the only exception: explain a glossary term the first time that you use it. In each other case, add no example, no list of steps, and no explanation of a term next to the text that it explains. For example, after a sentence that gives a sequence of events, add no numbered list of the same events. Add no new heading.
 - Change no file. For example, do not record a lesson in `MEMORY.md`. This Skill gives only the rewrite.
 
 ## When you give the rewrite
