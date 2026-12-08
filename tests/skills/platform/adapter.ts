@@ -40,6 +40,19 @@ export type RunRequest = {
     hostError?: string;
 };
 
+// A one-prompt call: one turn with no tools in a new empty folder, for
+// example a grader or a Confirmer. The prompt holds each input file.
+export type PromptRequest = {
+    prompt: string;
+    env: Env;
+    // The model and the effort in the form of the harness, as in RunRequest.
+    model: string;
+    effort: string;
+    timeoutSeconds: number;
+    // The folder for the raw files of the call, for example the stream.
+    rawDir: string;
+};
+
 // A session of more than one turn, for example a wtf test. Each run of the
 // session continues the conversation of the earlier runs, in the same
 // temporary home. Each run gives the run record of its own turn only.
@@ -69,4 +82,7 @@ export type Adapter = {
     run(request: RunRequest): Promise<RunRecord>;
     // Starts a session of more than one turn.
     session(): Session;
+    // Starts one one-prompt call. The run record gives the reply in
+    // `lastMessage`, the actual model, and the cost.
+    onePrompt(request: PromptRequest): Promise<RunRecord>;
 };

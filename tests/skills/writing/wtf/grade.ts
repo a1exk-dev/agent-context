@@ -1,13 +1,15 @@
 // Grade script of the wtf output tests. It grades one saved run folder in 2
-// steps:
+// steps. The runner calls the 2 steps around the headless grader, and the
+// command line runs them again for a saved run folder.
 //
 // 1. `script`: stops on LIMIT_HIT, stops when a copy turn changed its
 //    message, grades the script statements with the checks of
-//    assertions.ts and the run records of the turns, and writes script-grading.json with the list of the llm
-//    statements for the grader subagent.
-// 2. `merge`: reads llm-grading.json of the grader subagent and
-//    confirmers.json of the Confirmers, and writes grading.json. This step
-//    is the merge step of the human-communication output tests.
+//    assertions.ts and the run records of the turns, and writes
+//    script-grading.json with the list of the llm statements for the
+//    grader.
+// 2. `merge`: reads llm-grading.json of the grader and confirmers.json of
+//    the Confirmers, and writes grading.json. This step is the merge step
+//    of the human-communication output tests.
 
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";

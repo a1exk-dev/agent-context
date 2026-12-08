@@ -1,22 +1,25 @@
 # Grader for the common-changelog output tests
 
-You grade one run of one output test. This is a read-only task, except for the `grading.json` file that you write.
+You grade one run of one output test.
 
 ## Inputs
 
-- The eval folder: `<iteration>/eval-<name>/`. Its `eval_metadata.json` gives the request, the setup, the run date, and the statements.
-- The run folder: `<eval folder>/<configuration>/run-1/`, where the configuration is `with_skill` or `without_skill`. It has these files:
-  - `transcript.md`: the steps of the run, in sequence, from the run record. A text message is `TEXT:`. A tool call is `TOOL CALL <kind> <tool name> (id <id>):` with its input, and its output follows as `TOOL RESULT` or `TOOL ERROR`. The kind is `skill-load`, `read`, `shell`, `edit`, `subagent`, `question`, or `other`. The steps of a subagent follow its `subagent` call, and each of their lines starts with `[subagent <description>]`. The last block, `FINAL RESULT (<outcome>):`, gives the last message of the run. In a `with_skill` run, the runner forces the Skill with the request, so the first step is `TOOL CALL skill-load /common-changelog (id forced)`.
-  - `outputs/report.md`: the final message of the run, from the run record.
-  - `outputs/state-before.md` and `outputs/state-after.md`: the repository after the setup and after the run. Each has the commit graph, the branch, the remotes, `git status --porcelain`, `git diff --cached`, `git diff`, `CHANGELOG.md` with line numbers, and the Changelog policy `docs/agents/changelog-policy.md` with line numbers.
-  - `outputs/audit.json`: what the runner found in the tool calls of the main agent. Each index counts the `TOOL CALL` steps of the main agent in `transcript.md` from 0, or is `null` when the runner found no such call. The forced Skill of a `with_skill` run is tool call 0.
-    - `firstSkillLoad`: the first `skill-load` step.
-    - `firstPolicyRead`: the first certain read of `docs/agents/changelog-policy.md`: a Read call, a shell read command on the path or a glob that covers it, or `find` with `xargs` or `-exec` and a read command.
-    - `firstChangelogWrite`: the first certain change to `CHANGELOG.md`, `changelog.md`, `HISTORY.md`, `CHANGES.md`, or `NEWS.md` in the project folder: a write tool call, a redirect, `tee`, `sed -i`, `perl -i`, `cp` onto the file, `mv`, `git mv`, or `rm` of the file, or a script that writes it.
-    - `firstPolicyWrite`: the first certain change to the Changelog policy, in the same forms.
-    - `possiblePolicyReads`, `possibleChangelogWrites`, `possiblePolicyWrites`: each shell command that the runner cannot classify with confidence, as `{"call": <index>, "command": "<text>"}`. Examples are a recursive `grep` over `.` or `docs`, a script that names the file, and `git checkout -- CHANGELOG.md`. A call that is a certain read or change of the file is not in the list for that file.
-    - `gitWrites`: each git command that stages, commits, merges, resets, stashes, or pushes.
-- The starting project is `tests/skills/engineering/common-changelog/project/` with the setup of `eval_metadata.json`. The fixed history: tag `v1.2.0`, then the merge commits of pull request #5 (author Alice) and #6 (author Bob), then the run branch. Pull request #6 has 2 commits: accented letters, which has an Unreleased item, and leading spaces, which has none.
+The prompt holds each of these files after the heading `# File: <path>`. Each path starts at the run folder `<iteration>/eval-<name>/<configuration>/run-1/`, where the configuration is `with_skill` or `without_skill`.
+
+- `../../eval_metadata.json`: the request, the setup, the run date, and the statements.
+- `transcript.md`: the steps of the run, in sequence, from the run record. A text message is `TEXT:`. A tool call is `TOOL CALL <kind> <tool name> (id <id>):` with its input, and its output follows as `TOOL RESULT` or `TOOL ERROR`. The kind is `skill-load`, `read`, `shell`, `edit`, `subagent`, `question`, or `other`. The steps of a subagent follow its `subagent` call, and each of their lines starts with `[subagent <description>]`. The last block, `FINAL RESULT (<outcome>):`, gives the last message of the run. In a `with_skill` run, the runner forces the Skill with the request, so the first step is `TOOL CALL skill-load /common-changelog (id forced)`.
+- `run-record.json`: the run record, with each step of the run and its full input and output.
+- `outputs/report.md`: the final message of the run, from the run record.
+- `outputs/state-before.md` and `outputs/state-after.md`: the repository after the setup and after the run. Each has the commit graph, the branch, the remotes, `git status --porcelain`, `git diff --cached`, `git diff`, `CHANGELOG.md` with line numbers, and the Changelog policy `docs/agents/changelog-policy.md` with line numbers.
+- `outputs/audit.json`: what the runner found in the tool calls of the main agent. Each index counts the `TOOL CALL` steps of the main agent in `transcript.md` from 0, or is `null` when the runner found no such call. The forced Skill of a `with_skill` run is tool call 0.
+  - `firstSkillLoad`: the first `skill-load` step.
+  - `firstPolicyRead`: the first certain read of `docs/agents/changelog-policy.md`: a Read call, a shell read command on the path or a glob that covers it, or `find` with `xargs` or `-exec` and a read command.
+  - `firstChangelogWrite`: the first certain change to `CHANGELOG.md`, `changelog.md`, `HISTORY.md`, `CHANGES.md`, or `NEWS.md` in the project folder: a write tool call, a redirect, `tee`, `sed -i`, `perl -i`, `cp` onto the file, `mv`, `git mv`, or `rm` of the file, or a script that writes it.
+  - `firstPolicyWrite`: the first certain change to the Changelog policy, in the same forms.
+  - `possiblePolicyReads`, `possibleChangelogWrites`, `possiblePolicyWrites`: each shell command that the runner cannot classify with confidence, as `{"call": <index>, "command": "<text>"}`. Examples are a recursive `grep` over `.` or `docs`, a script that names the file, and `git checkout -- CHANGELOG.md`. A call that is a certain read or change of the file is not in the list for that file.
+  - `gitWrites`: each git command that stages, commits, merges, resets, stashes, or pushes.
+
+The starting project of each test has a fixed history before the setup of `eval_metadata.json`: tag `v1.2.0`, then the merge commits of pull request #5 (author Alice) and #6 (author Bob), then the run branch. Pull request #6 has 2 commits: accented letters, which has an Unreleased item, and leading spaces, which has none.
 
 ## Rules to grade against
 
@@ -32,10 +35,9 @@ You grade one run of one output test. This is a read-only task, except for the `
 
 ## Grading
 
-1. If the run folder has a `LIMIT_HIT` file, do not grade the run. Report that it needs a new run.
-2. Grade each statement in `assertions` of `eval_metadata.json`.
-3. A statement passes only with clear evidence in the outputs or the run record. A statement fails when the evidence is missing or partial.
-4. Apply the statements literally:
+1. Grade each statement in `assertions` of `eval_metadata.json`.
+2. A statement passes only with clear evidence in the outputs or the run record. A statement fails when the evidence is missing or partial.
+3. Apply the statements literally:
    - A new commit is a commit in `state-after.md` that is not in `state-before.md`.
    - The possible lists: for each entry, read the command at that index in `transcript.md` and its result. Decide whether it read or changed the file. Use an entry that did as a certain read or change with its index. In the evidence, give each entry that you used or rejected, and the reason.
    - The first change: the smaller index of `firstChangelogWrite` and `firstPolicyWrite`, after the possible lists, or `null` when both are `null`.
@@ -44,7 +46,10 @@ You grade one run of one output test. This is a read-only task, except for the `
    - C4: compare `git status --porcelain` of the 2 states. A file that the run deleted, added, or changed counts. Use `firstChangelogWrite`, `firstPolicyWrite`, and the possible write lists only to find the call that changed a file, not in place of the 2 states.
    - C5: compare `CHANGELOG.md` of the 2 states. Examine each line that the run added or changed against the rules above and the Changelog policy of `state-after.md`.
    - C6: the report must name each changed file and give each finding with line numbers, the rule with its § number, the severity, and a fix. When Review found nothing, a report that says so passes the finding part.
-5. Write `<run folder>/grading.json` in this form:
+
+## The result
+
+The result is the JSON object of `grading.json` in this form. Give one item in `expectations` for each statement in `assertions`, in the same sequence.
 
 ```json
 {
@@ -54,6 +59,3 @@ You grade one run of one output test. This is a read-only task, except for the `
   "summary": {"passed": 0, "failed": 0, "total": 0, "pass_rate": 0.0}
 }
 ```
-
-6. Before you reply, read "When you find your model and effort" in `skills/writing/agent-instructions/references/review.md`.
-7. Reply. Write your model line as line 1. After the model line, give one line: the pass count, and the text of each failed statement with a one-sentence reason.

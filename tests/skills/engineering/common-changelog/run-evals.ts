@@ -4,11 +4,12 @@
 // this repository, with the fixed history of eval-lib.ts, so no CLAUDE.md or
 // AGENTS.md of this repository loads and no test needs the network. The
 // platform module starts the run in a temporary home with only the login of
-// the harness. Give grader.md and one eval folder to a fresh grader subagent
-// for each run.
+// the harness. After each run, the runner grades the run in the job slot of
+// that run.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { type Grading, gradeRun } from "../../platform/grading.ts";
 import { writeJson } from "../../platform/lib.ts";
 import {
     outputRun,
@@ -19,6 +20,9 @@ import {
 import {
     auditRun,
     type Eval,
+    graderInputs,
+    HERE,
+    localDate,
     prepare,
     readEvals,
     repoState,
@@ -26,11 +30,20 @@ import {
     SKILL_NAME,
 } from "./eval-lib.ts";
 
+const GRADING: Grading = {
+    graderFile: join(HERE, "grader.md"),
+    inputs: graderInputs,
+    mode: { kind: "direct" },
+};
+
 const USAGE = `Run the common-changelog output tests on the harness of the session.
 
 Usage:
-  bun run-evals.ts --out <iteration-dir> [--ids 1,3] [--configs with_skill,without_skill]
-                   [--platform claude] [--jobs 5] [--model <model>] [--effort <effort>] [--timeout 1800]`;
+  bun run-evals.ts --out <iteration-dir> [--ids 1,3] [--configs with_skill]
+                   [--platform claude] [--jobs 5] [--model <model>] [--effort <effort>] [--timeout 1800]
+
+--configs runs only with_skill by default. Run the baseline only when the tests
+of the Skill change: give --configs with_skill,without_skill.`;
 
 async function run(ev: Eval, config: string, out: string, context: RunContext) {
     const evalDir = join(out, `eval-${ev.name}`);
@@ -43,7 +56,7 @@ async function run(ev: Eval, config: string, out: string, context: RunContext) {
         withSkill ? (dir) => context.adapter.installSkill(dir, SKILL) : null,
         `cc-eval-${String(ev.id).padStart(2, "0")}-${config}-`,
     );
-    const runDate = new Date().toISOString().slice(0, 10);
+    const runDate = localDate(new Date());
     writeFileSync(join(outputs, "state-before.md"), await repoState(work));
     const done = await outputRun(
         context,
@@ -66,7 +79,9 @@ async function run(ev: Eval, config: string, out: string, context: RunContext) {
         run_date: runDate,
         assertions: ev.assertions,
     });
-    return runLine(`${ev.name}/${config}`, done);
+    const label = `${ev.name}/${config}`;
+    const grades = await gradeRun(context, GRADING, runDir, label);
+    return [runLine(label, done), ...grades].join("\n");
 }
 
 if (import.meta.main) {

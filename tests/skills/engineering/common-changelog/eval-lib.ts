@@ -60,6 +60,20 @@ export type Eval = {
     assertions: string[];
 };
 
+// The input files of the grader of the run in `runDir`, in the sequence of
+// the "Inputs" section of grader.md.
+export function graderInputs(runDir: string): string[] {
+    return [
+        "../../eval_metadata.json",
+        "transcript.md",
+        "run-record.json",
+        "outputs/report.md",
+        "outputs/state-before.md",
+        "outputs/state-after.md",
+        "outputs/audit.json",
+    ].map((path) => join(runDir, path));
+}
+
 // Reads the tests of evals.json. Each test gets the common statements first.
 export const readEvals = (ids: string): Eval[] => readEvalsIn<Eval>(HERE, ids);
 
@@ -102,6 +116,13 @@ export function changelogBefore(text: string, pulls: number[]): string {
     return [...lines.slice(0, start), ...section, ...lines.slice(end)].join(
         "\n",
     );
+}
+
+// Gives the local date of `date` as YYYY-MM-DD, the same date that `date +%F`
+// gives to the agent under test.
+export function localDate(date: Date): string {
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 // The source changes of pull requests #5 and #6 in the fixed history.

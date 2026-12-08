@@ -4,10 +4,11 @@ import {
     mkdirSync,
     mkdtempSync,
     readdirSync,
+    readFileSync,
     writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import type {
     RunRecord,
@@ -17,6 +18,8 @@ import type {
 } from "../../platform/run-record.ts";
 import {
     auditCalls,
+    graderInputs,
+    HERE,
     hideCommand,
     loadDecision,
     readEvals,
@@ -45,6 +48,7 @@ function record(steps: Step[]): RunRecord {
         subagents: [],
         lastMessage: "",
         tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+        costUsd: null,
         outcome: "completed",
     };
 }
@@ -210,5 +214,38 @@ describe("loadDecision", () => {
         expect(
             loadDecision(record([...Array(7).fill(text), status, skill])),
         ).toBe(true);
+    });
+});
+
+describe("graderInputs", () => {
+    const runDir = join(
+        HERE,
+        "fixtures/sample-run/eval-01-pick-feature-and-bugfix/with_skill/run-1",
+    );
+
+    it("gives each file of the Inputs section of grader.md, in its sequence", () => {
+        const grader = readFileSync(join(HERE, "grader.md"), "utf8");
+        const inputs = grader.split("## Inputs")[1]?.split("\n## ")[0] ?? "";
+        const named = [...inputs.matchAll(/`([^`\s]+\.(?:md|json|txt))`/g)].map(
+            (match) => match[1],
+        );
+        expect(
+            graderInputs(runDir).map((path) => relative(runDir, path)),
+        ).toEqual(named);
+    });
+
+    it("gives run-record.json after transcript.md, for the quotes from the run record", () => {
+        const inputs = graderInputs(runDir).map((path) =>
+            relative(runDir, path),
+        );
+        expect(inputs[inputs.indexOf("transcript.md") + 1]).toBe(
+            "run-record.json",
+        );
+    });
+
+    it("gives only paths that exist in a sample run folder", () => {
+        for (const path of graderInputs(runDir)) {
+            expect(existsSync(path), path).toBe(true);
+        }
     });
 });

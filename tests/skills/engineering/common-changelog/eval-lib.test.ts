@@ -1,4 +1,6 @@
-// cspell:ignore pathlib yzxoz nsed
+// cspell:ignore pathlib yzxoz nsed Kiritimati
+import { existsSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import type {
     RunRecord,
@@ -9,10 +11,13 @@ import type {
 import {
     auditRun,
     changelogBefore,
+    graderInputs,
+    HERE,
     isChangelogWrite,
     isPolicyRead,
     isPolicyWrite,
     loadDecision,
+    localDate,
     readEvals,
 } from "./eval-lib.ts";
 
@@ -38,6 +43,7 @@ function record(steps: Step[]): RunRecord {
         subagents: [],
         lastMessage: "",
         tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+        costUsd: null,
         outcome: "completed",
     };
 }
@@ -435,5 +441,54 @@ describe("loadDecision", () => {
         expect(loadDecision(record([...Array(7).fill(text), cat, load]))).toBe(
             true,
         );
+    });
+});
+
+describe("graderInputs", () => {
+    const runDir = join(
+        HERE,
+        "fixtures/sample-run/eval-02-write-unreleased/with_skill/run-1",
+    );
+
+    it("gives each file of the Inputs section of grader.md, in its sequence", () => {
+        const grader = readFileSync(join(HERE, "grader.md"), "utf8");
+        const inputs = grader.split("## Inputs")[1]?.split("\n## ")[0] ?? "";
+        // Each list item starts with 1 or 2 paths: "- `a`:" or "- `a` and `b`:".
+        const named = [
+            ...inputs.matchAll(/^- `([^`]+)`(?: and `([^`]+)`)?:/gm),
+        ].flatMap((match) => match.slice(1).filter(Boolean));
+        expect(
+            graderInputs(runDir).map((path) => relative(runDir, path)),
+        ).toEqual(named);
+    });
+
+    it("gives run-record.json after transcript.md, for the quotes from the run record", () => {
+        const inputs = graderInputs(runDir).map((path) =>
+            relative(runDir, path),
+        );
+        expect(inputs[inputs.indexOf("transcript.md") + 1]).toBe(
+            "run-record.json",
+        );
+    });
+
+    it("gives only paths that exist in a sample run folder", () => {
+        for (const path of graderInputs(runDir)) {
+            expect(existsSync(path), path).toBe(true);
+        }
+    });
+});
+
+describe("localDate", () => {
+    it("gives the local date, as date +%F gives it, not the UTC date", () => {
+        const before = process.env.TZ;
+        process.env.TZ = "Pacific/Kiritimati";
+        try {
+            expect(localDate(new Date("2026-12-07T12:00:00Z"))).toBe(
+                "2026-12-08",
+            );
+        } finally {
+            if (before === undefined) delete process.env.TZ;
+            else process.env.TZ = before;
+        }
     });
 });

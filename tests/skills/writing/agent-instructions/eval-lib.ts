@@ -9,6 +9,7 @@ import {
     lstatSync,
     mkdirSync,
     mkdtempSync,
+    readdirSync,
     readFileSync,
     realpathSync,
     rmSync,
@@ -57,12 +58,15 @@ export type Statement = {
     grader: "script" | "llm" | "advisory";
 };
 
+// The setup of a test as eval_metadata.json gives it.
+export type Setup = { overlay?: string | null; remove?: string[] };
+
 // `no_subagents`: the run has no subagent tool.
 export type Eval = {
     id: number;
     name: string;
     prompt: string;
-    setup: { overlay?: string | null; remove?: string[] };
+    setup: Setup;
     assertions: Statement[];
     known_mistakes?: unknown;
     no_subagents?: boolean;
@@ -210,4 +214,55 @@ export function writeMetadata(evalDir: string, ev: Eval): void {
         assertions: ev.assertions,
         known_mistakes: ev.known_mistakes ?? null,
     });
+}
+
+// The folders that give the project as the run left it, first match first:
+// the changed files, the overlay of the test, and the starting project.
+export const projectPlaces = (outputs: string, setup: Setup | undefined) => [
+    join(outputs, "files"),
+    ...(setup?.overlay ? [join(HERE, setup.overlay)] : []),
+    join(HERE, "project"),
+];
+
+// The glossary of the run: CONTEXT.md as the run left it.
+export function glossaryPath(
+    outputs: string,
+    setup: Setup | undefined,
+): string | null {
+    for (const place of projectPlaces(outputs, setup)) {
+        const path = join(place, "CONTEXT.md");
+        if (existsSync(path)) return path;
+    }
+    return null;
+}
+
+// The input files of the grader of the run in `runDir`: the files of the
+// "Inputs" section of grader.md, in the same sequence. Statement [9b] needs
+// the glossary, which is a changed file when the run changed it.
+export function graderInputs(runDir: string): string[] {
+    const outputs = join(runDir, "outputs");
+    const files = join(outputs, "files");
+    const changed = existsSync(files)
+        ? (readdirSync(files, { recursive: true }) as string[])
+              .filter((rel) => statSync(join(files, rel)).isFile())
+              .sort()
+              .map((rel) => join(files, rel))
+        : [];
+    const { setup } = JSON.parse(
+        readFileSync(join(runDir, "../../eval_metadata.json"), "utf8"),
+    ) as { setup?: Setup };
+    const glossary = glossaryPath(outputs, setup);
+    const inputs = [
+        join(runDir, "../../eval_metadata.json"),
+        ...[
+            "script-grading.json",
+            "transcript.md",
+            "run-record.json",
+            "outputs/changes.diff",
+        ].map((rel) => join(runDir, rel)),
+        ...changed,
+        join(outputs, "report.md"),
+        ...(glossary ? [glossary] : []),
+    ];
+    return [...new Set(inputs)];
 }

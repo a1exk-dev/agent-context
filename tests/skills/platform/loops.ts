@@ -67,9 +67,33 @@ export type RunContext = {
     timeoutSeconds: number;
 };
 
-// Selects the harness and its adapter, finds the requested model and effort,
-// and checks the login before the first run. A problem stops the runner with
-// its message.
+// Finds the adapter of `platform` and the requested model and effort, and
+// checks the login before the first run. A problem stops the runner or the
+// matrix script with its message.
+export async function startHarness(
+    usage: string,
+    platform: Platform,
+    flags: ValueFlags,
+): Promise<Pick<RunContext, "adapter" | "values">> {
+    const adapter = ADAPTERS[platform];
+    if (!adapter) usageError(usage, `no adapter for ${platform} exists yet`);
+    let requested: Values;
+    try {
+        requested = requestedValues(platform, flags, process.env, adapter);
+    } catch (error) {
+        usageError(usage, (error as Error).message);
+    }
+    try {
+        await adapter.checkLogin(process.env);
+    } catch (error) {
+        console.error((error as Error).message);
+        process.exit(1);
+    }
+    return { adapter, values: requested };
+}
+
+// Selects the harness from `--platform` or the marker, then starts it with
+// `startHarness`.
 async function startContext(
     usage: string,
     values: ValueFlags & { platform?: string; timeout: string },
@@ -80,23 +104,8 @@ async function startContext(
     } catch (error) {
         usageError(usage, (error as Error).message);
     }
-    const adapter = ADAPTERS[platform];
-    if (!adapter) usageError(usage, `no adapter for ${platform} exists yet`);
-    let requested: Values;
-    try {
-        requested = requestedValues(platform, values, process.env, adapter);
-    } catch (error) {
-        usageError(usage, (error as Error).message);
-    }
-    try {
-        await adapter.checkLogin(process.env);
-    } catch (error) {
-        console.error((error as Error).message);
-        process.exit(1);
-    }
     return {
-        adapter,
-        values: requested,
+        ...(await startHarness(usage, platform, values)),
         timeoutSeconds: integerOption(usage, "timeout", values.timeout),
     };
 }
@@ -116,7 +125,7 @@ export type OutputRequest = Pick<
 // Runs one output test in `runDir`. It keeps the raw files in `raw/`, and
 // writes `run-record.json`, `transcript.md`, `outputs/report.md`, and
 // `timing.json`. `timing.json` keeps the requested and the actual model and
-// effort. A run that hit the usage limit also gets `LIMIT_HIT`. With a
+// effort, and the cost of the run in `cost_usd`, or null with no cost. A run that hit the usage limit also gets `LIMIT_HIT`. With a
 // `session`, the run is the next turn of that session.
 export async function outputRun(
     context: RunContext,
@@ -143,6 +152,7 @@ export async function outputRun(
         requested: context.values,
         actual: actualValues(record),
         outcome: record.outcome,
+        cost_usd: record.costUsd,
         work_dir: request.work,
     });
     if (record.outcome === "limit") {
@@ -166,6 +176,17 @@ export function runLine(
     );
 }
 
+// Each pair of a test and a configuration that the runner runs. Without
+// `--configs`, the runner runs only `with_skill`, so that a matrix does not
+// pay for a baseline by mistake.
+export function outputRuns<E>(
+    evals: E[],
+    configs: string | undefined,
+): { ev: E; config: string }[] {
+    const names = (configs ?? "with_skill").split(",");
+    return evals.flatMap((ev) => names.map((config) => ({ ev, config })));
+}
+
 // The command line of an output-test runner: reads the flags and runs each
 // selected test in each configuration.
 export async function outputTestMain<E>(
@@ -181,7 +202,7 @@ export async function outputTestMain<E>(
     const values = readOptions(usage, {
         out: { type: "string" },
         ids: { type: "string", default: "" },
-        configs: { type: "string", default: "with_skill,without_skill" },
+        configs: { type: "string" },
         jobs: { type: "string", default: "5" },
         platform: { type: "string" },
         model: { type: "string" },
@@ -190,17 +211,15 @@ export async function outputTestMain<E>(
     });
     const jobs = jobsOption(usage, values.jobs);
     const context = await startContext(usage, values);
-    const configs = values.configs.split(",");
-    const runs = readEvals(values.ids).flatMap((ev) =>
-        configs.map((config) => ({ ev, config })),
-    );
+    const runs = outputRuns(readEvals(values.ids), values.configs);
     await runPool(runs, jobs, async ({ ev, config }) => {
         console.log(await run(ev, config, values.out, context));
     });
 }
 
 export type LoadRequest = { query: string; should_trigger: boolean };
-export type LoadRun = { hit: boolean; calls: string[] };
+// `costUsd` is the cost of the run, or null when the harness gives no cost.
+export type LoadRun = { hit: boolean; calls: string[]; costUsd: number | null };
 // A load run of an adapter also keeps the actual values and the warning
 // lines of its differences.
 export type AdapterLoadRun = LoadRun & {
@@ -269,6 +288,7 @@ export async function loadRun(
     return {
         hit: decide(record),
         calls: toolSteps(record.steps).map(summarize),
+        costUsd: record.costUsd,
         actual: actualValues(record),
         warnings: valueWarnings(
             request.prompt.slice(0, 60),
@@ -286,7 +306,7 @@ export type LoadVerdict = (
 
 // The verdict of each request from its `runs` outcomes, in request order.
 // With no `verdict`, a request is correct when its load rate is on the
-// correct side of 0.5.
+// correct side of 0.5. `cost_usd` gives the cost of each run of the request.
 export function loadResults(
     requests: LoadRequest[],
     outcomes: LoadRun[],
@@ -303,6 +323,7 @@ export function loadResults(
                 request.should_trigger,
             ),
             first_tools: own.map((outcome) => outcome.calls.slice(0, 4)),
+            cost_usd: own.map((outcome) => outcome.costUsd),
         };
     });
     const summary = {

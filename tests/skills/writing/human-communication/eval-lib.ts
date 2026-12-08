@@ -9,6 +9,7 @@ import {
     existsSync,
     mkdirSync,
     mkdtempSync,
+    readdirSync,
     readFileSync,
     rmSync,
     statSync,
@@ -26,7 +27,7 @@ export const SKILL = join(
 export const SKILL_NAME = "human-communication";
 
 // A statement of an output test. grade.ts decides a `script` statement with
-// the function `check` of assertions.ts and its `args`. The grader subagent
+// the function `check` of assertions.ts and its `args`. The headless grader
 // decides an `llm` statement.
 export type Statement = {
     id: string;
@@ -35,6 +36,31 @@ export type Statement = {
     check?: string;
     args?: Record<string, unknown>;
 };
+
+// The input files of the grader of the run in `runDir`: the files of the
+// "Inputs" section of grader.md, in the same sequence. Each file of
+// outputs/files/ comes after outputs/report.md. U3 names the glossary of the
+// sample project, and the run folder has no copy of it.
+export function graderInputs(runDir: string): string[] {
+    const folder = join(runDir, "outputs/files");
+    const files = existsSync(folder)
+        ? readdirSync(folder, { recursive: true, withFileTypes: true })
+              .filter((entry) => entry.isFile())
+              .map((entry) => join(entry.parentPath, entry.name))
+              .sort()
+        : [];
+    return [
+        join(runDir, "../../eval_metadata.json"),
+        join(runDir, "script-grading.json"),
+        join(runDir, "transcript.md"),
+        join(runDir, "run-record.json"),
+        join(runDir, "outputs/report.md"),
+        ...files,
+        join(runDir, "outputs/git-before.md"),
+        join(runDir, "outputs/git-after.md"),
+        join(HERE, "project/GLOSSARY.md"),
+    ];
+}
 
 // `overlay` is a folder of this test folder that the runner copies over the
 // project. `steps` are shell commands that run after the start commit.

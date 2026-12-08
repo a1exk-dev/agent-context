@@ -4,10 +4,12 @@
 // this repository, so no CLAUDE.md or AGENTS.md of this repository loads. The
 // platform module starts the run in a temporary home with only the login of
 // the harness. A run with the Skill forces the Skill and gets OUTPUT_TEST
-// after the request.
+// after the request. After each run, the runner grades the run in the job
+// slot of that run.
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { type Grading, gradeRun } from "../../platform/grading.ts";
 import { writeJson } from "../../platform/lib.ts";
 import {
     outputRun,
@@ -20,6 +22,8 @@ import {
     collectRounds,
     collectTmp,
     type Eval,
+    graderInputs,
+    HERE,
     OUTPUT_TEST,
     prepare,
     readEvals,
@@ -27,12 +31,22 @@ import {
     SKILL_NAME,
     writeMetadata,
 } from "./eval-lib.ts";
+import { mergeStep, scriptStep } from "./grade.ts";
+
+export const GRADING: Grading = {
+    graderFile: join(HERE, "grader.md"),
+    inputs: graderInputs,
+    mode: { kind: "confirmers", script: scriptStep, merge: mergeStep },
+};
 
 const USAGE = `Run the agent-instructions output tests on the harness of the session.
 
 Usage:
-  bun run-evals.ts --out <iteration-dir> [--ids 1,3] [--configs with_skill,without_skill]
-                   [--platform claude] [--jobs 5] [--model <model>] [--effort <effort>] [--timeout 1800]`;
+  bun run-evals.ts --out <iteration-dir> [--ids 1,3] [--configs with_skill]
+                   [--platform claude] [--jobs 5] [--model <model>] [--effort <effort>] [--timeout 1800]
+
+--configs runs only with_skill by default. Run the baseline only when the tests
+of the Skill change: give --configs with_skill,without_skill.`;
 
 async function run(ev: Eval, config: string, out: string, context: RunContext) {
     const evalDir = join(out, `eval-${ev.name}`);
@@ -73,7 +87,9 @@ async function run(ev: Eval, config: string, out: string, context: RunContext) {
             `The run ended with the outcome ${done.record.outcome}. Run it again.\n`,
         );
     writeMetadata(evalDir, ev);
-    return runLine(`${ev.name}/${config}`, done);
+    const label = `${ev.name}/${config}`;
+    const grades = await gradeRun(context, GRADING, runDir, label);
+    return [runLine(label, done), ...grades].join("\n");
 }
 
 if (import.meta.main) {

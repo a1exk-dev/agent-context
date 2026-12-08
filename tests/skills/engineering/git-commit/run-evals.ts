@@ -4,9 +4,11 @@
 // this repository, with a local bare `origin`, so no CLAUDE.md or AGENTS.md of
 // this repository loads and no test needs the network. The platform module
 // starts the run in a temporary home with only the login of the harness.
+// After each run, the runner grades the run in the job slot of that run.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { type Grading, gradeRun } from "../../platform/grading.ts";
 import { writeJson } from "../../platform/lib.ts";
 import {
     outputRun,
@@ -18,17 +20,28 @@ import {
     auditGit,
     type Eval,
     gitState,
+    graderInputs,
+    HERE,
     prepare,
     readEvals,
     SKILL,
     SKILL_NAME,
 } from "./eval-lib.ts";
 
+export const GRADING: Grading = {
+    graderFile: join(HERE, "grader.md"),
+    inputs: graderInputs,
+    mode: { kind: "direct" },
+};
+
 const USAGE = `Run the git-commit output tests on the harness of the session.
 
 Usage:
-  bun run-evals.ts --out <iteration-dir> [--ids 1,3] [--configs with_skill,without_skill]
-                   [--platform claude] [--jobs 5] [--model <model>] [--effort <effort>] [--timeout 1800]`;
+  bun run-evals.ts --out <iteration-dir> [--ids 1,3] [--configs with_skill]
+                   [--platform claude] [--jobs 5] [--model <model>] [--effort <effort>] [--timeout 1800]
+
+--configs runs only with_skill by default. Run the baseline only when the tests
+of the Skill change: give --configs with_skill,without_skill.`;
 
 async function run(ev: Eval, config: string, out: string, context: RunContext) {
     const evalDir = join(out, `eval-${ev.name}`);
@@ -76,7 +89,9 @@ async function run(ev: Eval, config: string, out: string, context: RunContext) {
         setup: ev.setup,
         assertions: ev.assertions,
     });
-    return runLine(`${ev.name}/${config}`, done);
+    const label = `${ev.name}/${config}`;
+    const grades = await gradeRun(context, GRADING, runDir, label);
+    return [runLine(label, done), ...grades].join("\n");
 }
 
 if (import.meta.main) {

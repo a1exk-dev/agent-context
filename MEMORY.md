@@ -60,7 +60,7 @@ Reason: The `skills` CLI installs the full Skill folder, so test files inside it
 
 Applies when: running output tests or load tests for a Skill or Rule.
 
-Guidance: Run a maximum of 5 headless runs at the same time. Before you run more than 5 headless runs at the same time, ask the Operator. The maximum of 5 is not for subagents: start graders and Confirmers as `tests/skills/<category>/<name>/README.md` of the tested Skill tells. Check the progress of the runs yourself, without a wait. Do not use sleep or delayed retries to wait until the usage limit resets.
+Guidance: Run a maximum of 5 headless runs at the same time. Before you run more than 5 headless runs at the same time, ask the Operator. The graders and the Confirmers of the output tests are headless runs, so they count in the maximum of 5. Check the progress of the runs yourself, without a wait. Do not use sleep or delayed retries to wait until the usage limit resets.
 
 Reason: More runs at the same time hit the Operator's usage limit. A run that hits the limit stops early, and its result does not count.
 
@@ -71,6 +71,14 @@ Applies when: output tests for a Skill or Rule fail in the full matrix at the en
 Guidance: Run only the failed output tests until every statement of these tests passes. Then run the full matrix again. For the output tests of one change, obey "After the reader test: the output tests and the manual checks" in `skills/writing/agent-instructions/references/review.md`. That section tells you to run only the touched tests with `--ids`. It also tells you to correct the text only one time.
 
 Reason: The Operator wants agents to fix failures before they repeat tests that passed. The full matrix then checks the other topics. The full matrix runs one time at the end of an effort, because it costs too many tokens for one change. See "Spec: agent-instructions reviews that stop" (#256).
+
+## The full matrix gets half of one 5-hour window
+
+Applies when: running the full matrix of the test sets in `tests/skills/`, or changing what the full matrix runs.
+
+Guidance: Keep the full matrix at a maximum of 50% of one 5-hour window, about $150 at API prices. Count the output runs, the graders, the Confirmers, the load-test runs, and the main session. Start the full matrix with `tests/skills/run-matrix.ts`, as "The full matrix" in the README of each test set tells. When the summary total and the main session cost more than $150, stop the reruns and ask the Operator. When the full matrix must cost less, take tokens first from the graders, then from the load tests.
+
+Reason: One window is rarely empty when the full matrix starts. In the measurement of #331, the window was at 19.3% before the runs. The reruns of "Fix failed output tests before the full matrix" need room in the same window. A run that hits the usage limit does not count. The graders cost the most for the smallest change to what the output tests examine. See "Which part of one window does the full matrix get?" (#336).
 
 ## Output-test runs skip the review rounds
 

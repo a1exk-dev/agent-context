@@ -108,6 +108,7 @@ describe("valueWarnings", () => {
         subagents,
         lastMessage: "",
         tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+        costUsd: null,
         outcome: "completed",
     });
     const requested = { model: "claude-opus-5-5", effort: "high" };

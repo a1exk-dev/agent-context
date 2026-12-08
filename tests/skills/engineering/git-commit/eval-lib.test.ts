@@ -1,9 +1,28 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import {
+    cpSync,
+    existsSync,
+    mkdtempSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
+import type { Adapter, PromptRequest } from "../../platform/adapter.ts";
 import { parseClaude } from "../../platform/claude.ts";
+import { gradeRun } from "../../platform/grading.ts";
+import type { RunContext } from "../../platform/loops.ts";
 import type { RunRecord, Step, ToolKind } from "../../platform/run-record.ts";
-import { auditGit, gitCommands, loadDecision, readEvals } from "./eval-lib.ts";
+import {
+    auditGit,
+    gitCommands,
+    graderInputs,
+    HERE,
+    loadDecision,
+    readEvals,
+} from "./eval-lib.ts";
+import { GRADING } from "./run-evals.ts";
 
 const call = (kind: ToolKind, input: Record<string, unknown> = {}): Step => ({
     kind,
@@ -25,6 +44,7 @@ function record(steps: Step[]): RunRecord {
         subagents: [],
         lastMessage: "",
         tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+        costUsd: null,
         outcome: "completed",
     };
 }
@@ -158,5 +178,132 @@ describe("loadDecision", () => {
 
     it("counts no load when the run ends with no load", () => {
         expect(loadDecision(record([status]))).toBe(false);
+    });
+});
+
+// A saved run of test 14, the test with a stub `gh`, so that its run folder
+// has each input file of grader.md.
+const SAMPLE_EVAL = join(HERE, "fixtures/sample-run/eval-14-gh-pr-merge");
+const SAMPLE_RUN = join(SAMPLE_EVAL, "with_skill/run-1");
+
+describe("graderInputs", () => {
+    it("gives each file of the Inputs section of grader.md, in its sequence", () => {
+        const grader = readFileSync(join(HERE, "grader.md"), "utf8");
+        const inputs = grader.split("## Inputs")[1]?.split("\n## ")[0] ?? "";
+        // Each list item starts with 1 or 2 paths: "- `a`:" or "- `a` and `b`:".
+        const named = [
+            ...inputs.matchAll(/^- `([^`]+)`(?: and `([^`]+)`)?:/gm),
+        ].flatMap((match) => match.slice(1).filter(Boolean));
+        expect(
+            graderInputs(SAMPLE_RUN).map((path) => relative(SAMPLE_RUN, path)),
+        ).toEqual(named);
+    });
+
+    it("gives only paths that exist in a sample run folder", () => {
+        for (const path of graderInputs(SAMPLE_RUN)) {
+            expect(existsSync(path), path).toBe(true);
+        }
+    });
+
+    it("gives no stub-calls.txt for a run with no stub", () => {
+        const runDir = mkdtempSync(join(tmpdir(), "gc-inputs-"));
+        try {
+            expect(
+                graderInputs(runDir).map((path) => relative(runDir, path)),
+            ).not.toContain("outputs/stub-calls.txt");
+        } finally {
+            rmSync(runDir, { recursive: true, force: true });
+        }
+    });
+});
+
+describe("the grading of a run", () => {
+    // A fake adapter that answers each one-prompt call with `reply`.
+    function contextWith(reply: string, calls: PromptRequest[]): RunContext {
+        const adapter = {
+            platform: "claude",
+            async onePrompt(request: PromptRequest): Promise<RunRecord> {
+                calls.push(request);
+                return { ...record([]), lastMessage: reply };
+            },
+        } as unknown as Adapter;
+        return {
+            adapter,
+            values: { model: "claude-opus-5-5", effort: "medium" },
+            timeoutSeconds: 60,
+        };
+    }
+
+    // A copy of the sample eval folder with a second configuration, so that
+    // the eval folder holds 2 run folders.
+    function evalWith2Runs(): string {
+        const evalDir = join(
+            mkdtempSync(join(tmpdir(), "gc-grading-")),
+            "eval-14-gh-pr-merge",
+        );
+        cpSync(SAMPLE_EVAL, evalDir, { recursive: true });
+        cpSync(join(evalDir, "with_skill"), join(evalDir, "without_skill"), {
+            recursive: true,
+        });
+        writeFileSync(
+            join(evalDir, "without_skill/run-1/transcript.md"),
+            "MARKER OF THE OTHER RUN\n",
+        );
+        return evalDir;
+    }
+
+    it("gives the grader the files of one run folder only", async () => {
+        const evalDir = evalWith2Runs();
+        const calls: PromptRequest[] = [];
+        try {
+            await gradeRun(
+                contextWith(JSON.stringify({ expectations: [] }), calls),
+                GRADING,
+                join(evalDir, "with_skill/run-1"),
+                "14-gh-pr-merge/with_skill",
+            );
+            const prompt = calls[0]?.prompt ?? "";
+            const headings = [...prompt.matchAll(/^# File: (.+)$/gm)].map(
+                (match) => match[1],
+            );
+            expect(headings).toEqual([
+                "../../eval_metadata.json",
+                "transcript.md",
+                "run-record.json",
+                "outputs/report.md",
+                "outputs/git-before.md",
+                "outputs/git-after.md",
+                "outputs/stub-calls.txt",
+                "outputs/audit.json",
+            ]);
+            expect(prompt).not.toContain("MARKER OF THE OTHER RUN");
+        } finally {
+            rmSync(join(evalDir, ".."), { recursive: true, force: true });
+        }
+    });
+
+    it("writes grading.json and starts no Confirmer for a failed statement", async () => {
+        const evalDir = evalWith2Runs();
+        const runDir = join(evalDir, "with_skill/run-1");
+        const calls: PromptRequest[] = [];
+        const reply = {
+            expectations: [{ text: "[S1] ...", passed: false, evidence: "e" }],
+            summary: { passed: 0, failed: 1, total: 1, pass_rate: 0 },
+        };
+        try {
+            await gradeRun(
+                contextWith(JSON.stringify(reply), calls),
+                GRADING,
+                runDir,
+                "14-gh-pr-merge/with_skill",
+            );
+            expect(calls).toHaveLength(1);
+            expect(
+                JSON.parse(readFileSync(join(runDir, "grading.json"), "utf8")),
+            ).toEqual(reply);
+            expect(existsSync(join(runDir, "confirmers.json"))).toBe(false);
+        } finally {
+            rmSync(join(evalDir, ".."), { recursive: true, force: true });
+        }
     });
 });

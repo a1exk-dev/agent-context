@@ -15,7 +15,13 @@ import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import type { Subprocess } from "bun";
-import type { Adapter, RunRequest, Session, SessionValues } from "./adapter.ts";
+import type {
+    Adapter,
+    PromptRequest,
+    RunRequest,
+    Session,
+    SessionValues,
+} from "./adapter.ts";
 import { type Env, withoutOtherMarkers } from "./detect.ts";
 import { lines as streamLines } from "./lib.ts";
 import {
@@ -66,6 +72,7 @@ type SessionInfo = {
     id: string;
     parentID?: string;
     title?: string;
+    cost?: number;
     tokens?: TokenUsage;
     outcome?: string;
     time?: { idle?: number };
@@ -218,6 +225,18 @@ function tokensOf(session: OpenCodeExport): Tokens {
     };
 }
 
+// The cost of the run: the sum of `info.cost` of the root session and of
+// each child session. A session with no cost gives no cost for the run, so
+// that the sum is never too low.
+function costOf(sessions: OpenCodeExport[]): number | null {
+    let total = 0;
+    for (const { info } of sessions) {
+        if (typeof info.cost !== "number") return null;
+        total += info.cost;
+    }
+    return total;
+}
+
 // `completed` for a session whose last execution succeeded. A session that
 // failed, was interrupted, or did not stop gives `error`, or `limit` when an
 // error tells that the run hit the usage limit.
@@ -267,6 +286,7 @@ export function parseOpenCode(
         subagents,
         lastMessage: lastText(steps),
         tokens: tokensOf(root),
+        costUsd: costOf([root, ...children]),
         outcome: outcomeOf(root),
     };
 }
@@ -356,6 +376,20 @@ export function sessionPayload(
                 ? [{ action: "subagent", resource: "*", effect: "deny" }]
                 : []),
         ],
+    };
+}
+
+// The body of `POST /api/session` for a one-prompt call: the empty folder
+// `work`, the model and the effort as in sessionPayload, and a deny rule for
+// all actions. A tool whose action has only the effect `deny` is not in the
+// tool list of the model, so the call has no tools.
+export function promptSessionPayload(
+    request: Pick<PromptRequest, "model" | "effort">,
+    work: string,
+) {
+    return {
+        ...sessionPayload({ ...request, work }),
+        permissions: [{ action: "*", resource: "*", effect: "deny" }],
     };
 }
 
@@ -719,18 +753,24 @@ const emptyRecord = (outcome: Outcome): RunRecord => ({
     subagents: [],
     lastMessage: "",
     tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+    costUsd: null,
     outcome,
 });
 
 // The export of one turn of a session: the messages after the first
 // `before` messages. The token total of the session info counts each turn,
-// so the turn counts only the tokens of its own messages.
+// so the turn counts only the tokens of its own messages. The cost of the
+// session info also counts each turn, and the messages have no cost, so
+// only the first turn keeps the cost.
 export function turnExport(
     session: OpenCodeExport,
     before: number,
 ): OpenCodeExport {
-    const { tokens: _, ...info } = session.info;
-    return { info, messages: session.messages.slice(before) };
+    const { tokens: _, cost, ...info } = session.info;
+    return {
+        info: before === 0 ? { ...info, cost } : info,
+        messages: session.messages.slice(before),
+    };
 }
 
 // The state of a session: the temporary home, the server, the root session,
@@ -745,11 +785,12 @@ type SessionState = {
 };
 
 // One turn of a session. The first turn starts the server in the test
-// project and creates the root session. Each later turn sends its prompt to
-// the same root session.
+// project and creates the root session with `payload`. Each later turn sends
+// its prompt to the same root session.
 async function runTurn(
     request: RunRequest,
     state: SessionState,
+    payload: object = sessionPayload(request),
 ): Promise<RunRecord> {
     const options = { skill: request.skill };
     if (request.rawDir) mkdirSync(request.rawDir, { recursive: true });
@@ -771,7 +812,7 @@ async function runTurn(
             const created = await server.call(
                 "POST",
                 "/api/session",
-                sessionPayload(request),
+                payload,
                 deadline,
             );
             state.root = (created.data as SessionInfo).id;
@@ -865,6 +906,28 @@ async function run(request: RunRequest): Promise<RunRecord> {
     }
 }
 
+// A one-prompt call: one turn with no tools in a new temporary home and a
+// new empty folder. The export of the session gives the model of the call.
+async function onePrompt(request: PromptRequest): Promise<RunRecord> {
+    const work = mkdtempSync(join(tmpdir(), "opencode-prompt-"));
+    const state: SessionState = {
+        home: mkdtempSync(join(tmpdir(), "opencode-home-")),
+        messages: 0,
+        children: new Set(),
+    };
+    try {
+        return await runTurn(
+            { ...request, work, skill: "", force: false },
+            state,
+            promptSessionPayload(request, work),
+        );
+    } finally {
+        await stopServer(state.server);
+        rmSync(state.home, { recursive: true, force: true });
+        rmSync(work, { recursive: true, force: true });
+    }
+}
+
 // Checks that the logins of the real install reach a server in temporary
 // XDG folders.
 async function checkLogin(env: Env): Promise<void> {
@@ -899,4 +962,5 @@ export const opencode: Adapter = {
     },
     run,
     session,
+    onePrompt,
 };

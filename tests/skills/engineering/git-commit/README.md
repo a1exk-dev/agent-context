@@ -5,11 +5,11 @@ The section "Testing Decisions" of [Spec: git-commit Skill](https://github.com/a
 | File | Purpose |
 |---|---|
 | `project/` | Sample project. Each output test starts from a copy. Its Commit policy is the default with `Commit approval: automatic`. |
-| `fixtures/<test>/` | Files that replace or add project files for one test. |
+| `fixtures/<test>/` | Files that replace or add project files for one test. `fixtures/sample-run/` is not an overlay. It holds the input files of the grader from one real run of test 14, for the tests of `graderInputs`. |
 | `evals.json` | The output tests: request, setup, and statements. `common_assertions` (S1 to S6) apply to each test. |
-| `run-evals.ts` | Runs the output tests on the harness of the session, with and without the Skill. |
-| `eval-lib.ts` | The test repository, the git state, the git-command audit, and the load decision. `eval-lib.test.ts` tests the audit and the load decision. The runs, the run record, and the loops come from the platform module `tests/skills/platform/`. |
-| `grader.md` | Instructions for the grader subagent that checks each statement. |
+| `run-evals.ts` | Runs the output tests on the harness of the session, with the Skill. With `--configs with_skill,without_skill`, it also runs the baseline without the Skill. |
+| `eval-lib.ts` | The test repository, the git state, the git-command audit, the input files of the grader, and the load decision. `eval-lib.test.ts` tests the audit, the input files of the grader, the grading of one run, and the load decision. The runs, the run record, and the loops come from the platform module `tests/skills/platform/`. |
+| `grader.md` | Instructions for the headless grader that checks each statement of one run. |
 | `load-requests.json` | The 20 load requests of the description test, each with the expected result. |
 | `run-load-test.ts` | Runs the load test on the harness of the session. |
 
@@ -29,13 +29,54 @@ bun tests/skills/engineering/git-commit/run-evals.ts --out /tmp/gc-evals/iterati
 
 `timing.json` of each run and the result file of the load test keep the requested and the actual model and effort of each run and of each subagent. For each actual value that differs from its requested value, the runner prints one warning line. The run still counts. Claude Code does not report the effort of a run, so the runner does not compare the effort on Claude Code. On Codex, the runner reads the actual model and effort of each run and of each subagent from their rollout files. On OpenCode 2, the runner compares the variant of each run and of each subagent.
 
-The runner runs a maximum of 5 runs at the same time (`--jobs 5`), and refuses a `--jobs` value above 5. When a run hits the usage limit, the runner writes a `LIMIT_HIT` file in the folder of the run. Run that test again later.
+`timing.json` of each run gives the cost of the run in US dollars in `cost_usd`. The result file of the load test gives the cost of each run of a request in `cost_usd`. A harness that gives no cost gives `null`. Codex gives no cost.
 
-Each run folder has the raw files of the harness in `raw/`, the run record in `run-record.json`, and `transcript.md`, which the runner makes from the run record. On Claude Code, `raw/` has the stream JSONL. On Codex, `raw/` has the `--json` events in `events.jsonl` and each rollout file of the run in `rollouts/`. On OpenCode 2, `raw/sessions/` has the export of each session. Then give `grader.md` and one eval folder to a fresh grader subagent, one grader for each run.
+The runner runs a maximum of 5 runs at the same time (`--jobs 5`), and refuses a `--jobs` value above 5. When a run hits the usage limit, the runner writes a `LIMIT_HIT` file in the folder of the run. Run that test again later. By default, the runner runs only `with_skill`. Run the baseline only when the tests of the Skill change. Then give `--configs with_skill,without_skill`.
 
-### When you start a grader
+Each run folder has the raw files of the harness in `raw/`, the run record in `run-record.json`, and `transcript.md`, which the runner makes from the run record. On Claude Code, `raw/` has the stream JSONL. On Codex, `raw/` has the `--json` events in `events.jsonl` and each rollout file of the run in `rollouts/`. On OpenCode 2, `raw/sessions/` has the export of each session.
 
-Start each grader as "When you start a subagent" in `skills/writing/agent-instructions/references/review.md` tells, with no model and no effort. Start the graders in groups of 3, as "When you do a round" in `skills/writing/agent-instructions/references/review.md` tells. Line 1 of the last message of each grader is its model line. Compare the model and the effort of each model line with `model` and `effort` in `run-record.json` of each graded run. When a value is `unknown` or `null` on one side, do not compare that value. When the last message of a grader has no model line, the 2 values of that grader are `unknown`. For each different value, give one warning line in your report of the grades. The warning line gives the grader, the run, and the 2 different values. The grade stays.
+### Grading
+
+The runner grades each run itself, in the job slot of that run. The main session starts no grader. After each run, the runner does these steps in the run folder (`<iteration>/eval-<name>/<configuration>/run-1`):
+
+1. The runner starts 1 headless grader with no tools in a new empty folder. The prompt holds `grader.md`, a paragraph about the headless form, and each file that `graderInputs` in `eval-lib.ts` gives. The grader gets the model of `run-record.json` and the effort of the graded run. The effort `default` passes no effort.
+2. The runner writes `grading.json` from the reply. When the reply is not valid JSON or has no `expectations` list, the runner starts the grader 1 more time. After a second bad reply, the runner writes a `NOT_GRADED` file with the reason.
+
+The runner starts no Confirmer for git-commit, because no Confirmer examined a failed statement of this test set before the headless grader. A failed statement in `grading.json` counts.
+
+A run with `LIMIT_HIT` gets no grader.
+
+The grader keeps its prompt, its stream, and its run record with its cost in `grading/grader/`. `grading/grader-retry/` is the second grader after a bad reply. Each folder holds `prompt.md`, `raw/stream.jsonl`, and `run-record.json`. `costUsd` in `run-record.json` is the cost of the call.
+
+The runner reads the model of the grader from the `init` event of its stream. When that model differs from `model` in `run-record.json` of the graded run, the runner writes 1 warning line in `model-warnings.txt` of the run folder and prints the line. The grade stays.
+
+## The full matrix
+
+At the end of an effort, the main session runs the full matrix of all test sets in `tests/skills/` with one script. The full matrix gets a maximum of about $150, with the main session included. See "The full matrix gets half of one 5-hour window" in `MEMORY.md`. The main session writes no driver script. It does these steps:
+
+1. Start the script in the background from the repository root. The script takes only `--out`:
+
+   ```sh
+   bun tests/skills/run-matrix.ts --out /tmp/matrix/round-1
+   ```
+
+2. When the script ends, read `matrix-summary.md` in the folder of `--out`.
+3. Run each wrong load request again with the flags that the summary gives, for example `--runs 3 --ids 4`. The verdict of the 3 runs counts.
+4. Run the failed output tests as "Fix failed output tests before the full matrix" in `MEMORY.md` tells.
+5. Add the cost of the main session to the total of the summary, and write the report.
+
+When the total of the summary and the main session goes above $150, stop the reruns and ask the Operator.
+
+The script finds the harness, the model, and the effort as each runner does, and gives them to each runner. The script runs on the harness of the main session only. It starts one runner after the other: first each output runner with `--configs with_skill`, then each load-test runner. The load tests get `--runs 1` on Claude Code, and `--runs 3` on Codex and OpenCode 2. Each runner runs a maximum of 5 runs at the same time, graders and Confirmers included.
+
+The script writes these files in the folder of `--out`:
+
+| File | Content |
+|---|---|
+| `matrix-summary.md` and `matrix-summary.json` | For each test set: the failed statements after the Confirmers, the runs that are "not graded", the runs with `LIMIT_HIT`, the wrong load requests, each warning about the model or the effort, and each runner that exited with an error. The cost of each part: output runs, graders, Confirmers, and load-test runs. A part is `null` when the harness gave no cost for a run of that part. |
+| `<test set>/output/` | The `--out` folder of the output runner. |
+| `<test set>/load.json` | The result file of the load test. |
+| `<test set>/output.log` and `<test set>/load.log` | The output of each runner. |
 
 ## Load test
 

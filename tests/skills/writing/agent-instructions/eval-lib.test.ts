@@ -6,10 +6,16 @@ import {
     writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { RunRecord, Step } from "../../platform/run-record.ts";
-import { collectRounds, mktempFolders, OUTPUT_TEST } from "./eval-lib.ts";
+import {
+    collectRounds,
+    graderInputs,
+    HERE,
+    mktempFolders,
+    OUTPUT_TEST,
+} from "./eval-lib.ts";
 import { loadDecision } from "./run-load-test.ts";
 
 // The text after the request of each output-test run (#211): no review
@@ -96,5 +102,107 @@ describe("collectRounds", () => {
             ),
         ).toBe("1. yes\n");
         expect(existsSync(join(outputs, "rounds", "1"))).toBe(false);
+    });
+});
+
+describe("graderInputs", () => {
+    // A run folder with 2 changed files and the given overlay.
+    function runFolder(overlay: string | null, changed: string[]): string {
+        const root = mkdtempSync(join(tmpdir(), "grader-inputs-"));
+        const runDir = join(root, "eval-x", "with_skill", "run-1");
+        mkdirSync(runDir, { recursive: true });
+        for (const rel of changed) {
+            const path = join(runDir, "outputs", "files", rel);
+            mkdirSync(join(path, ".."), { recursive: true });
+            writeFileSync(path, "text\n");
+        }
+        writeFileSync(
+            join(root, "eval-x", "eval_metadata.json"),
+            JSON.stringify({ setup: { overlay } }),
+        );
+        return runDir;
+    }
+
+    it("gives the run files, each changed file, and the glossary of the starting project", () => {
+        const runDir = runFolder(null, ["docs/b.md", "AGENTS.md"]);
+        expect(graderInputs(runDir)).toEqual([
+            join(runDir, "../../eval_metadata.json"),
+            join(runDir, "script-grading.json"),
+            join(runDir, "transcript.md"),
+            join(runDir, "run-record.json"),
+            join(runDir, "outputs/changes.diff"),
+            join(runDir, "outputs/files/AGENTS.md"),
+            join(runDir, "outputs/files/docs/b.md"),
+            join(runDir, "outputs/report.md"),
+            join(HERE, "project/CONTEXT.md"),
+        ]);
+    });
+
+    it("gives the glossary of the overlay of the test", () => {
+        const runDir = runFolder("fixtures/04-edit-context-md", []);
+        expect(graderInputs(runDir).at(-1)).toBe(
+            join(HERE, "fixtures/04-edit-context-md/CONTEXT.md"),
+        );
+    });
+
+    it("gives the glossary that the run changed only 1 time", () => {
+        const runDir = runFolder(null, ["CONTEXT.md"]);
+        const inputs = graderInputs(runDir).map((path) =>
+            relative(runDir, path),
+        );
+        expect(inputs.filter((path) => path.endsWith("CONTEXT.md"))).toEqual([
+            "outputs/files/CONTEXT.md",
+        ]);
+    });
+
+    const sample = join(
+        HERE,
+        "fixtures/sample-run/eval-05-edit-memory-md/with_skill/run-1",
+    );
+
+    it("gives each file of the Inputs section of grader.md, in its sequence", () => {
+        const grader = readFileSync(join(HERE, "grader.md"), "utf8");
+        const section = grader.split("## Inputs")[1]?.split("\n## ")[0] ?? "";
+        const named = [...section.matchAll(/^- `([^`]+)`/gm)].map(
+            (match) => match[1] ?? "",
+        );
+        // The bullet of each input: its path, the folder of its path, or
+        // CONTEXT.md for the glossary outside the eval folder.
+        const bullets = graderInputs(sample).map((path) => {
+            const rel = relative(sample, path);
+            return named.findIndex((name) =>
+                name.endsWith("/")
+                    ? rel.startsWith(name)
+                    : rel === name ||
+                      (rel.startsWith("../../../") &&
+                          path.endsWith(`/${name}`)),
+            );
+        });
+        expect(named).toEqual([
+            "../../eval_metadata.json",
+            "script-grading.json",
+            "transcript.md",
+            "run-record.json",
+            "outputs/changes.diff",
+            "outputs/files/",
+            "outputs/report.md",
+            "CONTEXT.md",
+        ]);
+        expect(bullets).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    });
+
+    it("gives run-record.json after transcript.md, for the quotes from the run record", () => {
+        const inputs = graderInputs(sample).map((path) =>
+            relative(sample, path),
+        );
+        expect(inputs[inputs.indexOf("transcript.md") + 1]).toBe(
+            "run-record.json",
+        );
+    });
+
+    it("gives only paths that exist in a sample run folder", () => {
+        for (const path of graderInputs(sample)) {
+            expect(existsSync(path), path).toBe(true);
+        }
     });
 });

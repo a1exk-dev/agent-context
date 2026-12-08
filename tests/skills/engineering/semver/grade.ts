@@ -1,11 +1,12 @@
 // Grade script of the semver output tests. It grades one saved run folder
-// in 2 steps:
+// in 2 steps. The runner calls the 2 steps around the headless grader, and
+// the command line runs them again for a saved run folder.
 //
 // 1. `script`: stops on LIMIT_HIT, grades the script statements with the
 //    checks of assertions.ts, and writes script-grading.json with the list
-//    of the llm statements for the grader subagent.
-// 2. `merge`: reads llm-grading.json of the grader subagent and
-//    confirmers.json of the confirmers, and writes grading.json.
+//    of the llm statements for the grader.
+// 2. `merge`: reads llm-grading.json of the grader and confirmers.json of
+//    the Confirmers, and writes grading.json.
 
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -64,7 +65,7 @@ function readRun(runDir: string): Run {
     };
 }
 
-function scriptStep(runDir: string): number {
+export function scriptStep(runDir: string): number {
     if (existsSync(join(runDir, "LIMIT_HIT"))) {
         writeJson(join(runDir, "script-grading.json"), { status: "LIMIT_HIT" });
         console.error(
@@ -121,7 +122,7 @@ function llmVerdict(
     };
 }
 
-function mergeStep(runDir: string) {
+export function mergeStep(runDir: string): void {
     const grading = readJson<ScriptGrading>(
         join(runDir, "script-grading.json"),
     );

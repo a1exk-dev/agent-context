@@ -6,10 +6,12 @@
 // temporary home with only the login of the harness, so human-communication
 // is the only installed Skill. A test with `answers` also gets the question
 // host of the adapter. After the run, the runner copies the changed files to
-// the run folder and deletes the copy.
+// the run folder and deletes the copy. Then the runner grades the run in the
+// job slot of that run.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { type Grading, gradeRun } from "../../platform/grading.ts";
 import { writeJson } from "../../platform/lib.ts";
 import {
     outputRun,
@@ -19,6 +21,8 @@ import {
 } from "../../platform/loops.ts";
 import {
     type Eval,
+    graderInputs,
+    HERE,
     keepOutputs,
     prepare,
     readEvals,
@@ -32,12 +36,22 @@ import {
     type GitState,
     renderGitState,
 } from "./git-state.ts";
+import { mergeStep, scriptStep } from "./grade.ts";
+
+export const GRADING: Grading = {
+    graderFile: join(HERE, "grader.md"),
+    inputs: graderInputs,
+    mode: { kind: "confirmers", script: scriptStep, merge: mergeStep },
+};
 
 const USAGE = `Run the human-communication output tests on the harness of the session.
 
 Usage:
-  bun run-evals.ts --out <iteration-dir> [--ids 1,3] [--configs with_skill,without_skill]
-                   [--platform claude] [--jobs 5] [--model <model>] [--effort <effort>] [--timeout 1800]`;
+  bun run-evals.ts --out <iteration-dir> [--ids 1,3] [--configs with_skill]
+                   [--platform claude] [--jobs 5] [--model <model>] [--effort <effort>] [--timeout 1800]
+
+--configs runs only with_skill by default. Run the baseline only when the tests
+of the Skill change: give --configs with_skill,without_skill.`;
 
 function saveGitState(work: string, outputs: string, name: string): GitState {
     const state = collectGitState(work);
@@ -58,6 +72,7 @@ async function run(ev: Eval, config: string, out: string, context: RunContext) {
         `hc-eval-${String(ev.id).padStart(2, "0")}-${config}-`,
     );
     let changed: string[] = [];
+    let done: Awaited<ReturnType<typeof outputRun>>;
     try {
         writeJson(join(evalDir, "eval_metadata.json"), {
             eval_id: ev.id,
@@ -70,7 +85,7 @@ async function run(ev: Eval, config: string, out: string, context: RunContext) {
             assertions: ev.assertions,
         });
         const before = saveGitState(work, outputs, "git-before");
-        const done = await outputRun(
+        done = await outputRun(
             context,
             {
                 prompt: ev.prompt,
@@ -85,10 +100,13 @@ async function run(ev: Eval, config: string, out: string, context: RunContext) {
         );
         const after = saveGitState(work, outputs, "git-after");
         changed = changedFiles(before, after);
-        return runLine(`${ev.name}/${config}`, done);
     } finally {
         keepOutputs(root, work, changed, outputs);
     }
+    // The grader reads outputs/files/, so it starts after keepOutputs.
+    const label = `${ev.name}/${config}`;
+    const grades = await gradeRun(context, GRADING, runDir, label);
+    return [runLine(label, done), ...grades].join("\n");
 }
 
 if (import.meta.main) await outputTestMain(USAGE, readEvals, run);

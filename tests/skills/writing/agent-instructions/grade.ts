@@ -1,11 +1,12 @@
 // Grade script of the agent-instructions output tests. It grades one saved
-// run folder in 2 steps:
+// run folder in 2 steps. The runner calls the 2 steps around the headless
+// grader, and the command line runs them again for a saved run folder.
 //
 // 1. `script`: stops on LIMIT_HIT or INCOMPLETE, grades the script
 //    statements, and writes script-grading.json with the lists for the LLM
 //    grader.
-// 2. `merge`: reads llm-grading.json of the grader subagent and
-//    confirmers.json of the confirmers, and writes grading.json.
+// 2. `merge`: reads llm-grading.json of the grader and confirmers.json of
+//    the Confirmers, and writes grading.json.
 //
 // Runs with Bun or Node.js 22.18 or later.
 
@@ -37,7 +38,13 @@ import {
     statementLists,
     type Verdict,
 } from "./assertions.ts";
-import { HERE, SKILL, type Statement } from "./eval-lib.ts";
+import {
+    glossaryPath,
+    projectPlaces,
+    type Setup,
+    SKILL,
+    type Statement,
+} from "./eval-lib.ts";
 import { headlessRuns } from "./process.ts";
 
 const USAGE = `Grade one run of the agent-instructions output tests.
@@ -54,7 +61,7 @@ class GradeError extends Error {}
 
 type Metadata = {
     prompt: string;
-    setup?: { overlay?: string | null };
+    setup?: Setup;
     assertions: Statement[];
     known_mistakes?: unknown;
 };
@@ -98,7 +105,7 @@ function readJson<T>(path: string): T {
     }
 }
 
-function scriptStep(runDir: string): number {
+export function scriptStep(runDir: string): number {
     for (const status of ["LIMIT_HIT", "INCOMPLETE"] as const) {
         if (!existsSync(join(runDir, status))) continue;
         writeJson(join(runDir, "script-grading.json"), { status });
@@ -126,7 +133,7 @@ function scriptStep(runDir: string): number {
     return 0;
 }
 
-function mergeStep(runDir: string) {
+export function mergeStep(runDir: string): void {
     const grading = readJson<ScriptGrading>(
         join(runDir, "script-grading.json"),
     );
@@ -220,7 +227,7 @@ function readRun(runDir: string, metadata: Metadata): Run {
     const changes = parseDiff(diff, (path) =>
         readFileSync(join(outputs, "files", path), "utf8"),
     );
-    const glossary = glossaryPath(outputs, metadata);
+    const glossary = glossaryPath(outputs, metadata.setup);
     const checked = runCheckScript(outputs, changes);
     const timing = readTiming(runDir);
     const tmp = savedFiles([
@@ -254,7 +261,7 @@ function readRun(runDir: string, metadata: Metadata): Run {
         saved: [...tmp.keys()],
         readSaved,
         exists: (path) =>
-            projectPlaces(outputs, metadata).some((place) =>
+            projectPlaces(outputs, metadata.setup).some((place) =>
                 existsSync(join(place, path)),
             ),
         blockingCounts: (copy, reports) => blockingCounts(tmp, copy, reports),
@@ -279,23 +286,6 @@ function savedFiles(
         }
     }
     return files;
-}
-
-// The folders that give the project as the run left it, first match first:
-// the changed files, the overlay of the test, and the starting project.
-const projectPlaces = (outputs: string, metadata: Metadata) => [
-    join(outputs, "files"),
-    ...(metadata.setup?.overlay ? [join(HERE, metadata.setup.overlay)] : []),
-    join(HERE, "project"),
-];
-
-// The glossary of the run: CONTEXT.md as the run left it.
-function glossaryPath(outputs: string, metadata: Metadata): string | null {
-    for (const place of projectPlaces(outputs, metadata)) {
-        const path = join(place, "CONTEXT.md");
-        if (existsSync(path)) return path;
-    }
-    return null;
 }
 
 // Runs the check script of the Skill on each changed Markdown file in

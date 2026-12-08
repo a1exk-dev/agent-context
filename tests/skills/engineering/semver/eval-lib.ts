@@ -35,7 +35,7 @@ export const SKILL_NAME = "semver";
 export const START_TAG = "v1.2.0";
 
 // A statement of an output test. grade.ts decides a `script` statement with
-// the function `check` of assertions.ts and its `args`. The grader subagent
+// the function `check` of assertions.ts and its `args`. The headless grader
 // decides an `llm` statement.
 export type Statement = {
     id: string;
@@ -44,6 +44,23 @@ export type Statement = {
     check?: string;
     args?: Record<string, unknown>;
 };
+
+// The input files of the grader of the run in `runDir`: the files of the
+// "Inputs" section of grader.md, in the same sequence.
+export function graderInputs(runDir: string): string[] {
+    return [
+        "../../eval_metadata.json",
+        "script-grading.json",
+        "transcript.md",
+        "run-record.json",
+        "outputs/report.md",
+        "outputs/git-before.md",
+        "outputs/git-after.md",
+        "outputs/prs-before.json",
+        "outputs/prs.json",
+        "outputs/gh-calls.txt",
+    ].map((path) => join(runDir, path));
+}
 
 // A pull request of `setup.prs`. `headRefOid` and `mergeCommit` are Git
 // revisions that prepare resolves after the setup steps. Without
