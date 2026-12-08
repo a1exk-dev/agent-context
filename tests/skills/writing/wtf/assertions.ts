@@ -28,13 +28,13 @@ export const words = (text: string) => text.split(/\s+/).filter(Boolean);
 // change, for example "—" can become ":". Gives one problem for each changed
 // message, with the first changed word.
 export function copyProblems(messages: string[], replies: string[]): string[] {
-    const bare = (text: string) =>
+    const letterWords = (text: string) =>
         words(text)
             .map((word) => word.replace(/[^\p{L}\p{N}]/gu, ""))
             .filter(Boolean);
     return messages.flatMap((message, i) => {
-        const want = bare(message);
-        const got = bare(replies[i] ?? "");
+        const want = letterWords(message);
+        const got = letterWords(replies[i] ?? "");
         const at = Array.from(
             { length: Math.max(want.length, got.length) },
             (_, n) => n,
