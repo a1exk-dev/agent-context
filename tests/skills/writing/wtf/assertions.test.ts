@@ -34,6 +34,15 @@ describe("copyProblems", () => {
         ).toEqual(["Turn 1 changed the message: 'group' became 'file'."]);
     });
 
+    it("accepts a reply that changes only the punctuation", () => {
+        expect(
+            copyProblems(
+                ["❓ **Q2** — **Is the key stable?**"],
+                ["❓ **Q2**: **Is the key stable?**"],
+            ),
+        ).toEqual([]);
+    });
+
     it("reports a reply that adds text after the message", () => {
         expect(copyProblems(["Done."], ["Done. Anything else?"])).toEqual([
             "Turn 1 changed the message: '' became 'Anything'.",
@@ -42,7 +51,7 @@ describe("copyProblems", () => {
 
     it("names the turn of each changed message", () => {
         expect(copyProblems(["A.", "B."], ["A.", "C."])).toEqual([
-            "Turn 2 changed the message: 'B.' became 'C.'.",
+            "Turn 2 changed the message: 'B' became 'C'.",
         ]);
     });
 });

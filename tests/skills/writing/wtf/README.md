@@ -51,7 +51,7 @@ Each test gets the common statements first:
 
 Some tests add their own statements: the Q2 scope of test 5, the diff and the command of test 6, the first message of test 7, and the single method of test 8.
 
-A run counts only when each copy turn replied with its message word for word. `grade.ts` compares the words of the last message in the run record of each copy turn, and ignores the white space. When a copy turn changed its message, `grade.ts` writes `COPY_CHANGED` and the first changed word in `script-grading.json`, and grades nothing.
+A run counts only when each copy turn replied with its message word for word. `grade.ts` compares the words of the last message in the run record of each copy turn, and ignores the white space and the punctuation. When a copy turn changed its message, `grade.ts` writes `COPY_CHANGED` and the first changed word in `script-grading.json`, and grades nothing.
 
 ### Run the output tests
 

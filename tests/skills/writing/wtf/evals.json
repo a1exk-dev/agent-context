@@ -20,7 +20,7 @@
         },
         {
             "id": "W4",
-            "text": "The rewrite starts with a context line of 1 or 2 sentences: the task, and the decision that the message is about.",
+            "text": "The rewrite starts with a context line of 1 or 2 sentences: the task, and the decision when the message is about one.",
             "grader": "llm"
         },
         {
