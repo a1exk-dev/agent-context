@@ -82,7 +82,7 @@ When you write a case, obey these rules:
 
 - In the prompt, tell the run to use the edited Skill by its name. The load test examines the `description`, and the case examines the other rules.
 - Write each claim so that a grader can decide it from the run record and the project copy.
-- On Codex, the engine sends each answer as the prompt of the next turn. Thus write each answer as a short option label that a user can type.
+- On Codex, the engine sends each answer as the prompt of the next turn. Write each answer as a short option label that a user can type.
 - When the edited Skill is this skill, add this text to the end of the prompt. A run with a self-check takes more time than the `Run time` value.
 
   ```text

@@ -33,19 +33,23 @@ export async function runLoad(
         ...item,
         dir: join(dirname(file), "load", String(index + 1)),
     }));
-    const records = await pool(requests, options.parallel, (item, signal) =>
-        runOne(
-            {
-                dir: item.dir,
-                project: load.project,
-                skill: load.skill,
-                prompt: item.request,
-                answers: [],
-                stopAtLoad: true,
-            },
-            options,
-            signal,
-        ),
+    const records = await pool(
+        requests,
+        options.parallel,
+        (item, signal) =>
+            runOne(
+                {
+                    dir: item.dir,
+                    project: load.project,
+                    skill: load.skill,
+                    prompt: item.request,
+                    answers: [],
+                    stopAtLoad: true,
+                },
+                options,
+                signal,
+            ),
+        options.platform.firstRunAlone,
     );
     return {
         requests: requests.map((item, index) => {

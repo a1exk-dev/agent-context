@@ -94,19 +94,21 @@ export async function runOne(
 }
 
 // Gives the result of `work` for each item, in the order of `items`, with
-// at most `parallel` items at a time. The first error stops the other items
-// and is thrown.
+// at most `parallel` items at a time. With `firstAlone`, the first item runs
+// before the other items start. The first error stops the other items and
+// is thrown.
 export async function pool<T, R>(
     items: T[],
     parallel: number,
     work: (item: T, signal: AbortSignal) => Promise<R>,
+    firstAlone = false,
 ): Promise<R[]> {
     const stop = new AbortController();
     const results: R[] = [];
     let failure: unknown;
     let next = 0;
-    async function worker() {
-        while (failure === undefined && next < items.length) {
+    async function worker(end = items.length) {
+        while (failure === undefined && next < end) {
             const index = next++;
             try {
                 results[index] = await work(items[index] as T, stop.signal);
@@ -116,8 +118,9 @@ export async function pool<T, R>(
             }
         }
     }
-    const workers = Math.min(parallel, items.length);
-    await Promise.all(Array.from({ length: workers }, worker));
+    if (firstAlone) await worker(1);
+    const workers = Math.min(parallel, items.length - next);
+    await Promise.all(Array.from({ length: workers }, () => worker()));
     if (failure !== undefined) throw failure;
     return results;
 }

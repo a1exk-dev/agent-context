@@ -28,6 +28,8 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { EngineError } from "../run-tests/errors.ts";
+import { HARNESSES, homeEnv, SKILL_PATHS } from "../run-tests/harnesses.ts";
+import { readJsonLines, statusOf } from "../run-tests/output.ts";
 import type {
     Env,
     GitState,
@@ -99,8 +101,7 @@ export function parseOpenCode(
         ]),
     );
     const questions: Question[] = [];
-    for (const line of output.replies.split("\n").filter(Boolean)) {
-        const reply = JSON.parse(line) as Reply;
+    for (const reply of readJsonLines<Reply>(output.replies)) {
         const asked = calls.get(reply.session)?.shift()?.state?.input;
         (reply.answers ?? []).forEach((answer, index) => {
             questions.push({
@@ -118,20 +119,12 @@ export function parseOpenCode(
         part.type === "text" ? [part.text ?? ""] : [],
     );
     return {
-        status: output.timedOut
-            ? "timeout"
-            : output.stopped || outcome === "succeeded"
-              ? "ended"
-              : "failed",
+        status: statusOf({ ...output, ended: outcome === "succeeded" }),
         questions,
         lastMessage: texts.at(-1) ?? "",
         loaded: sessions.some((session) => loads(session, skill)),
     };
 }
-
-const SKILL_PATHS = [".opencode", ".claude", ".agents"].map((dir) =>
-    join(dir, "skills"),
-);
 
 // OpenCode reads the Skill folders of each folder from the project up to
 // the filesystem root, so no folder above a run may hold one.
@@ -143,7 +136,7 @@ function checkFolder(dir: string): void {
                 throw new EngineError({
                     cause: "case-file",
                     message: `${found} is above the case folder ${dir}, and OpenCode reads the Skills of each parent folder.`,
-                    fix: "Put the temporary folder where no parent folder holds .opencode/skills, .claude/skills, or .agents/skills, for example in a new folder below the system temporary folder.",
+                    fix: `Put the temporary folder where no parent folder holds ${SKILL_PATHS.join(", ")}, for example in a new folder below the system temporary folder.`,
                 });
             }
         }
@@ -182,36 +175,20 @@ function checkLogin(env: Env): void {
         cause: "login",
         message:
             "`opencode auth export` lists no login, and the environment has no API key of a provider.",
-        fix: "Log in with `opencode auth login`, so that `opencode auth export` lists the login, or give the API key of the provider in the environment of the session. Else finish the edit with the reader test only.",
+        fix: "Log in with `opencode auth login`, so that `opencode auth export` lists the login, or give the API key of the provider in the environment of the session. If not, finish the edit with the reader test only.",
     });
 }
 
-// The environment of a run: the temporary home `home`, so that no
-// user-level Skill, configuration, or database reaches the run. It drops
-// the markers of the other harnesses and each OPENCODE* variable of the
-// session, and sets the password of the server.
-function runEnv(env: Env, home: string, password: string): Env {
-    const result: Env = {};
-    for (const [name, value] of Object.entries(env)) {
-        const session = name.startsWith("OPENCODE");
-        const marker = name === "CLAUDECODE" || name === "CODEX_THREAD_ID";
-        if (!session && !marker) result[name] = value;
-    }
-    return {
-        ...result,
-        HOME: home,
-        XDG_CONFIG_HOME: join(home, ".config"),
-        XDG_DATA_HOME: join(home, ".local", "share"),
-        XDG_STATE_HOME: join(home, ".local", "state"),
-        XDG_CACHE_HOME: join(home, ".cache"),
-        OPENCODE_SERVER_PASSWORD: password,
-    };
-}
+// The environment of a run in the temporary home `home`, so that no
+// user-level database reaches the run. It drops each OPENCODE* variable of
+// the session, and sets the password of the server.
+const runEnv = (env: Env, home: string, password: string): Env => ({
+    ...homeEnv(env, home, (name) => !name.startsWith("OPENCODE")),
+    OPENCODE_SERVER_PASSWORD: password,
+});
 
-type Server = {
-    url: string;
-    env: Env;
-    stop: () => Promise<void>;
+// The HTTP API of a running OpenCode server.
+export type Client = {
     call: (
         method: string,
         path: string,
@@ -219,6 +196,34 @@ type Server = {
         signal?: AbortSignal,
     ) => Promise<{ data?: unknown }>;
 };
+
+type Server = Client & {
+    url: string;
+    env: Env;
+    stop: () => Promise<void>;
+};
+
+// The client of the server at `url` with the password `password`. A call
+// without `signal` stops after 30 seconds.
+export function connect(url: string, password: string): Client {
+    const headers = {
+        authorization: `Basic ${btoa(`opencode:${password}`)}`,
+        "content-type": "application/json",
+    };
+    return {
+        async call(method, path, body, signal) {
+            const response = await fetch(`${url}${path}`, {
+                method,
+                headers,
+                body: body === undefined ? undefined : JSON.stringify(body),
+                signal: signal ?? AbortSignal.timeout(30_000),
+            });
+            const text = await response.text();
+            if (!response.ok) throw new Error(`${method} ${path}: ${text}`);
+            return text ? JSON.parse(text) : {};
+        },
+    };
+}
 
 // A free TCP port. OpenCode buffers the output line with its URL, so the
 // platform file selects the port itself.
@@ -259,25 +264,11 @@ async function startServer(
             await exited;
         }
     };
-    const headers = {
-        authorization: `Basic ${btoa(`opencode:${password}`)}`,
-        "content-type": "application/json",
-    };
-    const call: Server["call"] = async (method, path, body, callSignal) => {
-        const response = await fetch(`${url}${path}`, {
-            method,
-            headers,
-            body: body === undefined ? undefined : JSON.stringify(body),
-            signal: callSignal ?? AbortSignal.timeout(30_000),
-        });
-        const text = await response.text();
-        if (!response.ok) throw new Error(`${method} ${path}: ${text}`);
-        return text ? JSON.parse(text) : {};
-    };
+    const client = connect(url, password);
     for (;;) {
         try {
             await fetch(url, { signal });
-            return { url, env, stop, call };
+            return { ...client, url, env, stop };
         } catch (error) {
             if (signal.aborted || child.exitCode !== null) {
                 await stop();
@@ -290,7 +281,7 @@ async function startServer(
 
 // The child sessions of `id` at each depth.
 async function descendants(
-    server: Server,
+    server: Client,
     id: string,
     signal?: AbortSignal,
 ): Promise<{ id: string; time?: { idle?: number } }[]> {
@@ -309,7 +300,7 @@ async function descendants(
 
 // The exports of the root session and of each child session, root first.
 async function exportAll(
-    server: Server,
+    server: Client,
     root: string,
     signal?: AbortSignal,
 ): Promise<Export[]> {
@@ -378,11 +369,13 @@ type Form = {
 // Replies to each form of the root session and of each child session until
 // `signal` stops it. Each field of a form gets the next answer of the case,
 // or the value of its first option when the case has no answer left. For a
-// load run, it calls `loaded` at the first load of the Skill.
-async function hostQuestions(
-    server: Server,
+// load run, it calls `loaded` at the first load of the Skill. After an
+// error, the next round tries again, and `<output>/host-error.txt` gives
+// the last error.
+export async function hostQuestions(
+    server: Client,
     root: string,
-    job: Job,
+    job: Pick<Job, "output" | "project" | "answers" | "skill" | "stopAtLoad">,
     signal: AbortSignal,
     loaded: () => void,
 ): Promise<void> {
@@ -402,19 +395,12 @@ async function hostQuestions(
                     )
                 ).data ?? []) as Form[];
                 for (const form of forms.filter((f) => !settled.has(f.id))) {
-                    settled.add(form.id);
                     const answers = form.fields.map(
-                        (field) =>
-                            job.answers[used++] ??
+                        (field, index) =>
+                            job.answers[used + index] ??
                             field.options?.[0]?.value ??
                             "",
                     );
-                    const reply: Reply = {
-                        session: id,
-                        answers,
-                        git: gitState(job.project),
-                    };
-                    appendFileSync(log, `${JSON.stringify(reply)}\n`);
                     const answer = Object.fromEntries(
                         form.fields.map((field, index) => [
                             field.key,
@@ -429,6 +415,14 @@ async function hostQuestions(
                         { answer },
                         signal,
                     );
+                    settled.add(form.id);
+                    used += answers.length;
+                    const reply: Reply = {
+                        session: id,
+                        answers,
+                        git: gitState(job.project),
+                    };
+                    appendFileSync(log, `${JSON.stringify(reply)}\n`);
                 }
             }
             if (job.stopAtLoad) {
@@ -438,8 +432,13 @@ async function hostQuestions(
                     return;
                 }
             }
-        } catch {
-            // The next round tries again.
+        } catch (error) {
+            if (!signal.aborted) {
+                writeFileSync(
+                    join(job.output, "host-error.txt"),
+                    String(error),
+                );
+            }
         }
         await sleep(1000, undefined, { signal }).catch(() => {});
     }
@@ -540,8 +539,7 @@ async function run(job: Job): Promise<Parsed> {
 }
 
 export const opencode: Platform = {
-    cli: "opencode",
-    skills: join(".opencode", "skills"),
+    ...HARNESSES.opencode,
     checkLogin,
     checkFolder,
     run,

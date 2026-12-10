@@ -14,13 +14,14 @@ import {
     existsSync,
     mkdirSync,
     mkdtempSync,
-    readFileSync,
     rmSync,
     writeFileSync,
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { EngineError } from "../run-tests/errors.ts";
+import { HARNESSES, homeEnv } from "../run-tests/harnesses.ts";
+import { readJsonLines, readOrEmpty, statusOf } from "../run-tests/output.ts";
 import type {
     Env,
     GitState,
@@ -40,16 +41,6 @@ type CodexEvent = {
 
 // One line of `turns.jsonl`: the Git state before one answer.
 type Turn = { git: GitState | null };
-
-function readLines<T>(text: string): T[] {
-    return text.split("\n").flatMap((line) => {
-        try {
-            return [JSON.parse(line) as T];
-        } catch {
-            return [];
-        }
-    });
-}
 
 // True when an event is a shell command that reads the SKILL.md of the
 // Skill `skill`. Codex has no Skill tool, so a run loads a Skill in this
@@ -100,9 +91,9 @@ export function parseCodex(
     answers: string[],
     skill: string,
 ): Parsed {
-    const events = readLines<CodexEvent>(output.events);
+    const events = readJsonLines<CodexEvent>(output.events);
     const turns = turnsOf(events);
-    const questions: Question[] = readLines<Turn>(output.turns).map(
+    const questions: Question[] = readJsonLines<Turn>(output.turns).map(
         (turn, index) => ({
             via: "turn",
             text: turns[index]?.text ?? "",
@@ -110,13 +101,11 @@ export function parseCodex(
             git: turn.git,
         }),
     );
-    const status = output.timedOut
-        ? "timeout"
-        : output.stopped || turns.at(-1)?.completed
-          ? "ended"
-          : "failed";
     return {
-        status,
+        status: statusOf({
+            ...output,
+            ended: turns.at(-1)?.completed === true,
+        }),
         questions,
         lastMessage: turns.findLast((turn) => turn.text)?.text ?? "",
         loaded: events.some((event) => loads(event, skill)),
@@ -125,27 +114,17 @@ export function parseCodex(
 
 const codexHome = (env: Env) => env.CODEX_HOME || join(homedir(), ".codex");
 
-// The environment of a run: the temporary home `home` with its CODEX_HOME,
-// so that no user-level Skill or configuration reaches the run. It drops
-// the markers of the other harnesses and each CODEX_* variable of the
-// session, except CODEX_API_KEY.
-function runEnv(env: Env, home: string): Env {
-    const result: Env = {};
-    for (const [name, value] of Object.entries(env)) {
-        const session = name.startsWith("CODEX_") && name !== "CODEX_API_KEY";
-        const marker = name === "CLAUDECODE" || name === "OPENCODE";
-        if (!session && !marker) result[name] = value;
-    }
-    return {
-        ...result,
-        HOME: home,
-        CODEX_HOME: join(home, ".codex"),
-        XDG_CONFIG_HOME: join(home, ".config"),
-        XDG_DATA_HOME: join(home, ".local", "share"),
-        XDG_STATE_HOME: join(home, ".local", "state"),
-        XDG_CACHE_HOME: join(home, ".cache"),
-    };
-}
+// The environment of a run in the temporary home `home`, with its own
+// CODEX_HOME. It drops each CODEX_* variable of the session, except
+// CODEX_API_KEY.
+const runEnv = (env: Env, home: string): Env => ({
+    ...homeEnv(
+        env,
+        home,
+        (name) => !name.startsWith("CODEX_") || name === "CODEX_API_KEY",
+    ),
+    CODEX_HOME: join(home, ".codex"),
+});
 
 // A new temporary home with a copy of the login file of the session.
 function makeHome(env: Env): string {
@@ -160,7 +139,7 @@ const LOGIN_ERROR = {
     cause: "login" as const,
     message:
         "Codex cannot log in with the copy of the session login in a temporary CODEX_HOME. A login in the keyring does not copy.",
-    fix: 'The engine copies only $CODEX_HOME/auth.json, else ~/.codex/auth.json. A login in CODEX_API_KEY also works. The Operator can set cli_auth_credentials_store = "file" in ~/.codex/config.toml and log in again. Else finish the edit with the reader test only.',
+    fix: 'The engine copies only $CODEX_HOME/auth.json, else ~/.codex/auth.json. A login in CODEX_API_KEY also works. A login in the keyring works only after cli_auth_credentials_store = "file" in ~/.codex/config.toml and a new login. If not, finish the edit with the reader test only.',
 };
 
 function checkLogin(env: Env): void {
@@ -215,7 +194,7 @@ async function run(job: Job): Promise<Parsed> {
                 signal: job.signal,
                 stopAt: job.stopAtLoad
                     ? (line) =>
-                          readLines<CodexEvent>(line).some((event) =>
+                          readJsonLines<CodexEvent>(line).some((event) =>
                               loads(event, job.skill),
                           )
                     : undefined,
@@ -223,7 +202,7 @@ async function run(job: Job): Promise<Parsed> {
             events += ran.stdout;
             stderr += ran.stderr;
             ({ timedOut, stopped } = ran);
-            const parsed = readLines<CodexEvent>(events);
+            const parsed = readJsonLines<CodexEvent>(events);
             const thread = parsed.find(
                 (event) => event.type === "thread.started",
             )?.thread_id;
@@ -240,17 +219,15 @@ async function run(job: Job): Promise<Parsed> {
     }
     writeFileSync(join(job.output, "events.jsonl"), events);
     writeFileSync(join(job.output, "stderr.txt"), stderr);
-    const turns = existsSync(log) ? readFileSync(log, "utf8") : "";
     return parseCodex(
-        { events, turns, timedOut, stopped },
+        { events, turns: readOrEmpty(log), timedOut, stopped },
         job.answers,
         job.skill,
     );
 }
 
 export const codex: Platform = {
-    cli: "codex",
-    skills: join(".agents", "skills"),
+    ...HARNESSES.codex,
     checkLogin,
     run,
 };

@@ -22,12 +22,12 @@ export type Case = {
 const FIELDS = ["skill", "prompt", "answers", "statements"];
 
 const FIX =
-    "Correct the case files. Each case folder holds case.json and project/. case.json holds `skill` (the path of the edited Skill folder, relative to the case folder), `prompt` (text), `answers` (a list of option labels), and `statements` (a list of objects with `rule` and `claim`).";
+    "Correct the case files. Each case folder holds case.json and project/. case.json holds `skill` (the absolute path of the edited Skill folder), `prompt` (text), `answers` (a list of option labels), and `statements` (a list of objects with `rule` and `claim`).";
 
 const LOAD_FIELDS = ["skill", "mustLoad", "mustNotLoad"];
 
 const LOAD_FIX =
-    "Correct load.json and its folder. The folder holds load.json and project/. load.json holds `skill` (the path of the edited Skill folder, relative to the folder of load.json), `mustLoad` (a list of requests that must load the Skill), and `mustNotLoad` (a list of near requests that must not load it).";
+    "Correct load.json and its folder. The folder holds load.json and project/. load.json holds `skill` (the absolute path of the edited Skill folder), `mustLoad` (a list of requests that must load the Skill), and `mustNotLoad` (a list of near requests that must not load it).";
 
 function caseFileError(message: string, fix = FIX): EngineError {
     return new EngineError({ cause: "case-file", message, fix });

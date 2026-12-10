@@ -59,6 +59,10 @@ export type Platform = {
     cli: string;
     // The Skill path in a project, for example `.claude/skills`.
     skills: string;
+    // True when the first run can stop all runs, for example with a
+    // permission refusal. The engine then starts the other runs only after
+    // the first run.
+    firstRunAlone?: boolean;
     // Throws an EngineError with the cause `login` when a run cannot log in.
     // Makes no model call.
     checkLogin(env: Env): void;

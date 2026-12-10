@@ -6,8 +6,10 @@
 // engine stopped `load-read` at the read of the Skill, and `load-skill`
 // comes from the harness in `tests/skills/platform/`.
 
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { delimiter, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseClaude } from "../../../../../skills/writing/agent-instructions/scripts/platforms/claude.ts";
 
@@ -107,5 +109,111 @@ describe("parseClaude for a load test", () => {
     it("gives loaded no for a Skill call of another Skill", () => {
         const parsed = parseClaude(output("load-skill"), [], "semver");
         expect(parsed).toMatchObject({ loaded: false });
+    });
+});
+
+// The question host: `node claude.ts hook <output> <project>` and
+// `node claude.ts mcp`. The environment of the host has an empty PATH, so
+// the host starts no Git.
+const script = join(
+    import.meta.dirname,
+    "../../../../../skills/writing/agent-instructions/scripts/platforms/claude.ts",
+);
+
+const node =
+    (process.env.PATH ?? "")
+        .split(delimiter)
+        .map((dir) => join(dir, "node"))
+        .find((path) => existsSync(path)) ?? "node";
+
+function host(args: string[], input: string) {
+    const result = spawnSync(node, [script, ...args], {
+        input,
+        encoding: "utf8",
+        env: { ...process.env, PATH: mkdtempSync(join(tmpdir(), "path-")) },
+    });
+    return result.stdout;
+}
+
+const ASKED = {
+    question: "Delete README.md?",
+    options: [{ label: "Approve" }, { label: "Reject" }],
+};
+
+function hook(output: string, project: string) {
+    const input = { tool_input: { questions: [ASKED] } };
+    return JSON.parse(
+        host(["hook", output, project], JSON.stringify(input)),
+    ) as {
+        hookSpecificOutput: {
+            permissionDecision: string;
+            updatedInput: { answers: Record<string, string> };
+        };
+    };
+}
+
+describe("the hook of the Claude Code question host", () => {
+    it("allows each call with the next answers of the case and logs each call", () => {
+        const output = mkdtempSync(join(tmpdir(), "claude-output-"));
+        const project = mkdtempSync(join(tmpdir(), "claude-project-"));
+        writeFileSync(join(output, "answers.json"), JSON.stringify(["Reject"]));
+        const first = hook(output, project).hookSpecificOutput;
+        expect(first.permissionDecision).toBe("allow");
+        expect(first.updatedInput.answers).toEqual({
+            "Delete README.md?": "Reject",
+        });
+        const second = hook(output, project).hookSpecificOutput;
+        expect(second.updatedInput.answers).toEqual({
+            "Delete README.md?": "Approve",
+        });
+        const log = readFileSync(join(output, "questions.jsonl"), "utf8");
+        const parsed = parseClaude(
+            { stream: "", stderr: "", questions: log, timedOut: false },
+            ["Reject"],
+            "skill",
+        );
+        expect(parsed).toMatchObject({
+            questions: [
+                { via: "tool", text: "Delete README.md?", answer: "Reject" },
+                { via: "tool", text: "Delete README.md?", answer: "Approve" },
+            ],
+        });
+    });
+});
+
+describe("the permission prompt of the Claude Code question host", () => {
+    it("lists its tool and allows each tool call with its input unchanged", () => {
+        const requests = [
+            { jsonrpc: "2.0", id: 1, method: "initialize", params: {} },
+            { jsonrpc: "2.0", method: "notifications/initialized" },
+            { jsonrpc: "2.0", id: 2, method: "tools/list" },
+            {
+                jsonrpc: "2.0",
+                id: 3,
+                method: "tools/call",
+                params: {
+                    name: "prompt",
+                    arguments: {
+                        tool_name: "Bash",
+                        input: { command: "ls" },
+                    },
+                },
+            },
+        ];
+        const responses = host(
+            ["mcp"],
+            requests.map((item) => `${JSON.stringify(item)}\n`).join(""),
+        )
+            .split("\n")
+            .filter(Boolean)
+            .map((line) => JSON.parse(line));
+        expect(responses.map((item) => item.id)).toEqual([1, 2, 3]);
+        expect(
+            responses[1].result.tools.map((t: { name: string }) => t.name),
+        ).toEqual(["prompt"]);
+        expect(JSON.parse(responses[2].result.content[0].text)).toEqual({
+            behavior: "allow",
+            updatedInput: { command: "ls" },
+        });
     });
 });

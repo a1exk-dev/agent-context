@@ -22,19 +22,23 @@ export async function runCases(
         options.env,
         cases.map((item) => item.dir),
     );
-    const records = await pool(cases, options.parallel, (item, signal) =>
-        runOne(
-            {
-                dir: item.dir,
-                project: join(item.dir, "project"),
-                skill: item.skill,
-                prompt: item.prompt,
-                answers: item.answers,
-                stopAtLoad: false,
-            },
-            options,
-            signal,
-        ),
+    const records = await pool(
+        cases,
+        options.parallel,
+        (item, signal) =>
+            runOne(
+                {
+                    dir: item.dir,
+                    project: join(item.dir, "project"),
+                    skill: item.skill,
+                    prompt: item.prompt,
+                    answers: item.answers,
+                    stopAtLoad: false,
+                },
+                options,
+                signal,
+            ),
+        options.platform.firstRunAlone,
     );
     return {
         cases: cases.map((item, index) => ({

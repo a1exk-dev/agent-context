@@ -2,7 +2,14 @@
 // starts, so no test needs a harness CLI or Git.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import {
+    cpSync,
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readFileSync,
+    writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -209,5 +216,110 @@ describe("run-tests.ts load", () => {
         ]);
         expect(result.code).toBe(2);
         expect(JSON.parse(result.stdout).error.message).toMatch(/--model/);
+    });
+});
+
+// A stub of the `claude` CLI: a Node.js script that the engine finds on the
+// PATH in place of Claude Code. It logs each run to STUB_LOG. With
+// STUB_MODE=refuse, it gives the permission refusal of Claude Code as root.
+// If not, it gives a stream-json result.
+const STUB = `#!${node}
+const { appendFileSync } = require("node:fs");
+const args = process.argv.slice(2);
+if (args[0] === "auth") {
+    console.log(JSON.stringify({ loggedIn: true }));
+    process.exit(0);
+}
+appendFileSync(process.env.STUB_LOG, process.cwd() + "\\n");
+if (process.env.STUB_MODE === "refuse") {
+    console.error("--dangerously-skip-permissions cannot be used with root/sudo privileges for security reasons");
+    process.exit(1);
+}
+console.log(JSON.stringify({ type: "assistant", message: { content: [{ type: "text", text: "Done." }] } }));
+console.log(JSON.stringify({ type: "result", is_error: false, result: "I made no changes." }));
+`;
+
+// The environment of a run of the engine with the stub as `claude`. The
+// PATH holds only the stub, so no run starts Git.
+function stubEnv(mode: "refuse" | "end") {
+    const bin = mkdtempSync(join(tmpdir(), "run-tests-path-"));
+    writeFileSync(join(bin, "claude"), STUB, { mode: 0o755 });
+    const log = join(bin, "runs.txt");
+    writeFileSync(log, "");
+    const env: NodeJS.ProcessEnv = {
+        ...process.env,
+        PATH: bin,
+        STUB_LOG: log,
+        STUB_MODE: mode,
+        CLAUDE_CONFIG_DIR: mkdtempSync(join(tmpdir(), "run-tests-config-")),
+    };
+    const runs = () => readFileSync(log, "utf8").split("\n").filter(Boolean);
+    return { env, runs };
+}
+
+// Adds the cases `two` and `three` to the temporary folder `root`.
+function addCases(root: string): void {
+    for (const name of ["two", "three"]) {
+        cpSync(join(root, "cases", "one"), join(root, "cases", name), {
+            recursive: true,
+        });
+    }
+}
+
+describe("run-tests.ts cases with a stub of claude", () => {
+    it("writes run.json for each case and gives the summary", () => {
+        const root = folder();
+        const { env } = stubEnv("end");
+        const result = run(["cases", root, "--platform", "claude"], env);
+        expect(result.code).toBe(0);
+        const record = join(root, "cases", "one", "run.json");
+        expect(JSON.parse(result.stdout)).toEqual({
+            cases: [{ name: "one", status: "ended", record }],
+        });
+        const copy = join(root, "cases", "one", "copy");
+        expect(JSON.parse(readFileSync(record, "utf8"))).toEqual({
+            status: "ended",
+            questions: [],
+            lastMessage: "I made no changes.",
+            loaded: false,
+            git: null,
+            project: copy,
+        });
+        expect(existsSync(join(copy, "README.md"))).toBe(true);
+        expect(existsSync(join(copy, ".claude/skills/skill/SKILL.md"))).toBe(
+            true,
+        );
+    });
+
+    it("starts no other run after a permission refusal in the first run", () => {
+        const root = folder();
+        addCases(root);
+        const { env, runs } = stubEnv("refuse");
+        const result = run(
+            ["cases", root, "--platform", "claude", "--parallel-runs", "5"],
+            env,
+        );
+        expect(result.code).toBe(2);
+        const { error } = JSON.parse(result.stdout);
+        expect(error.cause).toBe("permissions");
+        expect(error.fix).toBeTruthy();
+        expect(runs()).toHaveLength(1);
+    });
+
+    it("starts the other runs after a first run with no refusal", () => {
+        const root = folder();
+        addCases(root);
+        const { env, runs } = stubEnv("end");
+        const result = run(
+            ["cases", root, "--platform", "claude", "--parallel-runs", "5"],
+            env,
+        );
+        expect(result.code).toBe(0);
+        expect(runs()).toHaveLength(3);
+        expect(
+            JSON.parse(result.stdout).cases.map(
+                (item: { name: string }) => item.name,
+            ),
+        ).toEqual(["one", "three", "two"]);
     });
 });

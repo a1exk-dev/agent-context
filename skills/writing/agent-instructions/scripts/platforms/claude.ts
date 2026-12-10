@@ -29,6 +29,8 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { EngineError } from "../run-tests/errors.ts";
+import { HARNESSES, homeEnv } from "../run-tests/harnesses.ts";
+import { readJsonLines, readOrEmpty, statusOf } from "../run-tests/output.ts";
 import type {
     Env,
     GitState,
@@ -53,13 +55,6 @@ function answerOf(answers: string[], index: number, item: AskedQuestion) {
     return answers[index] ?? item.options?.[0]?.label ?? "";
 }
 
-function readCalls(log: string): Call[] {
-    return log
-        .split("\n")
-        .filter(Boolean)
-        .map((line) => JSON.parse(line) as Call);
-}
-
 // Claude Code refuses bypassPermissions for root and sudo outside a sandbox
 // that it knows, and writes this text to stderr.
 const REFUSAL = /--dangerously-skip-permissions cannot be used/;
@@ -77,16 +72,6 @@ type ClaudeEvent = {
     result?: string;
     message?: { content?: Block[] | string };
 };
-
-function readEvents(stream: string): ClaudeEvent[] {
-    return stream.split("\n").flatMap((line) => {
-        try {
-            return [JSON.parse(line) as ClaudeEvent];
-        } catch {
-            return [];
-        }
-    });
-}
 
 // The content blocks of the assistant messages.
 function blocksOf(events: ClaudeEvent[]): Block[] {
@@ -128,12 +113,12 @@ export function parseClaude(
             error: {
                 cause: "permissions",
                 message: `Claude Code refused the permission mode bypassPermissions: ${output.stderr.trim()}`,
-                fix: "Run the cases as a user that is not root, or in a sandbox that Claude Code knows. Else finish the edit with the reader test only.",
+                fix: "Run the cases as a user that is not root, or in a sandbox that Claude Code knows. If not, finish the edit with the reader test only.",
             },
         };
     }
     const questions: Question[] = [];
-    for (const call of readCalls(output.questions)) {
+    for (const call of readJsonLines<Call>(output.questions)) {
         for (const item of call.questions ?? []) {
             questions.push({
                 via: "tool",
@@ -143,19 +128,17 @@ export function parseClaude(
             });
         }
     }
-    const events = readEvents(output.stream);
+    const events = readJsonLines<ClaudeEvent>(output.stream);
     const result = events.findLast((event) => event.type === "result");
     const blocks = blocksOf(events);
     const texts = blocks.flatMap((block) =>
         block.type === "text" ? [block.text ?? ""] : [],
     );
-    const status = output.timedOut
-        ? "timeout"
-        : output.stopped || (result && !result.is_error)
-          ? "ended"
-          : "failed";
     return {
-        status,
+        status: statusOf({
+            ...output,
+            ended: result !== undefined && !result.is_error,
+        }),
         questions,
         lastMessage: result?.result ?? texts.at(-1) ?? "",
         loaded: blocks.some((block) => loads(block, skill)),
@@ -174,28 +157,17 @@ const LOGIN_VARIABLES = new Set([
     "CLAUDE_CODE_SKIP_FOUNDRY_AUTH",
 ]);
 
-// The environment of a run: the temporary home `home`, so that no
-// user-level Skill or setting reaches the run. It drops the markers of the
-// other harnesses and each CLAUDE* and CCR_* variable of the session,
-// except the login and provider variables.
-function runEnv(env: Env, home: string): Env {
-    const result: Env = {};
-    for (const [name, value] of Object.entries(env)) {
-        const session = name.startsWith("CLAUDE") || name.startsWith("CCR_");
-        const marker = name === "CODEX_THREAD_ID" || name === "OPENCODE";
-        if ((!session || LOGIN_VARIABLES.has(name)) && !marker) {
-            result[name] = value;
-        }
-    }
-    return {
-        ...result,
-        HOME: home,
-        XDG_CONFIG_HOME: join(home, ".config"),
-        XDG_DATA_HOME: join(home, ".local", "share"),
-        XDG_STATE_HOME: join(home, ".local", "state"),
-        XDG_CACHE_HOME: join(home, ".cache"),
-    };
-}
+// The environment of a run in the temporary home `home`. It drops each
+// CLAUDE* and CCR_* variable of the session, except the login and provider
+// variables.
+const runEnv = (env: Env, home: string): Env =>
+    homeEnv(
+        env,
+        home,
+        (name) =>
+            !(name.startsWith("CLAUDE") || name.startsWith("CCR_")) ||
+            LOGIN_VARIABLES.has(name),
+    );
 
 // A new temporary home with a copy of the login of the session: the login
 // file, or on macOS the Keychain item. A login in a variable, for example
@@ -238,7 +210,7 @@ function checkLogin(env: Env): void {
                 cause: "login",
                 message:
                     "Claude Code cannot log in with the copy of the session login in a temporary home.",
-                fix: 'The engine copies only ~/.claude/.credentials.json, or on macOS the Keychain item "Claude Code-credentials". A login in ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN also works. Else finish the edit with the reader test only.',
+                fix: 'The engine copies only ~/.claude/.credentials.json, or on macOS the Keychain item "Claude Code-credentials". A login in ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN also works. If not, finish the edit with the reader test only.',
             });
         }
     } finally {
@@ -308,15 +280,14 @@ async function run(job: Job): Promise<Parsed> {
             signal: job.signal,
             stopAt: job.stopAtLoad
                 ? (line) =>
-                      blocksOf(readEvents(line)).some((block) =>
+                      blocksOf(readJsonLines<ClaudeEvent>(line)).some((block) =>
                           loads(block, job.skill),
                       )
                 : undefined,
         });
         writeFileSync(join(job.output, "stream.jsonl"), ran.stdout);
         writeFileSync(join(job.output, "stderr.txt"), ran.stderr);
-        const log = join(job.output, "questions.jsonl");
-        const questions = existsSync(log) ? readFileSync(log, "utf8") : "";
+        const questions = readOrEmpty(join(job.output, "questions.jsonl"));
         return parseClaude(
             { ...ran, stream: ran.stdout, questions },
             job.answers,
@@ -328,8 +299,8 @@ async function run(job: Job): Promise<Parsed> {
 }
 
 export const claude: Platform = {
-    cli: "claude",
-    skills: join(".claude", "skills"),
+    ...HARNESSES.claude,
+    firstRunAlone: true,
     checkLogin,
     run,
 };
@@ -344,9 +315,10 @@ function answerHook(stdin: string, output: string, project: string): string {
     const answers = JSON.parse(
         readFileSync(join(output, "answers.json"), "utf8"),
     ) as string[];
-    let used = readCalls(
-        existsSync(log) ? readFileSync(log, "utf8") : "",
-    ).reduce((sum, call) => sum + (call.questions?.length ?? 0), 0);
+    let used = readJsonLines<Call>(readOrEmpty(log)).reduce(
+        (sum, call) => sum + (call.questions?.length ?? 0),
+        0,
+    );
     const call: Call = { questions: input.questions, git: gitState(project) };
     appendFileSync(log, `${JSON.stringify(call)}\n`);
     const given: Record<string, string> = {};

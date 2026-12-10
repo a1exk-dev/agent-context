@@ -2,7 +2,7 @@
 // limit, and the Git state of a project copy.
 
 import { spawn, spawnSync } from "node:child_process";
-import { accessSync, constants } from "node:fs";
+import { accessSync, constants, existsSync } from "node:fs";
 import { delimiter, dirname, join } from "node:path";
 import type { Env, GitState } from "./platform.ts";
 
@@ -88,6 +88,7 @@ export function runTimed(
 // The Git state of `dir`, or null when `dir` is not a Git repository or Git
 // is not there. Git does not look above `dir` for a repository.
 export function gitState(dir: string): GitState | null {
+    if (!existsSync(join(dir, ".git"))) return null;
     const git = (args: string[]) =>
         spawnSync("git", args, {
             cwd: dir,
