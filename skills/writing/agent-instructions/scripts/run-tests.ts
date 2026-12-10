@@ -1,9 +1,9 @@
 // The test engine of the agent-instructions Skill. It runs the temporary
 // test cases and the load test of one edit on the harness of the session.
 //
-//   node run-tests.ts cases <folder> --platform claude|opencode
+//   node run-tests.ts cases <folder> --platform claude|codex|opencode
 //       [--parallel-runs 5] [--run-time 300] [--model <m>] [--effort <e>]
-//   node run-tests.ts load <folder>/load.json --platform claude|opencode
+//   node run-tests.ts load <folder>/load.json --platform claude|codex|opencode
 //       [--parallel-runs 5] [--run-time 300]
 //
 // Exit code 0: all runs ended. Exit code 1: a run failed or stopped at the
@@ -13,16 +13,17 @@
 
 import { parseArgs } from "node:util";
 import { claude } from "./platforms/claude.ts";
+import { codex } from "./platforms/codex.ts";
 import { opencode } from "./platforms/opencode.ts";
 import { EngineError } from "./run-tests/errors.ts";
 import type { Platform } from "./run-tests/platform.ts";
 import { runCases } from "./run-tests/run-cases.ts";
 import { runLoad } from "./run-tests/run-load.ts";
 
-const PLATFORMS: Record<string, Platform> = { claude, opencode };
+const PLATFORMS: Record<string, Platform> = { claude, codex, opencode };
 
 const USAGE =
-    "node run-tests.ts cases <folder> --platform claude|opencode [--parallel-runs 5] [--run-time 300] [--model <model>] [--effort <effort>], or node run-tests.ts load <folder>/load.json --platform claude|opencode [--parallel-runs 5] [--run-time 300]";
+    "node run-tests.ts cases <folder> --platform claude|codex|opencode [--parallel-runs 5] [--run-time 300] [--model <model>] [--effort <effort>], or node run-tests.ts load <folder>/load.json --platform claude|codex|opencode [--parallel-runs 5] [--run-time 300]";
 
 function usageError(message: string): EngineError {
     return new EngineError({
