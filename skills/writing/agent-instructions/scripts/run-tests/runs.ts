@@ -29,9 +29,14 @@ export type RunInput = {
     stopAtLoad: boolean;
 };
 
-// Throws an EngineError when the harness CLI is not on the PATH or cannot
-// log in. Makes no model call.
-export function checkHarness(platform: Platform, env: Env): void {
+// Throws an EngineError when the harness cannot run below one of the
+// folders `dirs`, is not on the PATH, or cannot log in. Makes no model call.
+export function checkHarness(
+    platform: Platform,
+    env: Env,
+    dirs: string[],
+): void {
+    for (const dir of dirs) platform.checkFolder?.(dir);
     if (!onPath(platform.cli, env)) {
         throw new EngineError({
             cause: "no-cli",

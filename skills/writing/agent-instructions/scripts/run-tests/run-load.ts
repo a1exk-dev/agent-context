@@ -25,7 +25,7 @@ export async function runLoad(
     options: RunOptions,
 ): Promise<LoadSummary> {
     const load = readLoad(file);
-    checkHarness(options.platform, options.env);
+    checkHarness(options.platform, options.env, [dirname(file)]);
     const requests = [
         ...load.mustLoad.map((request) => ({ request, mustLoad: true })),
         ...load.mustNotLoad.map((request) => ({ request, mustLoad: false })),

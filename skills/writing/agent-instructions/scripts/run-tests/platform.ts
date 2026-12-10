@@ -62,5 +62,8 @@ export type Platform = {
     // Throws an EngineError with the cause `login` when a run cannot log in.
     // Makes no model call.
     checkLogin(env: Env): void;
+    // Throws an EngineError with the cause `case-file` when a run below the
+    // folder `dir` can read Skills from outside the project copy.
+    checkFolder?(dir: string): void;
     run(job: Job): Promise<Parsed>;
 };

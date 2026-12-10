@@ -17,7 +17,11 @@ export async function runCases(
     options: RunOptions,
 ): Promise<Summary> {
     const cases = readCases(folder);
-    checkHarness(options.platform, options.env);
+    checkHarness(
+        options.platform,
+        options.env,
+        cases.map((item) => item.dir),
+    );
     const records = await pool(cases, options.parallel, (item, signal) =>
         runOne(
             {

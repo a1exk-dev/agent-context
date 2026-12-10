@@ -115,6 +115,17 @@ describe("run-tests.ts cases", () => {
         expect(JSON.parse(result.stdout).error.cause).toBe("case-file");
     });
 
+    it("gives the cause case-file on OpenCode for a case folder below a folder with skills", () => {
+        const root = folder();
+        mkdirSync(join(root, ".agents", "skills"), { recursive: true });
+        const result = run(["cases", root, "--platform", "opencode"]);
+        expect(result.code).toBe(2);
+        const { error } = JSON.parse(result.stdout);
+        expect(error.cause).toBe("case-file");
+        expect(error.message).toContain(join(root, ".agents", "skills"));
+        expect(error.fix).toBeTruthy();
+    });
+
     it("gives the cause no-cli when the PATH has no claude", () => {
         const empty = mkdtempSync(join(tmpdir(), "run-tests-path-"));
         const result = run(["cases", folder(), "--platform", "claude"], {
