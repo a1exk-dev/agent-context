@@ -126,6 +126,32 @@ describe("run-tests.ts cases", () => {
         expect(error.cause).toBe("no-cli");
         expect(error.fix).toMatch(/claude/);
     });
+
+    it("gives the cause login for a Codex login in the keyring", () => {
+        // A `codex` file that only makes the PATH check pass. The engine
+        // stops before it starts it, because CODEX_HOME has no auth.json.
+        const bin = mkdtempSync(join(tmpdir(), "run-tests-path-"));
+        writeFileSync(join(bin, "codex"), "#!/bin/sh\nexit 1\n", {
+            mode: 0o755,
+        });
+        const home = mkdtempSync(join(tmpdir(), "run-tests-codex-"));
+        writeFileSync(
+            join(home, "config.toml"),
+            'cli_auth_credentials_store = "keyring"\n',
+        );
+        const env: NodeJS.ProcessEnv = {
+            ...process.env,
+            PATH: bin,
+            CODEX_HOME: home,
+        };
+        delete env.CODEX_API_KEY;
+        const result = run(["cases", folder(), "--platform", "codex"], env);
+        expect(result.code).toBe(2);
+        const { error } = JSON.parse(result.stdout);
+        expect(error.cause).toBe("login");
+        expect(error.message).toMatch(/keyring/);
+        expect(error.fix).toBeTruthy();
+    });
 });
 
 const correctLoad = {
