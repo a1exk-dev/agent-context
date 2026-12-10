@@ -64,24 +64,64 @@ function readCalls(log: string): Call[] {
 // that it knows, and writes this text to stderr.
 const REFUSAL = /--dangerously-skip-permissions cannot be used/;
 
+type Block = {
+    type?: string;
+    text?: string;
+    name?: string;
+    input?: { skill?: unknown; file_path?: unknown };
+};
+
 type ClaudeEvent = {
     type?: string;
     is_error?: boolean;
     result?: string;
-    message?: { content?: { type?: string; text?: string }[] | string };
+    message?: { content?: Block[] | string };
 };
+
+function readEvents(stream: string): ClaudeEvent[] {
+    return stream.split("\n").flatMap((line) => {
+        try {
+            return [JSON.parse(line) as ClaudeEvent];
+        } catch {
+            return [];
+        }
+    });
+}
+
+// The content blocks of the assistant messages.
+function blocksOf(events: ClaudeEvent[]): Block[] {
+    return events.flatMap((event) => {
+        const content =
+            event.type === "assistant" ? event.message?.content : [];
+        return Array.isArray(content) ? content : [];
+    });
+}
+
+// True when a block loads the Skill `skill`: a Skill call with its name, or
+// a Read of its SKILL.md.
+function loads(block: Block, skill: string): boolean {
+    if (block.type !== "tool_use") return false;
+    if (block.name === "Skill") return block.input?.skill === skill;
+    return (
+        block.name === "Read" &&
+        String(block.input?.file_path ?? "").endsWith(`/${skill}/SKILL.md`)
+    );
+}
 
 // The run result of the saved output of one run: the stream-json lines, the
 // error output, the log of the question host, and whether the run stopped
-// at the run time. `answers` are the answers of the case.
+// at the run time or at the first load of the Skill. `answers` are the
+// answers of the case, and `skill` is the name of the edited Skill.
 export function parseClaude(
     output: {
         stream: string;
         stderr: string;
         questions: string;
         timedOut: boolean;
+        stopped?: boolean;
     },
     answers: string[],
+    skill: string,
 ): Parsed {
     if (REFUSAL.test(output.stderr)) {
         return {
@@ -103,32 +143,22 @@ export function parseClaude(
             });
         }
     }
-    const events = output.stream.split("\n").flatMap((line) => {
-        try {
-            return [JSON.parse(line) as ClaudeEvent];
-        } catch {
-            return [];
-        }
-    });
+    const events = readEvents(output.stream);
     const result = events.findLast((event) => event.type === "result");
-    const texts = events.flatMap((event) => {
-        const content =
-            event.type === "assistant" ? event.message?.content : [];
-        return Array.isArray(content)
-            ? content.flatMap((block) =>
-                  block.type === "text" ? [block.text ?? ""] : [],
-              )
-            : [];
-    });
+    const blocks = blocksOf(events);
+    const texts = blocks.flatMap((block) =>
+        block.type === "text" ? [block.text ?? ""] : [],
+    );
     const status = output.timedOut
         ? "timeout"
-        : result && !result.is_error
+        : output.stopped || (result && !result.is_error)
           ? "ended"
           : "failed";
     return {
         status,
         questions,
         lastMessage: result?.result ?? texts.at(-1) ?? "",
+        loaded: blocks.some((block) => loads(block, skill)),
     };
 }
 
@@ -222,7 +252,7 @@ function installHost(job: Job): void {
     const self = import.meta.filename;
     writeFileSync(
         join(job.output, "answers.json"),
-        JSON.stringify(job.case.answers),
+        JSON.stringify(job.answers),
     );
     const hook = [process.execPath, self, "hook", job.output, job.project]
         .map((part) => JSON.stringify(part))
@@ -254,7 +284,7 @@ async function run(job: Job): Promise<Parsed> {
     installHost(job);
     const args = [
         "-p",
-        job.case.prompt,
+        job.prompt,
         "--output-format",
         "stream-json",
         "--verbose",
@@ -276,6 +306,12 @@ async function run(job: Job): Promise<Parsed> {
             env: runEnv(job.env, home),
             timeoutSeconds: job.timeoutSeconds,
             signal: job.signal,
+            stopAt: job.stopAtLoad
+                ? (line) =>
+                      blocksOf(readEvents(line)).some((block) =>
+                          loads(block, job.skill),
+                      )
+                : undefined,
         });
         writeFileSync(join(job.output, "stream.jsonl"), ran.stdout);
         writeFileSync(join(job.output, "stderr.txt"), ran.stderr);
@@ -283,7 +319,8 @@ async function run(job: Job): Promise<Parsed> {
         const questions = existsSync(log) ? readFileSync(log, "utf8") : "";
         return parseClaude(
             { ...ran, stream: ran.stdout, questions },
-            job.case.answers,
+            job.answers,
+            job.skill,
         );
     } finally {
         rmSync(home, { recursive: true, force: true });

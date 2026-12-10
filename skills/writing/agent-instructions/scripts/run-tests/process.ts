@@ -24,9 +24,12 @@ export type Ran = {
     stdout: string;
     stderr: string;
     timedOut: boolean;
+    // True when `stopAt` stopped the command.
+    stopped: boolean;
 };
 
-// Runs `command` and stops it after `timeoutSeconds` or on `signal`.
+// Runs `command` and stops it after `timeoutSeconds`, on `signal`, or at
+// the first stdout line for which `stopAt` gives true.
 export function runTimed(
     command: string,
     args: string[],
@@ -35,10 +38,17 @@ export function runTimed(
         env: Env;
         timeoutSeconds: number;
         signal: AbortSignal;
+        stopAt?: (line: string) => boolean;
     },
 ): Promise<Ran> {
     return new Promise((resolve) => {
-        const ran: Ran = { stdout: "", stderr: "", timedOut: false };
+        const ran: Ran = {
+            stdout: "",
+            stderr: "",
+            timedOut: false,
+            stopped: false,
+        };
+        let checked = 0;
         const child = spawn(command, args, {
             cwd: options.cwd,
             env: options.env,
@@ -47,6 +57,14 @@ export function runTimed(
         });
         child.stdout.setEncoding("utf8").on("data", (data) => {
             ran.stdout += data;
+            const end = ran.stdout.lastIndexOf("\n");
+            if (!options.stopAt || ran.stopped || end < checked) return;
+            const lines = ran.stdout.slice(checked, end).split("\n");
+            checked = end + 1;
+            if (lines.some(options.stopAt)) {
+                ran.stopped = true;
+                child.kill();
+            }
         });
         child.stderr.setEncoding("utf8").on("data", (data) => {
             ran.stderr += data;

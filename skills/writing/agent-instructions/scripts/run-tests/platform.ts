@@ -1,7 +1,6 @@
 // The contract between the engine and a platform file in `../platforms/`,
 // and the form of `run.json`.
 
-import type { Case } from "./cases.ts";
 import type { ErrorBody } from "./errors.ts";
 
 export type Env = Record<string, string | undefined>;
@@ -24,6 +23,8 @@ export type RunResult = {
     status: Status;
     questions: Question[];
     lastMessage: string;
+    // True when the run loaded the edited Skill.
+    loaded: boolean;
 };
 
 // The parser of a platform file gives a run result, or the error that stops
@@ -35,7 +36,13 @@ export type Parsed = RunResult | { error: ErrorBody };
 export type RunRecord = RunResult & { git: GitState | null; project: string };
 
 export type Job = {
-    case: Case;
+    prompt: string;
+    // The answers to the question tool, in order.
+    answers: string[];
+    // The name of the edited Skill.
+    skill: string;
+    // True when the run stops at the first load of the Skill.
+    stopAtLoad: boolean;
     // The project copy, with the edited Skill in the Skill path.
     project: string;
     // An empty folder for the files of the run, outside the project copy.

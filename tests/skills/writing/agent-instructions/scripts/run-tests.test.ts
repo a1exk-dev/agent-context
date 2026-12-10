@@ -127,3 +127,50 @@ describe("run-tests.ts cases", () => {
         expect(error.fix).toMatch(/claude/);
     });
 });
+
+const correctLoad = {
+    skill: "skill",
+    mustLoad: ["Commit my changes."],
+    mustNotLoad: ["Explain this diff."],
+};
+
+// Makes a temporary folder with load.json, project/, and the edited Skill.
+// Gives the path of load.json.
+function loadFile(loadJson: unknown = correctLoad): string {
+    const root = mkdtempSync(join(tmpdir(), "run-tests-"));
+    mkdirSync(join(root, "skill"));
+    writeFileSync(join(root, "skill", "SKILL.md"), "---\nname: skill\n---\n");
+    mkdirSync(join(root, "project"));
+    writeFileSync(join(root, "project", "README.md"), "# A\n");
+    writeFileSync(join(root, "load.json"), JSON.stringify(loadJson));
+    return join(root, "load.json");
+}
+
+describe("run-tests.ts load", () => {
+    it("gives the cause case-file for requests that are not a list", () => {
+        const result = run([
+            "load",
+            loadFile({ ...correctLoad, mustLoad: "Commit my changes." }),
+            "--platform",
+            "claude",
+        ]);
+        expect(result.code).toBe(2);
+        const { error } = JSON.parse(result.stdout);
+        expect(error.cause).toBe("case-file");
+        expect(error.message).toMatch(/mustLoad/);
+        expect(error.fix).toBeTruthy();
+    });
+
+    it("stops with exit code 2 for --model", () => {
+        const result = run([
+            "load",
+            loadFile(),
+            "--platform",
+            "claude",
+            "--model",
+            "haiku",
+        ]);
+        expect(result.code).toBe(2);
+        expect(JSON.parse(result.stdout).error.message).toMatch(/--model/);
+    });
+});
