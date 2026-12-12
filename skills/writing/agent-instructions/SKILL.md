@@ -28,7 +28,7 @@ Each bold term in this section is a technical noun in this skill. When a term is
 - A **warning** is one item in the Warnings part of the end-of-run report. It is not the STE signal word WARNING, which this skill does not use.
 - A **tier** is one position in the sequence of the sources.
 - An **ADR** is an architecture decision record: a file that records one design decision and its cause.
-- **Loading rules** are the rules that a file must obey. If a file does not obey them, one of 3 results occurs. A platform does not load the file, `skills-ref validate` gives an error, or the platform does not read all of the file.
+- **Loading rules** are the rules that let a platform load a file. If a file does not obey them, one of 3 results occurs. A platform does not load the file, `skills-ref validate` gives an error, or the platform does not read all of the file.
 - The **loading reviewer**, the **ASD-STE100 reviewer**, and the **ISO 24495-1 reviewer** are the 3 reviewer subagents.
 - The **review target** is the Agent instructions that one self-check examines. For a Skill, the review target is the Markdown files in the folder of that Skill.
 - The **self-check** is the review of the changed sections by one reviewer subagent of each class for each file, in a maximum of 2 rounds.

@@ -331,7 +331,7 @@ After the model line, give only these lines. Do not give the work to a subagent.
 
 ## After the reader test: the output tests and the load test
 
-Start these steps only after a reader-test round passes. An output test or a load test costs more than a reader test. Run these tests only on text that a reader understands.
+Until a reader-test round passes, do not start these steps. An output test or a load test costs more than a reader test. Run these tests only on text that a reader understands.
 
 For a list file, select no output test and no load test. When each changed file is a list file, do none of these steps. Then write the end-of-run report.
 
@@ -359,14 +359,14 @@ A blocking problem is one of these problems that you did not correct:
 - A confirmed wrong step in a reader-test round.
 - An output test or a load test that failed in its last run.
 
-At a limit, each blocking problem stays open. Do not do more rounds or test runs for it. Do all other checks of the change first.
+At a limit, each blocking problem stays open. Do not do more rounds or test runs for it. Before you ask the user about the blocking problems, do all other checks of the change.
 
-When no user can answer the question, do not ask it. Examples are a session where you are a subagent, and an output test of this skill. Put the question, its blocking problems, and its 3 answers in the end-of-run report. Do not write in the report that the change passed.
+When no user can answer a question, do not ask the user about the blocking problems. Examples are a session where you are a subagent, and an output test of this skill. Put the question of step 1 below, its blocking problems, and its 3 answers in the end-of-run report. Do not write in the report that the change passed.
 
 When a user can answer the question, do these steps:
 
 1. Ask the user one question. In the text of the question, give each blocking problem: its check, its file, and its text in quotation marks or its failed test. Put the problems before the answers. Give these 3 answers:
-   - Correct again: Correct each blocking problem. Then examine the corrected text with new rounds and test runs. The same limits are applicable to them.
+   - Correct again: Correct each blocking problem. Then examine the corrected text with new rounds and test runs. Count the new rounds and test runs from 0. Use the limits of the table in this section.
    - Accept with a warning: Put each blocking problem in a warning.
    - Stop the change: Do not change a file again. In the Summary part of the end-of-run report, write that the user stopped the change.
 2. Do the action of the answer. Then write the end-of-run report.
