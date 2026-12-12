@@ -4,9 +4,9 @@
 - For each system design decision, examine SOLID. Use composition, not inheritance.
 - Design the code and its tests for standard use, and for the failures that production inputs, dependencies, or code paths can cause. Do not design for failures that only test code can cause.
 
-# Human communication
+# Before you write text that a human reads
 
-- Before you write text that a human reads (chat messages, questions, reports, code comments, and documents for persons), use the Skill tool with the human-communication Skill. If your platform has no Skill tool, read its SKILL.md.
+- Before you write text that a human reads, use the Skill tool to load the human-communication Skill. This text includes chat messages, questions, reports, code comments, and documents for persons. If your platform has no Skill tool, read `.agents/skills/human-communication/SKILL.md`.
 
 # Knowledge
 

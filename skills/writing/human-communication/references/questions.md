@@ -129,7 +129,7 @@ This example shows the first 2 questions of a numbered list with answer options:
    - info (Recommended): writes starts, stops, and errors. The log file stays small.
    - debug: also writes each retry. The log file gets large quickly.
 2. Q2 of 3: Which file does the logger write to?
-   Where we are: the logger needs a target for its lines.
+   Where we are: the logger needs a log file for its lines.
    Example: with logs/app.log, the lines stay after a restart.
    - logs/app.log (Recommended): keeps the lines in a file in the project.
    - stdout: shows the lines in the terminal and keeps no file.
