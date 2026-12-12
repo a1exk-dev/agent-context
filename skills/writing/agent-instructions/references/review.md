@@ -329,55 +329,17 @@ Write your model line as line 1 of your last message.
 After the model line, give only these lines. Do not give the work to a subagent.
 ```
 
-## After the reader test: the output tests and the manual checks
+## After the reader test: the output tests and the load test
 
-Start these steps only after a reader-test round passes. An output test or a manual check costs more than a reader test. Run these tests only on text that a reader understands.
+Start these steps only after a reader-test round passes. An output test or a load test costs more than a reader test. Run these tests only on text that a reader understands.
 
-Select no output test, no load test, and no manual check for a list file. When each changed file is a list file, do none of these steps. Then write the end-of-run report.
+For a list file, select no output test and no load test. When each changed file is a list file, do none of these steps. Then write the end-of-run report.
 
-1. Find the output tests, the load test, and the manual checks of each changed file in the project. A project often keeps the tests of a Skill in a folder with a `README.md` file, for example `tests/skills/<category>/<name>/`. If the project has no output test and no manual check for the changed files, the reader test is enough. Then write the end-of-run report.
-2. Select the touched output tests. An output test is touched when one of its statements examines the result of a new or changed rule. Read each statement to decide. If you are not sure, select the test.
-3. Select the touched manual checks. A manual check is touched when a new or changed rule changes its human path. Read the setup and the pass criteria of each check to decide. If you are not sure, select the check.
-4. If the change makes a new human path that no manual check examines, add a manual check for that path. Write its setup and its pass criteria in the form of the other manual checks of the project. Then select the new check.
-5. For each selected test, record the new or changed rule that it examines. The end-of-run report gives these rules.
-6. Run only the selected output tests. Give their identifiers to the runner of the project, for example with `--ids 3,7`. Do not run all output tests, because the full set costs too many tokens for one change. Run each test as the `README.md` of the tests tells you. Then grade each test as that `README.md` tells you. Also obey these rules:
-   - Run the output tests, the load test, and the manual checks only on your platform. Do not install a different platform for these tests.
-   - When the runner of the project cannot start your platform, add your platform to the runner. Also add your platform to each script that grades the tests. Then run the selected tests.
-   - When the runner accepts a model and an effort, give your model and your effort to the runner. Find these values as items 1 and 2 of "When you find the model and the effort for a headless run" tell you. Do not give a value that you cannot find.
-   - Start each subagent that grades a test as "When you start a subagent" tells you. Also start each confirmer of a grade in this way.
-7. Run the load test only when the change edits the `description` of a Skill. Only the `description` changes the result of the load test.
-8. Run each selected manual check 1 time, as "When you run a manual check" tells you.
-9. When a test fails, correct the text one time. Then do these checks on the text that the correction changed:
+1. Make a temporary folder outside the project. For each new or changed rule, write one case. When the edit changes a `description`, write the load requests. Run the cases and the load requests with the engine of this skill. Delete the temporary folder after the end-of-run report. Do these actions as `references/temporary-tests.md` tells you.
+2. When a test fails, correct the text one time. Then do these checks on the text that the correction changed:
    - If you did fewer than 2 review rounds, do 1 review round. If not, do the steps in "After the last review round".
    - If you did fewer than 2 reader-test rounds, do 1 reader-test round. If not, add a warning that tells that no reader examined this text.
-10. Then run only the failed tests again. Do not run a test again when it passed. After a correction for a failed manual check, run that check 2 times. The check passes only when it passes in the 2 runs.
-11. If a test fails again, do not correct the text again. The failed test stays open as a blocking problem. An output test runs a maximum of 2 times. A manual check runs a maximum of 3 times.
-
-### When you run a manual check
-
-In a manual check, you are the test driver, not the user. The test driver starts the session, sends the request of the check, and gives the answers that the check gives. Answer only the questions of the test session, and only with these answers.
-
-Do not run a manual check in these 2 cases. Put the check in a warning, and write that the user must run it.
-
-- You cannot start an interactive session, for example because `tmux` or the command of the agent is not available.
-- A pass criterion examines the user interface as the user sees it, for example the color or the layout of a dialog. The screen text of `tmux` does not show these items.
-
-Do these steps for each run of a manual check:
-
-1. Make a copy of the test project in a new folder that is not in the project, for example with `mktemp -d`. Make the setup of the check in that copy, as the `README.md` of the tests tells you.
-2. Start the agent in a new `tmux` session in the copy:
-
-   ```sh
-   tmux new-session -d -s <session name> -x 200 -y 50 -c <copy folder> '<agent command>'
-   ```
-
-3. Send the request of the check with `tmux send-keys -t <session name> '<request>' Enter`.
-4. Read the screen with `tmux capture-pane -p -t <session name>`. Read the screen again until the agent asks a question or stops.
-5. Save the screen text to the screen-text file in the round folder. At the first save, make a new file. At each later save, add the text to the end of that file.
-6. When the agent asks a question, send the answer of the check with `tmux send-keys -t <session name> '<answer>' Enter`. Then do step 4 again.
-7. Compare the result with each pass criterion of the check. When a pass criterion gives a file or Git data, examine the copy.
-8. Stop the session with `tmux kill-session -t <session name>`.
-9. Record the evidence: the check, the result of each pass criterion, and the path of the screen-text file. If the change has a pull request and the user gives approval, add the evidence to the pull request. In the other cases, give the evidence in the end-of-run report.
+3. If a test fails again, do not correct the text again. The failed test stays open as a blocking problem.
 
 ## When a blocking problem stays open at a limit
 
@@ -387,15 +349,14 @@ The budget of a change is a number of rounds and test runs, not a number of toke
 |---|---|
 | Review rounds | 2 |
 | Reader-test rounds | 2 |
-| Corrections for a failed output test or manual check | 1 |
+| Corrections for a failed output test or load test | 1 |
 | Runs of one output test | 2 |
-| Runs of one manual check | 3 |
 
 A blocking problem is one of these problems that you did not correct:
 
 - A confirmed blocking finding in the changed text.
 - A confirmed wrong step in a reader-test round.
-- An output test or a manual check that failed in its last run.
+- An output test or a load test that failed in its last run.
 
 At a limit, each blocking problem stays open. Do not do more rounds or test runs for it. Do all other checks of the change first.
 

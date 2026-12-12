@@ -19,8 +19,8 @@ The job stops with one report. Use this template. Do not write a part that has n
 ## Warnings
 - <One item for each warning that is applicable.>
 
-## Output tests and manual checks
-- <Test>: <passed, failed, or not run> - "<the new or changed rule that the test examines>"
+## Output tests and load tests
+- <Case>: <passed, failed, or not run> - "<the new or changed rule that the case examines>"
 
 ## Extraction candidates
 - <Section> → <recommended file>. Pointer: "<pointer>"
@@ -39,7 +39,6 @@ In the Warnings part, add one item for each of these warnings that is applicable
 - In the edit job, each pointer in an unchanged part that does not give the condition to read its target. The pointer list of the check script gives each sentence that names a file path.
 - Each problem from the reader test that you cannot correct.
 - In the edit job, each problem that you find in an unchanged part of a file that you change. Give its text in quotation marks and its rule. Do not correct it.
-- Each selected manual check that you did not run, with its cause. Write that the user must run it.
 - Each new or changed rule that no tested quote of a reader task is from. Write that no reader task tested these rules.
 - Each text that only the check script examined: the text that a correction after review round 2 changed. When you did 2 review rounds, also give the text that each later correction changed. Write that no reviewer examined these texts. If no reader examined a text, write that no reviewer or reader examined it.
 - Each text that a correction of an unclear part after the last reader-test round changed. Write that no reader examined these texts.
@@ -56,6 +55,7 @@ In the Warnings part, add one item for each of these warnings that is applicable
 - A Skill folder that a target platform does not load, with that platform.
 - In the edit job, a Skill that has no `agents/openai.yaml`, with the full text of the recommended file.
 - Each check whose model line gives a different model or effort. When you write this item, find these checks in "When a subagent gives its model line" in `references/review.md`. Then give one line for each check: the check, your value, and the value of the check. Write that the findings of the check stay.
+- An exit code 2 of the engine of `references/temporary-tests.md` that stopped the temporary tests, with the cause and the fix of the error. Write that only the reader test examined the edit.
 
 Obey these rules for the moved text and the extraction candidates:
 
@@ -66,6 +66,6 @@ Obey these rules for the moved text and the extraction candidates:
 - A reviewer other than the loading reviewer can tell you to move text in an unchanged part. Then find the section of that text. If "When you recommend text to move" in `references/loading-rules.md` gives that section, add it to the Extraction candidates part.
 - Use the heading of each section as the name of its extraction candidate.
 
-In the Output tests and manual checks part, give each output test and each manual check that you selected. Give the rule that each test examines, in quotation marks. For a manual check, also give the evidence that "When you run a manual check" in `references/review.md` tells you to record.
+In the Output tests and load tests part, give one line for each case. When the edit has a load test, also give one line for the load test. Give the rule that each case examines, in quotation marks.
 
 In the last part, give each base-list term that has a different meaning in the glossary.
