@@ -12,5 +12,5 @@
         "allowImportingTsExtensions": true
     },
     "include": ["scripts", "skills/*/*/scripts", "tests", "vitest.config.ts"],
-    "exclude": ["tests/**/project", "tests/**/fixtures"]
+    "exclude": ["tests/**/fixtures"]
 }

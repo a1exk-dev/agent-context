@@ -4,7 +4,7 @@
 // The project of the runs was not a Git repository, so the `git` value in
 // each log is an example value. The `load-*` folders hold load runs: the
 // engine stopped `load-read` at the read of the Skill, and `load-skill`
-// comes from the harness in `tests/skills/platform/`.
+// comes from the old test harness of this repository.
 
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";

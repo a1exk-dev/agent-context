@@ -1,5 +1,0 @@
-{"synthetic": "SYNTHETIC FIXTURE. Written by hand from the Codex source schema (openai/codex at ba6b138, codex-rs/exec/src/exec_events.rs and codex-rs/history/src/rollout_payload.rs). No real Codex run made this file, because the test container has no Codex install and no Codex login."}
-{"type":"thread.started","thread_id":"019ae5f2-7c3a-7d41-9b8e-3f2a1c0d4e5f"}
-{"type":"turn.started"}
-{"type":"error","message":"You've hit your usage limit. Try again at 4:12 PM."}
-{"type":"turn.failed","error":{"message":"You've hit your usage limit. Try again at 4:12 PM."}}

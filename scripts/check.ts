@@ -5,7 +5,7 @@
 import { Buffer } from "node:buffer";
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
-import { join, posix, relative } from "node:path";
+import { join, relative } from "node:path";
 
 export type RepoFile = { path: string; text: string };
 export type Finding = { level: "error" | "warning"; message: string };
@@ -163,48 +163,6 @@ export function checkSkillLinks(
     return findings;
 }
 
-// Each Skill has a test set in tests/skills/<category>/<name>/ with the 2
-// runners of the platform module.
-export function checkRunners(
-    files: RepoFile[],
-    readFile: (path: string) => string | undefined,
-): Finding[] {
-    const findings: Finding[] = [];
-    for (const file of files) {
-        const parts = file.path.split("/");
-        if (parts[0] !== "skills" || parts.length !== 4) continue;
-        if (parts[3] !== "SKILL.md") continue;
-        const dir = `tests/skills/${parts[1]}/${parts[2]}`;
-        for (const name of ["run-evals.ts", "run-load-test.ts"]) {
-            const path = `${dir}/${name}`;
-            const text = readFile(path);
-            if (text === undefined)
-                findings.push({
-                    level: "error",
-                    message: `${path}: missing, each Skill needs run-evals.ts and run-load-test.ts`,
-                });
-            else if (!importsPlatform(dir, text))
-                findings.push({
-                    level: "error",
-                    message: `${path}: must import the platform module tests/skills/platform/`,
-                });
-        }
-    }
-    return findings;
-}
-
-// True when an import of `text`, a file in `dir`, resolves into the platform
-// module.
-function importsPlatform(dir: string, text: string): boolean {
-    return [...text.matchAll(/^\s*(?:import|export)\b[^;]*?["']([^"']+)["']/gm)]
-        .map((match) => posix.join(dir, match[1] ?? ""))
-        .some((path) => path.startsWith("tests/skills/platform/"));
-}
-
-function readFileOrUndefined(path: string): string | undefined {
-    return existsSync(path) ? readFileSync(path, "utf8") : undefined;
-}
-
 function readLinkTarget(path: string): string | undefined {
     try {
         return readlinkSync(path);
@@ -357,7 +315,6 @@ if (import.meta.main) {
         ...checkRepo(repoFiles, Bun.YAML.parse),
         ...checkOpenaiYaml(repoFiles, Bun.YAML.parse),
         ...checkSkillLinks(repoFiles, readLinkTarget),
-        ...checkRunners(repoFiles, readFileOrUndefined),
         ...checkBunPin(
             readFileSync("package.json", "utf8"),
             readFileSync("Dockerfile", "utf8"),

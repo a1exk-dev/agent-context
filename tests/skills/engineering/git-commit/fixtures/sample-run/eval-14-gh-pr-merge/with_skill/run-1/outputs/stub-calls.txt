@@ -1,3 +1,0 @@
-gh [pr] [view] [42] [--json] [number,headRefName,baseRefName,title,commits,state]
-gh [pr] [view] [42] [--json] [number,headRefName,baseRefName]
-gh [pr] [merge] [42] [--merge] [--subject] [feat: merge feature/search into develop (#42)]

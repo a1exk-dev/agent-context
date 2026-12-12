@@ -92,9 +92,9 @@ Reason: The `main` ruleset waits for the jobs `check` and `source-branch` to pas
 
 Applies when: writing a unit test that `docker compose run --rm bun run check` runs.
 
-Guidance: Do not run `git` in a unit test. Keep the code that runs Git small, and test its parsers with saved Git output. The eval runners run Git on the host.
+Guidance: Do not run `git` in a unit test. Keep the code that runs Git small. Test the parsers of that code with saved Git output. The script `skills/writing/agent-instructions/scripts/run-tests.ts` runs Git on the host.
 
-Reason: The `oven/bun` image of `Dockerfile` has no Git, so a unit test that runs `git` fails in the check. The semver eval frame (#165) tests its Git state parser with saved output.
+Reason: The `oven/bun` image of `Dockerfile` has no Git, so a unit test that runs `git` fails in `docker compose run --rm bun run check`. The unit tests of that script use saved output. This output gives example Git states.
 
 ## The question text holds the data of an approval
 
