@@ -48,7 +48,7 @@ If `SKILL.md` of this skill is not in your context window, read it before you us
 
 1. Make the temporary folder with `mktemp -d`. Do not make the temporary folder in the project. Do not make the temporary folder below a folder that has a `skills` folder in `.claude`, `.agents`, or `.opencode`. OpenCode reads the Skills of each parent folder.
 2. Make the folder `<temporary folder>/attempt-1/cases/`.
-3. Write one case for each new or changed rule of the edit. If the edit has more new or changed rules than the `Cases per edit` value, let one case examine 2 or more rules. Do not write more cases than that value.
+3. Write one case for each new or changed rule of the edit. A `description` is not a rule for this step. When the edit changes only a `description`, write no case, because the load test examines the `description`. If the edit has more new or changed rules than the `Cases per edit` value, let one case examine 2 or more rules. Do not write more cases than that value.
 4. A case can use only `node`, the program of the platform, and the tools that the edited Skill needs in a run. If a rule needs a different tool, write no case for that rule. Examples are `gh` and a remote repository. Add a warning that gives the rule. Do not use a fake tool, `tmux`, or the network in a case. Then each case runs the same way in each environment.
 5. Add a warning for each new or changed rule that no case examines. Write that only the reader test examined that rule.
 6. For each case, write the case file and the start project. Put in the start project only the files that the case needs. The engine copies the start project to the project copy. Then the engine puts the edited Skill in the Skill folder of the platform in the project copy.
@@ -221,7 +221,7 @@ After the model line, give only these lines. Do not give the work to a subagent.
 
 ## When you write the end-of-run report
 
-Give one line for each case in the part of the report for the output tests. If the edit has a load test, also give one line for the load test. Use this form: `<case name>: <passed, failed, or not run> - "<rule>"`.
+Give one line for each case in the part of the report for the output tests. If the edit has a load test, also give one line for the load test. Use this form: `<case name>: <passed, failed, or not run> - "<rule 1>" "<rule 2>"`. Give each rule of the case in a different pair of quotation marks. In the line of the load test, write `load test` in the place of the case name. Write the `description` in quotation marks in the place of the rules.
 
 ## After the end-of-run report
 

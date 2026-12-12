@@ -331,16 +331,16 @@ After the model line, give only these lines. Do not give the work to a subagent.
 
 ## After the reader test: the output tests and the load test
 
-Start these steps only after a reader-test round passes. An output test or a load test costs more than a reader test. Run these tests only on text that a reader understands.
+Until a reader-test round passes, do not start these steps. An output test or a load test costs more than a reader test. Run these tests only on text that a reader understands.
 
-For a list file, select no output test and no load test. When each changed file is a list file, do none of these steps. Then write the end-of-run report.
+For a list file, select no output test and no load test. When each changed file is a list file, do none of these steps. If no blocking problem stays open at a limit, write the end-of-run report.
 
-1. Make a temporary folder outside the project. For each new or changed rule, write one case. When the edit changes a `description`, write the load requests. Run the cases and the load requests with the engine of this skill. Delete the temporary folder after the end-of-run report. Do these actions as `references/temporary-tests.md` tells you.
-2. When a test fails, correct the text one time. Then do these checks on the text that the correction changed:
+1. Make a temporary folder outside the project. For each new or changed rule, write one case. When the edit changes a `description`, write the load requests. For this step, a `description` is not a rule: an edit of only a `description` gets the load test and no case. Run the cases and the load requests with the engine of this skill. Delete the temporary folder after the end-of-run report. Do these actions as `references/temporary-tests.md` tells you.
+2. When a test fails, correct the text. Do a maximum of `Runs per case` minus 1 corrections for each test. Then do these checks on the text that the correction changed:
    - If you did fewer than 2 review rounds, do 1 review round. If not, do the steps in "After the last review round".
    - If you did fewer than 2 reader-test rounds, do 1 reader-test round. If not, add a warning that tells that no reader examined this text.
 3. After the checks of step 2, run the failed tests again in the next attempt, as "When a case or the load test fails" in `references/temporary-tests.md` tells you.
-4. If a test fails again, do not correct the text again. The failed test stays open as a blocking problem.
+4. When a test fails after `Runs per case` minus 1 corrections, do not correct the text again. The failed test stays open as a blocking problem.
 
 ## When a blocking problem stays open at a limit
 
@@ -350,7 +350,7 @@ The budget of a change is a number of rounds and test runs, not a number of toke
 |---|---|
 | Review rounds | 2 |
 | Reader-test rounds | 2 |
-| Corrections for a failed output test or load test | 1 |
+| Corrections for a failed output test or load test | The `Runs per case` value minus 1, for each test |
 | Runs of one output test or load test | The `Runs per case` value, as `references/temporary-tests.md` tells you |
 
 A blocking problem is one of these problems that you did not correct:
@@ -359,14 +359,16 @@ A blocking problem is one of these problems that you did not correct:
 - A confirmed wrong step in a reader-test round.
 - An output test or a load test that failed in its last run.
 
-At a limit, each blocking problem stays open. Do not do more rounds or test runs for it. Do all other checks of the change first.
+At a limit, each blocking problem stays open. Do not do more rounds or test runs for it. Before you ask the user about the blocking problems, do all other checks of the change.
 
-When no user can answer the question, do not ask it. Examples are a session where you are a subagent, and an output test of this skill. Put the question, its blocking problems, and its 3 answers in the end-of-run report. Do not write in the report that the change passed.
+When each changed file is a list file, do step 11 of `SKILL.md` for each blocking problem that stays open at a limit.
+
+When no user can answer a question, do not ask the user about the blocking problems. Examples are a session where you are a subagent, and an output test of this skill. Put the question of step 1 below, its blocking problems, and its 3 answers in the end-of-run report. Do not write in the report that the change passed.
 
 When a user can answer the question, do these steps:
 
 1. Ask the user one question. In the text of the question, give each blocking problem: its check, its file, and its text in quotation marks or its failed test. Put the problems before the answers. Give these 3 answers:
-   - Correct again: Correct each blocking problem. Then examine the corrected text with new rounds and test runs. The same limits are applicable to them.
+   - Correct again: Correct each blocking problem. Then examine the corrected text with new rounds and test runs. Count the new rounds and test runs from 0. Use the limits of the table in this section.
    - Accept with a warning: Put each blocking problem in a warning.
    - Stop the change: Do not change a file again. In the Summary part of the end-of-run report, write that the user stopped the change.
 2. Do the action of the answer. Then write the end-of-run report.
