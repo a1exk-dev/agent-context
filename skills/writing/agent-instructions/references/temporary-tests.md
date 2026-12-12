@@ -221,7 +221,7 @@ After the model line, give only these lines. Do not give the work to a subagent.
 
 ## When you write the end-of-run report
 
-Give one line for each case in the part of the report for the output tests. If the edit has a load test, also give one line for the load test. Use this form: `<case name>: <passed, failed, or not run> - "<rule>"`.
+Give one line for each case in the part of the report for the output tests. If the edit has a load test, also give one line for the load test. Use this form: `<case name>: <passed, failed, or not run> - "<rule 1>" "<rule 2>"`. Give each rule of the case in a different pair of quotation marks. In the line of the load test, write `load test` in the place of the case name. Write the `description` in quotation marks in the place of the rules.
 
 ## After the end-of-run report
 

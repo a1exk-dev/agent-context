@@ -20,7 +20,7 @@ The job stops with one report. Use this template. Do not write a part that has n
 - <One item for each warning that is applicable.>
 
 ## Output tests and load tests
-- <Case>: <passed, failed, or not run> - "<the new or changed rule that the case examines>"
+- <Case>: <passed, failed, or not run> - "<rule 1>" "<rule 2>"
 
 ## Extraction candidates
 - <Section> → <recommended file>. Pointer: "<pointer>"
@@ -55,7 +55,7 @@ In the Warnings part, add one item for each of these warnings that is applicable
 - A Skill folder that a target platform does not load, with that platform.
 - In the edit job, a Skill that has no `agents/openai.yaml`, with the full text of the recommended file.
 - Each check whose model line gives a different model or effort. When you write this item, find these checks in "When a subagent gives its model line" in `references/review.md`. Then give one line for each check: the check, your value, and the value of the check. Write that the findings of the check stay.
-- An exit code 2 of the engine of `references/temporary-tests.md` that stopped the temporary tests, with the cause and the fix of the error. Write that only the reader test examined the edit.
+- An exit code 2 of the engine of `references/temporary-tests.md` that stopped the temporary tests. Give the `cause`, the `message`, and the `fix` that the engine gives. Write that only the reader test examined the text that you edited.
 
 Obey these rules for the moved text and the extraction candidates:
 
@@ -66,6 +66,6 @@ Obey these rules for the moved text and the extraction candidates:
 - A reviewer other than the loading reviewer can tell you to move text in an unchanged part. Then find the section of that text. If "When you recommend text to move" in `references/loading-rules.md` gives that section, add it to the Extraction candidates part.
 - Use the heading of each section as the name of its extraction candidate.
 
-In the Output tests and load tests part, give one line for each case. When the edit has a load test, also give one line for the load test. Give the rule that each case examines, in quotation marks.
+In the Output tests and load tests part, give one line for each case. When you wrote load requests, also give one line for the load test. In the line of a case, write each new or changed rule that the case examines in its own quotation marks.
 
 In the last part, give each base-list term that has a different meaning in the glossary.
