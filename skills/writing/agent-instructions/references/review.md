@@ -339,7 +339,8 @@ For a list file, select no output test and no load test. When each changed file 
 2. When a test fails, correct the text one time. Then do these checks on the text that the correction changed:
    - If you did fewer than 2 review rounds, do 1 review round. If not, do the steps in "After the last review round".
    - If you did fewer than 2 reader-test rounds, do 1 reader-test round. If not, add a warning that tells that no reader examined this text.
-3. If a test fails again, do not correct the text again. The failed test stays open as a blocking problem.
+3. After the checks of step 2, run the failed tests again in the next attempt, as "When a case or the load test fails" in `references/temporary-tests.md` tells you.
+4. If a test fails again, do not correct the text again. The failed test stays open as a blocking problem.
 
 ## When a blocking problem stays open at a limit
 
@@ -350,7 +351,7 @@ The budget of a change is a number of rounds and test runs, not a number of toke
 | Review rounds | 2 |
 | Reader-test rounds | 2 |
 | Corrections for a failed output test or load test | 1 |
-| Runs of one output test | 2 |
+| Runs of one output test or load test | The `Runs per case` value, as `references/temporary-tests.md` tells you |
 
 A blocking problem is one of these problems that you did not correct:
 
