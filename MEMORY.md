@@ -94,7 +94,7 @@ Applies when: writing a unit test that `docker compose run --rm bun run check` r
 
 Guidance: Do not run `git` in a unit test. Keep the code that runs Git small. Test the parsers of that code with saved Git output. The script `skills/writing/agent-instructions/scripts/run-tests.ts` runs Git on the host.
 
-Reason: The `oven/bun` image of `Dockerfile` has no Git, so a unit test that runs `git` fails in `docker compose run --rm bun run check`. The unit tests of that script use saved output. This output gives example Git states.
+Reason: The `oven/bun` image of `Dockerfile` has no Git, so a unit test that runs `git` fails in `docker compose run --rm bun run check`. The unit tests of `skills/writing/agent-instructions/scripts/run-tests.ts` read saved platform output from `tests/skills/writing/agent-instructions/scripts/fixtures/`. Some of these files also give a saved Git state: HEAD and the `git status --porcelain` lines.
 
 ## The question text holds the data of an approval
 
