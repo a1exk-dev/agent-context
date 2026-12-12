@@ -7,7 +7,6 @@ import {
     checkInstructions,
     checkOpenaiYaml,
     checkRepo,
-    checkRunners,
     checkSkillLinks,
 } from "../../scripts/check.ts";
 
@@ -390,46 +389,6 @@ describe("checkSkillLinks", () => {
             { path: "rules/writing/bar.md", text: "" },
         ];
         expect(checkSkillLinks(files, readLink({}))).toEqual([]);
-    });
-});
-
-describe("checkRunners", () => {
-    const foo = { path: "skills/writing/foo/SKILL.md", text: "" };
-    const dir = "tests/skills/writing/foo";
-    const runner = 'import { loadTestMain } from "../../platform/loops.ts";\n';
-    const readFile = (files: Record<string, string>) => (path: string) =>
-        files[path];
-
-    it("passes a Skill with 2 runners that import the platform module", () => {
-        const files = {
-            [`${dir}/run-evals.ts`]: runner,
-            [`${dir}/run-load-test.ts`]: runner,
-        };
-        expect(checkRunners([foo], readFile(files))).toEqual([]);
-    });
-
-    it("fails a Skill without a runner", () => {
-        const files = { [`${dir}/run-evals.ts`]: runner };
-        expect(checkRunners([foo], readFile(files))).toEqual([
-            {
-                level: "error",
-                message: `${dir}/run-load-test.ts: missing, each Skill needs run-evals.ts and run-load-test.ts`,
-            },
-        ]);
-    });
-
-    it("fails a runner that does not import the platform module", () => {
-        const files = {
-            [`${dir}/run-evals.ts`]:
-                'import { run } from "./eval-lib.ts";\n// "../../platform/loops.ts"\n',
-            [`${dir}/run-load-test.ts`]: runner,
-        };
-        expect(checkRunners([foo], readFile(files))).toEqual([
-            {
-                level: "error",
-                message: `${dir}/run-evals.ts: must import the platform module tests/skills/platform/`,
-            },
-        ]);
     });
 });
 

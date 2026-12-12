@@ -1,6 +1,6 @@
 // The parser of the Codex platform file. No Codex CLI was in the session,
 // so each fixture is hand-made from the `codex exec --json` event schema of
-// the harness in `tests/skills/platform/codex.ts`. Each fixture folder holds
+// the old test harness of this repository. Each fixture folder holds
 // the events of all turns and the log of the Git state before each answer.
 // The `git` values in the logs are example values.
 

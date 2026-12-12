@@ -1,1 +1,0 @@
-["pr","list","--base","develop","--state","open","--json","number,headRefName,mergeable,url"]

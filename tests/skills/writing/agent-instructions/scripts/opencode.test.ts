@@ -1,8 +1,8 @@
 // The parser of the OpenCode 2 platform file. Each fixture folder holds
 // `sessions.json`, the exports of the root session and of its child
 // sessions, and `replies.jsonl`, the log of the question host. The export
-// in `load-skill` is the saved OpenCode output `skill-tool.json` of
-// `tests/skills/platform/fixtures/opencode/`. No OpenCode install was
+// in `load-skill` is the saved OpenCode output `skill-tool.json` of the old
+// test harness of this repository. No OpenCode install was
 // available, so the other folders are hand-made with the same export form.
 
 import { existsSync, mkdtempSync, readFileSync } from "node:fs";
