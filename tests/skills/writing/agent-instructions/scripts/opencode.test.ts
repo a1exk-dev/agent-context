@@ -3,7 +3,10 @@
 // sessions, and `replies.jsonl`, the log of the question host. The export
 // in `load-skill` is the saved OpenCode output `skill-tool.json` of the old
 // test harness of this repository. No OpenCode install was
-// available, so the other folders are hand-made with the same export form.
+// available, so the other folders, except `progress`, are hand-made with the
+// same export form.
+// The `progress` folder holds the exports of a real run with a subagent
+// (OpenCode v2.5.1), without the `native` fields of the provider.
 
 import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -48,6 +51,7 @@ describe("parseOpenCode", () => {
                     },
                 },
             ],
+            progress: [],
             lastMessage: "I kept README.md and made no changes.",
             loaded: false,
         });
@@ -64,8 +68,22 @@ describe("parseOpenCode", () => {
                     git: null,
                 },
             ],
+            progress: [],
             lastMessage: "The subagent kept docs/old.md.",
             loaded: false,
+        });
+    });
+
+    it("gives each other text of the root session as progress, without the text of a child session", () => {
+        const parsed = parseOpenCode(output("progress"), "skill");
+        expect(parsed).toMatchObject({
+            status: "ended",
+            progress: [
+                "I start the check now.",
+                "Subagent launched; waiting for its result.",
+                "The subagent is done.",
+            ],
+            lastMessage: "`ls` output: a.txt",
         });
     });
 });

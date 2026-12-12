@@ -121,6 +121,7 @@ export function parseOpenCode(
     return {
         status: statusOf({ ...output, ended: outcome === "succeeded" }),
         questions,
+        progress: texts.slice(0, -1),
         lastMessage: texts.at(-1) ?? "",
         loaded: sessions.some((session) => loads(session, skill)),
     };

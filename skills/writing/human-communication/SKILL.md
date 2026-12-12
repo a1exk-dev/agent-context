@@ -28,13 +28,15 @@ This skill tells you how to write text that a human reads. The text is clear on 
 2. Read `references/plain-language.md` in the folder of this skill. It gives the plain-language rules for the result, the details, and the structure.
 3. If the project has a glossary, read the glossary.
 
+Read each reference file of this skill in a separate tool call. When one call reads 2 or more files, the tool can cut the middle of the output.
+
 ## While you write text that a human reads
 
 - Obey the rules of the 2 reference files while you write. Do not read your text again for a check before the human sees it. Start no subagent to review your text. A second read makes each answer slower, and the rules already apply while you write.
 - Use the glossary term for each item that the glossary has. Do not use a word that the glossary tells you to avoid.
 - Agents break these rules of the reference files most often. Obey them also in short status sentences and in the final message:
   - Give each sentence and each clause its actor as the subject. Write "I did not commit the file", not "The file is not committed". Write "When a Job starts at midnight", not "When a Job is set for midnight". Also do not write "get" with a past participle, for example "Long lines get cut".
-  - Use one word for each item in the full text, also in lists, steps, and summaries. When you name an item again, use the same word. For example, do not write "the project" and then "the repository", "the function" and then "the code", or "the SQLite file" and then "the database file".
+  - Use one word for each item in the full text, also in lists, steps, and summaries. The full text is all text of the session: each question, each progress line, each document for persons, and the final message. Before your first question, select one word for each item of the task. Use that word in the full text. When you name an item again, use the same word. For example, do not write "the project" and then "the repository", "the function" and then "the code", or "the SQLite file" and then "the database file". When Q2 says "the pointer text", also write "the pointer text" in the final message, not "the section".
   - When the code names the item, use the word of the code each time. For example, write "the delay" for `DELAY_MS` in each sentence, also in a sentence that says how the delay grows.
   - Write "it" only when the sentence has one noun that "it" can refer to. Else write the noun again. For example, write "`runDue` keeps the Job after the Job runs", not "after it runs".
   - Write no "should", "may", "might", "would", or "could". Write "will" for an expected result and "can" for a possibility.
@@ -159,7 +161,7 @@ Find the pointer targets in the root folder of the project:
 3. Else, each of the 2 files that the project has is a pointer target.
 4. When the project has neither file, the pointer targets are 2 new files. `AGENTS.md` gets the pointer text. `CLAUDE.md` gets only the line `@AGENTS.md`.
 
-A pointer target that already holds the sentence of the pointer text needs no edit. When no pointer target needs an edit, do not offer the pointer text. Offer the pointer text only in the setup.
+A pointer target that already holds the first sentence below the heading of the pointer text needs no edit. When no pointer target needs an edit, do not offer the pointer text. Offer the pointer text only in the setup.
 
 ### When a human can answer the setup questions
 

@@ -22,6 +22,9 @@ export type Status = "ended" | "timeout" | "failed";
 export type RunResult = {
     status: Status;
     questions: Question[];
+    // Each other text of the main agent to the user, except the last
+    // message, in run sequence. The text of a subagent stays out.
+    progress: string[];
     lastMessage: string;
     // True when the run loaded the edited Skill.
     loaded: boolean;

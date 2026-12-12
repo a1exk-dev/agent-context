@@ -55,14 +55,15 @@ function loads(event: CodexEvent, skill: string): boolean {
     );
 }
 
-// The turns of the events: the last agent message of each turn, and
-// whether the turn completed.
+// The turns of the events: the last agent message of each turn, the other
+// agent messages of the turn, and whether the turn completed.
 function turnsOf(events: CodexEvent[]) {
-    const turns: { text: string; completed: boolean }[] = [];
+    const turns: { text: string; progress: string[]; completed: boolean }[] =
+        [];
     for (const event of events) {
         const turn = turns.at(-1);
         if (event.type === "turn.started") {
-            turns.push({ text: "", completed: false });
+            turns.push({ text: "", progress: [], completed: false });
         } else if (event.type === "turn.completed" && turn) {
             turn.completed = true;
         } else if (
@@ -70,6 +71,7 @@ function turnsOf(events: CodexEvent[]) {
             event.item?.type === "agent_message" &&
             turn
         ) {
+            if (turn.text) turn.progress.push(turn.text);
             turn.text = event.item.text ?? "";
         }
     }
@@ -107,6 +109,7 @@ export function parseCodex(
             ended: turns.at(-1)?.completed === true,
         }),
         questions,
+        progress: turns.flatMap((turn) => turn.progress),
         lastMessage: turns.findLast((turn) => turn.text)?.text ?? "",
         loaded: events.some((event) => loads(event, skill)),
     };
