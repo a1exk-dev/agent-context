@@ -28,9 +28,9 @@ Reason: The ISO Online Browsing Platform terms (2026-09-18) forbid AI ingestion,
 
 Applies when: writing or changing a Skill or Rule, or deciding which agent platforms it supports.
 
-Guidance: Make each Skill and Rule work on Codex, OpenCode, and Claude Code. Use only `name` and `description` frontmatter for behaviour. Point to other files with a plain sentence, not `@path`. Exception: in a Manual-only Skill, also write `disable-model-invocation: true` in the frontmatter. Give each Skill the file `skills/<category>/<name>/agents/openai.yaml`, which Codex reads. In this file, write `interface.display_name`, `interface.short_description`, `interface.default_prompt`, and `policy.allow_implicit_invocation`. Write `allow_implicit_invocation: false` only in a Manual-only Skill. `bun run check` fails for a Skill without `skills/<category>/<name>/agents/openai.yaml`. Leave other platforms, for example Copilot and Cursor, for a later effort. Before you change this guidance, read the agent platform research in `docs/research/agent-platforms.md`. Run the output tests, the load test, and the manual checks of a change to a Skill only on the platform of the session. When the runner of the test set cannot start that platform, first add the platform to the runner and to the grade scripts.
+Guidance: Make each Skill and Rule work on Codex, OpenCode, and Claude Code. Use only `name` and `description` frontmatter for behaviour. Point to other files with a plain sentence, not `@path`. Exception: in a Manual-only Skill, also write `disable-model-invocation: true` in the frontmatter. Give each Skill the file `skills/<category>/<name>/agents/openai.yaml`, which Codex reads. In this file, write `interface.display_name`, `interface.short_description`, `interface.default_prompt`, and `policy.allow_implicit_invocation`. Write `allow_implicit_invocation: false` only in a Manual-only Skill. `bun run check` fails for a Skill without `skills/<category>/<name>/agents/openai.yaml`. Leave other platforms, for example Copilot and Cursor, for a later effort. Before you change this guidance, read the agent platform research in `docs/research/agent-platforms.md`.
 
-Reason: The Operator supports these three platforms for now and plans to add others later. See "Which jobs does the agent-instructions skill do?" (#6). A change to a Skill runs the tests of the Skill only on the platform of the session, so that a change needs one platform. The Skill text still targets the 3 platforms. See "Which rules make a change need tests on only the harness of the session?" (#278). Only Claude Code reads most other frontmatter fields or expands `@path`. OpenCode 2 also reads `disable-model-invocation`, and Codex reads `<name>/agents/openai.yaml` in place of `disable-model-invocation`. The target version of OpenCode is OpenCode 2. OpenCode 1 is not a target, and OpenCode 1 does not read `disable-model-invocation`. See "Spec: wtf Skill" (#234). On 2026-11-18, the Operator asked for `skills/<category>/<name>/agents/openai.yaml` in each Skill, so that Codex shows a display name and a short text for each Skill.
+Reason: The Operator supports these three platforms for now and plans to add others later. See "Which jobs does the agent-instructions skill do?" (#6). Only Claude Code reads most other frontmatter fields or expands `@path`. OpenCode 2 also reads `disable-model-invocation`, and Codex reads `<name>/agents/openai.yaml` in place of `disable-model-invocation`. The target version of OpenCode is OpenCode 2. OpenCode 1 is not a target, and OpenCode 1 does not read `disable-model-invocation`. See "Spec: wtf Skill" (#234). On 2026-11-18, the Operator asked for `skills/<category>/<name>/agents/openai.yaml` in each Skill, so that Codex shows a display name and a short text for each Skill.
 
 ## A SKILL.md stays at 20,000 bytes or less
 
@@ -47,46 +47,6 @@ Applies when: a Skill names an item that `GLOSSARY.md` also names.
 Guidance: Use the `GLOSSARY.md` term in the Skill. Define the term in the Skill in a general form, because other projects install the Skill without this `GLOSSARY.md`.
 
 Reason: The agent-instructions Skill said "Rule file" where `GLOSSARY.md` says "Rule". Its ISO 24495-1 reviewer reported the two names as a problem 2 times. See "Review findings: agent-instructions SKILL.md (round 1)" (#28).
-
-## Test files live under tests/, outside the Skill folder
-
-Applies when: adding test files, eval requests, or sample files for a Skill or Rule.
-
-Guidance: Put them under `tests/` with a path that copies the repo layout: `tests/skills/<category>/<name>/` for a Skill and `tests/rules/<category>/<name>/` for a Rule. Keep the Skill folder for files the Skill reads at run time.
-
-Reason: The `skills` CLI installs the full Skill folder, so test files inside it go to each project that installs the Skill. See "Which test prompts and pass criteria go in the skill's eval plan?" (#16).
-
-## Eval runs stay at 5 at a time
-
-Applies when: running output tests or load tests for a Skill or Rule.
-
-Guidance: Run a maximum of 5 headless runs at the same time. Before you run more than 5 headless runs at the same time, ask the Operator. The graders and the Confirmers of the output tests are headless runs, so they count in the maximum of 5. Check the progress of the runs yourself, without a wait. Do not use sleep or delayed retries to wait until the usage limit resets.
-
-Reason: More runs at the same time hit the Operator's usage limit. A run that hits the limit stops early, and its result does not count.
-
-## Fix failed output tests before the full matrix
-
-Applies when: output tests for a Skill or Rule fail in the full matrix at the end of an effort.
-
-Guidance: Run only the failed output tests until every statement of these tests passes. Then run the full matrix again. For the output tests of one change, obey "After the reader test: the output tests and the manual checks" in `skills/writing/agent-instructions/references/review.md`. That section tells you to run only the touched tests with `--ids`. It also tells you to correct the text only one time.
-
-Reason: The Operator wants agents to fix failures before they repeat tests that passed. The full matrix then checks the other topics. The full matrix runs one time at the end of an effort, because it costs too many tokens for one change. See "Spec: agent-instructions reviews that stop" (#256).
-
-## The full matrix gets half of one 5-hour window
-
-Applies when: running the full matrix of the test sets in `tests/skills/`, or changing what the full matrix runs.
-
-Guidance: Keep the full matrix at a maximum of 50% of one 5-hour window, about $150 at API prices. Count the output runs, the graders, the Confirmers, the load-test runs, and the main session. Start the full matrix with `tests/skills/run-matrix.ts`, as "The full matrix" in the README of each test set tells. When the summary total and the main session cost more than $150, stop the reruns and ask the Operator. When the full matrix must cost less, take tokens first from the graders, then from the load tests.
-
-Reason: One window is rarely empty when the full matrix starts. In the measurement of #331, the window was at 19.3% before the runs. The reruns of "Fix failed output tests before the full matrix" need room in the same window. A run that hits the usage limit does not count. The graders cost the most for the smallest change to what the output tests examine. See "Which part of one window does the full matrix get?" (#336).
-
-## Output-test runs skip the review rounds
-
-Applies when: changing the runner prompt or the statements of the output tests of the agent-instructions Skill.
-
-Guidance: Tell each run to use the Skill. When `skills/writing/agent-instructions/references/review.md` asks for a reader test, tell each run to do the reader test and the vote of the reader test. Tell each run to start no loading, ASD-STE100, or ISO 24495-1 reviewer and no Confirmer for a reviewer. Write no statement whose only subject is a review round. Keep the review checks of `tests/skills/writing/agent-instructions/process.ts`, because they grade recorded runs.
-
-Reason: The output tests show how well the Skill does its job. The review rounds used most of the 34M tokens of the 25 runs of the #209 matrix. Agents run the reviewers on each edit of the Skill before the matrix. The reader test stays, because it is the most important check of the written instruction. See #211.
 
 ## One check per message makes agents work in sequence
 

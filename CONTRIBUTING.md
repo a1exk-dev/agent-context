@@ -9,7 +9,7 @@ This file is for a person who changes this repository. To install the Skills in 
 | `skills/<category>/<name>/` | The Skills that this repository ships. Each Skill folder holds a `SKILL.md` file and each other file that the Skill uses. |
 | `rules/<category>/<name>.md` | The Rules that this repository ships. A project copies the text of a Rule into its `AGENTS.md` or `CLAUDE.md`. The folder holds no Rule yet. |
 | `scripts/` | The tools of this repository: the repository checks and the release scripts. This repository does not ship them. |
-| `tests/` | The tests. `tests/skills/<category>/<name>/` holds the tests of one Skill. `tests/scripts/` holds the unit tests of `scripts/`. |
+| `tests/` | The unit tests. `tests/skills/<category>/<name>/` holds the unit tests of the scripts of one Skill. `tests/scripts/` holds the unit tests of `scripts/`. |
 | `docs/` | The documents of this repository. `docs/agents/` holds the Policies and the other files that the agents read. `docs/research/` holds dated research records. |
 | `.agents/skills/` | The Skills that the agents use to work on this repository. The third-party Skills come from `mattpocock/skills`, and `skills-lock.json` records them. The other entries are symbolic links to the Skills in `skills/`. This repository does not ship this folder. |
 
@@ -49,13 +49,4 @@ bun run fix
 
 ## Tests
 
-`bun run check` runs the unit tests in `tests/`. Each Skill also has output tests. A runner script starts `claude -p` for the output tests on your machine. The README.md of each tests folder tells you how to run the output tests:
-
-| Skill | Category | Tests |
-|---|---|---|
-| agent-instructions | writing | [README.md](tests/skills/writing/agent-instructions/README.md) |
-| human-communication | writing | [README.md](tests/skills/writing/human-communication/README.md) |
-| wtf | writing | [README.md](tests/skills/writing/wtf/README.md) |
-| common-changelog | engineering | [README.md](tests/skills/engineering/common-changelog/README.md) |
-| git-commit | engineering | [README.md](tests/skills/engineering/git-commit/README.md) |
-| semver | engineering | [README.md](tests/skills/engineering/semver/README.md) |
+`bun run check` runs the unit tests in `tests/`. The repository keeps no output tests. When an agent edits a Skill with the agent-instructions Skill, that Skill writes temporary test cases, runs them, and deletes them. `skills/writing/agent-instructions/references/temporary-tests.md` tells how.
