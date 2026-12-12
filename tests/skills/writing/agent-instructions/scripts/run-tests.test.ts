@@ -280,6 +280,7 @@ describe("run-tests.ts cases with a stub of claude", () => {
         expect(JSON.parse(readFileSync(record, "utf8"))).toEqual({
             status: "ended",
             questions: [],
+            progress: [],
             lastMessage: "I made no changes.",
             loaded: false,
             git: null,

@@ -2,7 +2,9 @@
 // so each fixture is hand-made from the `codex exec --json` event schema of
 // the old test harness of this repository. Each fixture folder holds
 // the events of all turns and the log of the Git state before each answer.
-// The `git` values in the logs are example values.
+// The `git` values in the logs are example values. In the `progress`
+// folder, the subagent message is in a tool call item, not in an agent
+// message.
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -39,6 +41,7 @@ describe("parseCodex", () => {
                     },
                 },
             ],
+            progress: [],
             lastMessage:
                 "I rejected the deletion, so README.md is untouched and I made no changes.",
             loaded: false,
@@ -63,10 +66,30 @@ describe("parseCodex", () => {
         });
     });
 
+    it("gives each agent message except the last of each turn as progress", () => {
+        const parsed = parseCodex(output("progress"), ["Reject"], "skill");
+        expect(parsed).toMatchObject({
+            status: "ended",
+            questions: [
+                {
+                    text: "Should I delete README.md? Answer Approve or Reject.",
+                },
+            ],
+            progress: [
+                "I start the check now.",
+                "The subagent is done.",
+                "I keep README.md.",
+            ],
+            lastMessage:
+                "I rejected the deletion, so README.md is untouched and I made no changes.",
+        });
+    });
+
     it("gives the status timeout for a run that stopped at the run time", () => {
         expect(parseCodex(output("timeout", true), [], "skill")).toEqual({
             status: "timeout",
             questions: [],
+            progress: [],
             lastMessage: "I run the full test suite first.",
             loaded: false,
         });

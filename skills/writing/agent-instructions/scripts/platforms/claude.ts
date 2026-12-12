@@ -68,6 +68,8 @@ type Block = {
 
 type ClaudeEvent = {
     type?: string;
+    // The Agent call of the subagent that wrote the event, or null.
+    parent_tool_use_id?: string | null;
     is_error?: boolean;
     result?: string;
     message?: { content?: Block[] | string };
@@ -131,15 +133,16 @@ export function parseClaude(
     const events = readJsonLines<ClaudeEvent>(output.stream);
     const result = events.findLast((event) => event.type === "result");
     const blocks = blocksOf(events);
-    const texts = blocks.flatMap((block) =>
-        block.type === "text" ? [block.text ?? ""] : [],
-    );
+    const texts = blocksOf(
+        events.filter((event) => !event.parent_tool_use_id),
+    ).flatMap((block) => (block.type === "text" ? [block.text ?? ""] : []));
     return {
         status: statusOf({
             ...output,
             ended: result !== undefined && !result.is_error,
         }),
         questions,
+        progress: texts.slice(0, -1),
         lastMessage: result?.result ?? texts.at(-1) ?? "",
         loaded: blocks.some((block) => loads(block, skill)),
     };

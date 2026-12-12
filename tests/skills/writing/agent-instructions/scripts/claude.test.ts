@@ -4,7 +4,10 @@
 // The project of the runs was not a Git repository, so the `git` value in
 // each log is an example value. The `load-*` folders hold load runs: the
 // engine stopped `load-read` at the read of the Skill, and `load-skill`
-// comes from the old test harness of this repository.
+// comes from the old test harness of this repository. The `progress`
+// folder holds the assistant and result events of a run with a subagent
+// (Claude Code 2.1.346), without the thinking text, the signatures, and the
+// token counts.
 
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -47,6 +50,7 @@ describe("parseClaude", () => {
                     },
                 },
             ],
+            progress: [],
             lastMessage:
                 "I rejected the deletion, so README.md is untouched and I made no changes.",
             loaded: false,
@@ -64,8 +68,21 @@ describe("parseClaude", () => {
         ).toEqual({
             status: "timeout",
             questions: [expect.objectContaining({ answer: "Reject" })],
+            progress: [],
             lastMessage: "",
             loaded: false,
+        });
+    });
+
+    it("gives each other text of the main agent as progress, without the text of a subagent", () => {
+        const parsed = parseClaude(output("progress"), [], "skill");
+        expect(parsed).toMatchObject({
+            status: "ended",
+            progress: [
+                expect.stringMatching(/^I start the check now\./),
+                "The subagent is done.",
+            ],
+            lastMessage: expect.stringMatching(/^I didn't write/),
         });
     });
 

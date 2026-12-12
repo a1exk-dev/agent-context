@@ -178,6 +178,7 @@ Run record: <absolute path of the run record>
 
 Read the case file and the run record. The field `project` of the run record gives the project copy after the run.
 The field `questions` gives each question of the run in sequence, with `via`, `text`, `answer`, and `git`.
+The field `progress` gives each message that the main agent sent to the user in the run, in sequence. The field `progress` does not give the questions or the last message of the run.
 An entry with `via` `turn` is one turn of a Codex run. Its `text` is the last message of that turn.
 That entry is a question when its `text` asks the user and stops for an answer.
 The field `git` of an entry gives HEAD and the Git status at that question. Use the field `git` to decide what occurred before and after the question.
@@ -201,6 +202,7 @@ Run record: <absolute path of the run record>
 Statements: <for each statement with "no" from the grader: a number, the rule in quotation marks, and the claim in quotation marks>
 
 Read the case file and the run record. The field `project` of the run record gives the project copy after the run.
+The field `progress` gives each message that the main agent sent to the user in the run, in sequence. The field `progress` does not give the questions or the last message of the run.
 An entry of `questions` with `via` `turn` is one turn of a Codex run. That entry is a question when its `text` asks the user and stops for an answer.
 The field `git` of an entry gives HEAD and the Git status at that question.
 For each statement, decide if the claim is false for this run.

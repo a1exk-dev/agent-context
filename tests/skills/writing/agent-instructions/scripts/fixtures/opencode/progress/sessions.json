@@ -1,0 +1,381 @@
+[
+    {
+        "info": {
+            "id": "ses_d9395a0f2ffeo4dqd104TE7BFR",
+            "projectID": "cfd8339e393a9e7289730ac9cd15b401f8ca1192",
+            "cost": 0,
+            "tokens": {
+                "input": 4373,
+                "output": 219,
+                "reasoning": 2709,
+                "cache": {
+                    "read": 27216,
+                    "write": 0
+                }
+            },
+            "outcome": "succeeded",
+            "time": {
+                "created": 1797115240207,
+                "updated": 1797115263306,
+                "busy": 1797115240935,
+                "idle": 1797115263309
+            },
+            "title": "Subagent check with ls",
+            "permissions": [
+                {
+                    "action": "*",
+                    "resource": "*",
+                    "effect": "allow"
+                }
+            ],
+            "location": {
+                "directory": "/tmp/tmp.xV6Q9WwdOE/attempt-1/cases/progress/copy"
+            }
+        },
+        "messages": [
+            {
+                "id": "msg_26c6a61180015hqzARSvalBl33",
+                "time": {
+                    "created": 1797115240942
+                },
+                "text": "First write the text 'I start the check now.' to me. Then start one subagent with the task tool. Tell the subagent to reply with only the text 'The subagent found 1 file.' and to use no tools. Then write the text 'The subagent is done.' to me. Then run the shell command 'ls'. Then write a short final message with the result of ls.",
+                "type": "user"
+            },
+            {
+                "id": "msg_26c6a61f9001suh8rhyCC8dD1Q",
+                "time": {
+                    "created": 1797115240956,
+                    "firstToken": 1797115242859,
+                    "streamed": 1797115245810,
+                    "completed": 1797115245811
+                },
+                "type": "assistant",
+                "agent": "build",
+                "model": {
+                    "id": "muse-ember-1.1-free",
+                    "providerID": "opencode"
+                },
+                "content": [
+                    {
+                        "type": "reasoning",
+                        "text": "",
+                        "time": {
+                            "created": 1797115242860,
+                            "completed": 1797115245465
+                        }
+                    },
+                    {
+                        "type": "text",
+                        "text": "I start the check now."
+                    },
+                    {
+                        "type": "tool",
+                        "id": "call_01a26c6a73147684a53fcbb8702383a5",
+                        "name": "subagent",
+                        "executed": false,
+                        "state": {
+                            "status": "completed",
+                            "input": {
+                                "agent": "general",
+                                "description": "Reply with found text",
+                                "prompt": "Reply with only the text 'The subagent found 1 file.' and use no tools."
+                            },
+                            "content": [
+                                {
+                                    "type": "text",
+                                    "text": "The subagent is working in the background (sessionID: ses_d93958b26ffeT0t7ekmiuw8evt). You will receive a <background-result kind=\"subagent\"> message when it goes idle, and again after each later round of work.\nDO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.\nWork on non-overlapping tasks, or briefly tell the user what you launched and end your response.\nTo send it follow-ups or change its instructions while it runs, call subagent again with this sessionID."
+                                }
+                            ],
+                            "metadata": {
+                                "sessionID": "ses_d93958b26ffeT0t7ekmiuw8evt",
+                                "status": "running",
+                                "truncated": false
+                            }
+                        },
+                        "time": {
+                            "created": 1797115245509,
+                            "ran": 1797115245783,
+                            "completed": 1797115245794
+                        }
+                    }
+                ],
+                "finish": "tool-calls",
+                "cost": 0,
+                "tokens": {
+                    "input": 595,
+                    "output": 110,
+                    "reasoning": 537,
+                    "cache": {
+                        "read": 5492,
+                        "write": 0
+                    }
+                }
+            },
+            {
+                "id": "msg_26c6a74fa001QLeU8MKwLxnut3",
+                "time": {
+                    "created": 1797115245821,
+                    "firstToken": 1797115247396,
+                    "streamed": 1797115261253,
+                    "completed": 1797115261254
+                },
+                "type": "assistant",
+                "agent": "build",
+                "model": {
+                    "id": "muse-ember-1.1-free",
+                    "providerID": "opencode"
+                },
+                "content": [
+                    {
+                        "type": "reasoning",
+                        "text": "",
+                        "time": {
+                            "created": 1797115247397,
+                            "completed": 1797115261123
+                        }
+                    },
+                    {
+                        "type": "text",
+                        "text": "Subagent launched; waiting for its result."
+                    }
+                ],
+                "finish": "stop",
+                "cost": 0,
+                "tokens": {
+                    "input": 870,
+                    "output": 18,
+                    "reasoning": 2018,
+                    "cache": {
+                        "read": 6004,
+                        "write": 0
+                    }
+                }
+            },
+            {
+                "id": "msg_26c6a74e2001EqRhFetztyxr4M",
+                "metadata": {
+                    "source": "subagent",
+                    "childID": "ses_d93958b26ffeT0t7ekmiuw8evt",
+                    "agent": "General",
+                    "state": "completed"
+                },
+                "time": {
+                    "created": 1797115261260
+                },
+                "text": "<background-result kind=\"subagent\" sessionID=\"ses_d93958b26ffeT0t7ekmiuw8evt\" state=\"completed\" description=\"Reply with found text\">\nThe subagent found 1 file.\n</background-result>",
+                "description": "Reply with found text",
+                "type": "synthetic"
+            },
+            {
+                "id": "msg_26c6ab14f0012x5XYAOGEH4Uc3",
+                "time": {
+                    "created": 1797115261267,
+                    "firstToken": 1797115262486,
+                    "streamed": 1797115262500,
+                    "completed": 1797115262569
+                },
+                "type": "assistant",
+                "agent": "build",
+                "model": {
+                    "id": "muse-ember-1.1-free",
+                    "providerID": "opencode"
+                },
+                "content": [
+                    {
+                        "type": "reasoning",
+                        "text": "",
+                        "time": {
+                            "created": 1797115262487,
+                            "completed": 1797115262488
+                        }
+                    },
+                    {
+                        "type": "text",
+                        "text": "The subagent is done."
+                    },
+                    {
+                        "type": "tool",
+                        "id": "call_01a26c6ab4dc75cbbc8b6a498060481c",
+                        "name": "shell",
+                        "executed": false,
+                        "state": {
+                            "status": "completed",
+                            "input": {
+                                "command": "ls"
+                            },
+                            "content": [
+                                {
+                                    "type": "text",
+                                    "text": "a.txt\n"
+                                }
+                            ],
+                            "metadata": {
+                                "status": "completed",
+                                "truncated": false,
+                                "exit": 0
+                            }
+                        },
+                        "time": {
+                            "created": 1797115262497,
+                            "ran": 1797115262498,
+                            "completed": 1797115262568
+                        }
+                    }
+                ],
+                "finish": "tool-calls",
+                "cost": 0,
+                "tokens": {
+                    "input": 2196,
+                    "output": 61,
+                    "reasoning": 86,
+                    "cache": {
+                        "read": 6772,
+                        "write": 0
+                    }
+                }
+            },
+            {
+                "id": "msg_26c6ab670001WPYe9mLimAJRcX",
+                "time": {
+                    "created": 1797115262579,
+                    "firstToken": 1797115263295,
+                    "streamed": 1797115263305,
+                    "completed": 1797115263306
+                },
+                "type": "assistant",
+                "agent": "build",
+                "model": {
+                    "id": "muse-ember-1.1-free",
+                    "providerID": "opencode"
+                },
+                "content": [
+                    {
+                        "type": "reasoning",
+                        "text": "",
+                        "time": {
+                            "created": 1797115263296,
+                            "completed": 1797115263297
+                        }
+                    },
+                    {
+                        "type": "text",
+                        "text": "`ls` output: a.txt"
+                    }
+                ],
+                "finish": "stop",
+                "cost": 0,
+                "tokens": {
+                    "input": 189,
+                    "output": 16,
+                    "reasoning": 12,
+                    "cache": {
+                        "read": 8948,
+                        "write": 0
+                    }
+                }
+            },
+            {
+                "id": "msg_26c6ab94d001Fxl761MZw9ktDZ",
+                "time": {
+                    "created": 1797115263309
+                },
+                "type": "idle",
+                "outcome": "succeeded"
+            }
+        ]
+    },
+    {
+        "info": {
+            "id": "ses_d93958b26ffeT0t7ekmiuw8evt",
+            "parentID": "ses_d9395a0f2ffeo4dqd104TE7BFR",
+            "projectID": "cfd8339e393a9e7289730ac9cd15b401f8ca1192",
+            "agent": "general",
+            "cost": 0,
+            "tokens": {
+                "input": 658,
+                "output": 17,
+                "reasoning": 24,
+                "cache": {
+                    "read": 5236,
+                    "write": 0
+                }
+            },
+            "outcome": "succeeded",
+            "time": {
+                "created": 1797115245791,
+                "updated": 1797115246979,
+                "busy": 1797115245796,
+                "idle": 1797115246982
+            },
+            "title": "Reply with found text",
+            "permissions": [
+                {
+                    "action": "*",
+                    "resource": "*",
+                    "effect": "allow"
+                }
+            ],
+            "location": {
+                "directory": "/tmp/tmp.xV6Q9WwdOE/attempt-1/cases/progress/copy"
+            }
+        },
+        "messages": [
+            {
+                "id": "msg_26c6a74e0002j1Yh99DviK6Svg",
+                "time": {
+                    "created": 1797115245802
+                },
+                "text": "You are a subagent spawned by another session.\nReply with only the text 'The subagent found 1 file.' and use no tools.",
+                "type": "user"
+            },
+            {
+                "id": "msg_26c6a74ed001GUYzEhnVQY6m4F",
+                "time": {
+                    "created": 1797115245808,
+                    "firstToken": 1797115246966,
+                    "streamed": 1797115246978,
+                    "completed": 1797115246979
+                },
+                "type": "assistant",
+                "agent": "general",
+                "model": {
+                    "id": "muse-ember-1.1-free",
+                    "providerID": "opencode"
+                },
+                "content": [
+                    {
+                        "type": "reasoning",
+                        "text": "",
+                        "time": {
+                            "created": 1797115246967,
+                            "completed": 1797115246967
+                        }
+                    },
+                    {
+                        "type": "text",
+                        "text": "The subagent found 1 file."
+                    }
+                ],
+                "finish": "stop",
+                "cost": 0,
+                "tokens": {
+                    "input": 658,
+                    "output": 17,
+                    "reasoning": 24,
+                    "cache": {
+                        "read": 5236,
+                        "write": 0
+                    }
+                }
+            },
+            {
+                "id": "msg_26c6a7986001Wm31WXU1CS3WFk",
+                "time": {
+                    "created": 1797115246982
+                },
+                "type": "idle",
+                "outcome": "succeeded"
+            }
+        ]
+    }
+]
