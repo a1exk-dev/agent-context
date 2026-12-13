@@ -28,7 +28,7 @@ Write only features that Codex, OpenCode, and Claude Code all read. This rule is
 - When you write a Manual-only Skill, read "When you write the folder and the frontmatter" in `agent-skills-spec.md`. That section gives the exception for `disable-model-invocation`.
 - Write no `@path` line, but you can write the `@AGENTS.md` line in `CLAUDE.md`. (script check)
 
-When the user tells you clearly to write a feature that only one platform reads, write it. This rule is also applicable to the items in the list above. For an `@path` line, put the line in `CLAUDE.md` after the `@AGENTS.md` line. Then add a warning. The warning gives the platforms that do not read the feature and the alternative that all three platforms read. For an `@path` line in `CLAUDE.md`, the alternative is a pointer in `AGENTS.md`. If `AGENTS.md` has a pointer to the same file, the alternative is a change to the condition of that pointer. When the user wants the file in each session, use the condition "At the start of each session". When two rules give a warning for the same feature, write one warning.
+When the user tells you clearly to write a feature that only one platform reads, write it. This rule is also applicable to the items in the list above, but not to the frontmatter of a Skill. For the frontmatter of a Skill, obey "When you write the folder and the frontmatter" in `agent-skills-spec.md`. For an `@path` line, put the line in `CLAUDE.md` after the `@AGENTS.md` line. Then add a warning. The warning gives the platforms that do not read the feature and the alternative that all three platforms read. For an `@path` line in `CLAUDE.md`, the alternative is a pointer in `AGENTS.md`. If `AGENTS.md` has a pointer to the same file, the alternative is a change to the condition of that pointer. When the user wants the file in each session, use the condition "At the start of each session". When two rules give a warning for the same feature, write one warning.
 
 ## When you write or edit an entry file
 
@@ -174,4 +174,5 @@ This recommendation is applicable only to the unchanged parts in the edit job. I
   - Fail: `- Release - ...` in a glossary with bold terms
 - This skill has no template for the glossary or `MEMORY.md`. When the project has no glossary, give each term and its definition, as `technical-terms.md` tells you.
 - This skill has no template for Rules. Edit a Rule as you edit other Agent instructions.
+- Do not write a Rule that tells the agent to run a script. A project copies only the text of a Rule, not the files of a script.
 - The STE rules and the plain-language rules are also applicable to these files. For a Rule, use the file-size limit and the extraction recommendation of the entry file that contains its text. The Agent Skills specification is not applicable to a Rule.

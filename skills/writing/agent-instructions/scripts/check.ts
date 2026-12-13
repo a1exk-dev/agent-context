@@ -98,14 +98,7 @@ const entryFiles = [
     "CLAUDE.md",
     "CLAUDE.local.md",
 ];
-const skillFields = [
-    "name",
-    "description",
-    "license",
-    "compatibility",
-    "metadata",
-    "allowed-tools",
-];
+const skillFields = ["name", "description"];
 // Marks a code span, a quote, or a URL in the masked text. It counts as one
 // word and matches no word pattern.
 const placeholder = "";
@@ -643,7 +636,10 @@ function checkLoading(
                         at,
                     );
             } else if (!skillFields.includes(key))
-                field(`The frontmatter field "${key}" is not permitted.`, at);
+                field(
+                    `The frontmatter field "${key}" is not permitted. Write only "name" and "description", and "disable-model-invocation: true" in a Manual-only Skill.`,
+                    at,
+                );
     }
     if (entryFiles.includes(basename(path))) {
         const lines = lineCount(source);
@@ -772,18 +768,14 @@ function checkSkill(path: string, source: string): Finding[] {
     const lines = source.split(/\r?\n/);
     const fields = frontmatter(source);
     return [
-        ...checkFrontmatter(path, lines, fields),
+        ...checkFrontmatter(path, lines),
         ...checkDescription(path, fields),
         ...checkOpenaiYaml(path, lines, fields),
     ];
 }
 
-// The frontmatter form, the YAML, and the fields for some platforms.
-function checkFrontmatter(
-    path: string,
-    lines: string[],
-    fields: Map<string, Field>,
-): Finding[] {
+// The frontmatter form and the YAML.
+function checkFrontmatter(path: string, lines: string[]): Finding[] {
     const findings: Finding[] = [];
     const front = (problem: string, index: number) =>
         findings.push(
@@ -810,27 +802,6 @@ function checkFrontmatter(
         for (const [index, problem] of yamlErrors(lines, end))
             front(problem, index);
     }
-    const compatibility = fields.get("compatibility");
-    const length = compatibility ? [...compatibility.value].length : 0;
-    if (compatibility && length > 500)
-        front(
-            `The compatibility value has ${length} characters. The limit is 500 characters.`,
-            compatibility.line - 1,
-        );
-    const metadata = fields.get("metadata");
-    if (metadata)
-        for (const [index, problem] of metadataErrors(lines, metadata.line - 1))
-            front(problem, index);
-    for (const [key, at] of fields)
-        if (
-            ["license", "compatibility", "metadata", "allowed-tools"].includes(
-                key,
-            )
-        )
-            front(
-                `The frontmatter field "${key}" operates only on some platforms. Write only "name" and "description", and "disable-model-invocation: true" in a Manual-only Skill.`,
-                at.line - 1,
-            );
     return findings;
 }
 
@@ -1010,57 +981,6 @@ function closingQuote(text: string, quote: string) {
         }
     }
     return -1;
-}
-
-// The YAML values that a parser does not read as text.
-const notText =
-    /^(?:~|null|Null|NULL|true|True|TRUE|false|False|FALSE|yes|Yes|YES|no|No|NO|on|On|ON|off|Off|OFF|[-+]?\d[\d_]*(?:\.\d*)?(?:[eE][-+]?\d+)?|[-+]?\.\d+(?:[eE][-+]?\d+)?|0x[0-9a-fA-F]+|0o[0-7]+|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN)|[[{&*!].*)?$/;
-
-// Gives each key and value of the `metadata` field at line `start` that is
-// not text, as [index of the line, problem].
-function metadataErrors(lines: string[], start: number): [number, string][] {
-    const errors: [number, string][] = [];
-    const inline = lines[start].slice(lines[start].indexOf(":") + 1).trim();
-    if (inline !== "" && !inline.startsWith("#"))
-        return [
-            [
-                start,
-                "The metadata value is not a map of text keys and text values.",
-            ],
-        ];
-    let indent = -1;
-    for (
-        let i = start + 1;
-        i < lines.length && isIndentedOrBlank(lines[i]);
-        i++
-    ) {
-        const line = lines[i];
-        if (line.trim() === "" || line.trim().startsWith("#")) continue;
-        const depth = line.search(/\S/);
-        if (indent < 0) indent = depth;
-        if (depth > indent) continue;
-        const match = /^\s*([^:]+):(?:\s+(.*))?$/.exec(line);
-        if (!match) {
-            errors.push([
-                i,
-                "The metadata value is not a map of text keys and text values.",
-            ]);
-            continue;
-        }
-        const key = match[1].trim();
-        const value = withoutComment(match[2] ?? "").trim();
-        if (notText.test(key))
-            errors.push([
-                i,
-                `The key "${key}" in metadata is not text. Put it in quotation marks.`,
-            ]);
-        else if (notText.test(value))
-            errors.push([
-                i,
-                `The value of "${key}" in metadata is not text. Put it in quotation marks.`,
-            ]);
-    }
-    return errors;
 }
 
 // Gives the total file size of the entry files in each folder from the

@@ -15,10 +15,9 @@ A Manual-only Skill is a Skill that an agent loads only when the user calls the 
 - Tier 1: Put a `SKILL.md` file in the folder of each Skill. Start the file with YAML frontmatter. Put the Markdown text after the frontmatter. (script check)
 - Tier 1: Give `name` 1 to 64 characters: lowercase letters, digits, and hyphens. Put no hyphen at the start or at the end, and no `--`. Use the name of the folder of the Skill. If the user gives a name that does not obey this rule, correct the name. Give the change in the Summary part. (script check)
 - Tier 1: Give `description` 1 to 1024 characters. (script check)
-- Tier 1: In the frontmatter, write no top-level field other than `name` and `description`. Exception: in a Manual-only Skill, also write `disable-model-invocation: true`. (script check)
 - Tier 1: Write frontmatter that the YAML parser reads with no errors. Put a value that contains `: ` in quotation marks. (script check)
-- Tier 1: Write only `name` and `description` in the frontmatter. Only these two fields operate on Codex, OpenCode, and Claude Code. A field that is not in the list of permitted fields, for example `disable-model-invocation`, also gives an error in `skills-ref validate`. Exception: in a Manual-only Skill, also write `disable-model-invocation: true`, because Claude Code and OpenCode 2 read it. (script check)
-- Tier 1: If the user tells you to write a field that is not permitted, do not write it. Add a warning that gives the field and the error.
+- Tier 1: Write only `name` and `description` in the frontmatter. Only these two fields operate on Codex, OpenCode, and Claude Code. `skills-ref validate` also gives an error for each field that the Agent Skills specification does not give, for example `disable-model-invocation`. Exception: in a Manual-only Skill, also write `disable-model-invocation: true`, because Claude Code and OpenCode 2 read it. (script check)
+- Tier 1: If the user tells you to write a field that the rule before does not permit, do not write it. This rule is also applicable when the user tells you clearly to write the field. Each Skill must operate the same on Codex, OpenCode, and Claude Code. Add a warning that gives the field and the platforms that do not read it.
 - Tier 4: When the value of `description` is not one line in double quotation marks, write the value as one line in double quotation marks. (advisory)
   - Pass: `description: "When you edit a CSV file, use this skill."`
   - Fail: `description: >` with the text on the next lines
@@ -104,13 +103,29 @@ The specification gives no structure for the body.
 
 ## When the Skill has a script
 
-Tier 4: Write each script so that it operates without input from a person while it runs. Give it `--help`, clear error messages, and structured output. Use specified versions of the packages that it uses.
+Tier 4: Write each script so that it operates without input from a person while it runs. Give it `--help`, clear error messages, and structured output.
 
-- Tier 4: Write a script only for a countable check. Leave each check that needs judgment to the agent.
-- Tier 1: Write the script in erasable TypeScript or as a POSIX `sh` script. A TypeScript script imports only `node:` built-ins and files in the folder of the Skill.
-- Tier 1: For a TypeScript script, write "Requires Node.js 22.18 or later" in `SKILL.md`.
-- Tier 1: Run a TypeScript script with `node` and a `sh` script with `sh`. Do not run a script through its shebang.
-- Tier 1: Do not tell a Rule to run a script.
+- Tier 4: Write a script only for a countable check. Leave each check that needs judgment to the agent. (advisory)
+  - Pass: `scripts/check.ts counts the lines of SKILL.md.`
+  - Fail: `scripts/check.ts finds the sentences that are not clear.`
+- Tier 1: Write the script in TypeScript or as a POSIX `sh` script. (blocking)
+  - Pass: `scripts/check.ts`
+  - Fail: a Python script
+- Tier 1: In a TypeScript script, use only the TypeScript types that Node.js can remove when it runs the script. For example, do not use `enum` or `namespace`. (blocking)
+  - Pass: `type Finding = { line: number };`
+  - Fail: `enum Mark { Blocking, Advisory }`
+- Tier 1: In a TypeScript script, import only from `node:` and from files in the folder of the Skill. (blocking)
+  - Pass: `import { readFileSync } from "node:fs";`
+  - Fail: `import { parse } from "yaml";`
+- Tier 1: For a TypeScript script, write in `SKILL.md` that the script requires Node.js 22.18 or later. (blocking)
+  - Pass: `SKILL.md: "The script requires Node.js 22.18 or later."`
+  - Fail: no Node.js version in `SKILL.md`
+- Tier 1: Run a TypeScript script with `node`. (blocking)
+  - Pass: `node scripts/check.ts`
+  - Fail: `bun scripts/check.ts`
+- Tier 1: Run a `sh` script with `sh`. Do not run a script through its `#!` line. (blocking)
+  - Pass: a command that starts with `sh`
+  - Fail: a command that starts with the path of the script
 
 ## When you select the Skills folder of the project
 

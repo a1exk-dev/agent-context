@@ -395,14 +395,14 @@ describe("check script, loading rules", () => {
                 'description: ""',
             ),
             frontmatter(
-                'The frontmatter field "model" is not permitted.',
-                5,
-                "model: x",
-            ),
-            frontmatter(
-                'The frontmatter field "license" operates only on some platforms. Write only "name" and "description", and "disable-model-invocation: true" in a Manual-only Skill.',
+                'The frontmatter field "license" is not permitted. Write only "name" and "description", and "disable-model-invocation: true" in a Manual-only Skill.',
                 4,
                 "license: MIT",
+            ),
+            frontmatter(
+                'The frontmatter field "model" is not permitted. Write only "name" and "description", and "disable-model-invocation: true" in a Manual-only Skill.',
+                5,
+                "model: x",
             ),
             noCodexFile("Bad--Name/SKILL.md"),
         ]);
@@ -815,14 +815,14 @@ describe("check script, Agent Skills specification rules", () => {
             );
         });
 
-    it("finds compatibility and metadata problems, and fields for some platforms", () => {
+    it("finds license, compatibility, metadata, and allowed-tools as not permitted", () => {
         const compatibility = `compatibility: "${"x".repeat(501)}"`;
         const folder = project(
             goodSkill(
                 skill(
                     "a",
                     "When you test, use this skill.",
-                    `license: MIT\n${compatibility}\nmetadata:\n  author: "a"\n  version: 1.0\n  tags:\n    - x\n  true: "a"\n`,
+                    `license: MIT\n${compatibility}\nmetadata:\n  version: 1.0\nallowed-tools: Read\n`,
                 ),
             ),
         );
@@ -830,32 +830,13 @@ describe("check script, Agent Skills specification rules", () => {
             front(
                 text,
                 line,
-                `The frontmatter field "${key}" operates only on some platforms. Write only "name" and "description", and "disable-model-invocation: true" in a Manual-only Skill.`,
+                `The frontmatter field "${key}" is not permitted. Write only "name" and "description", and "disable-model-invocation: true" in a Manual-only Skill.`,
             );
         expect(checkFiles(folder, ["a/SKILL.md"]).findings).toEqual([
-            front(
-                compatibility,
-                5,
-                "The compatibility value has 501 characters. The limit is 500 characters.",
-            ),
-            front(
-                "  version: 1.0",
-                8,
-                'The value of "version" in metadata is not text. Put it in quotation marks.',
-            ),
-            front(
-                "  tags:",
-                9,
-                'The value of "tags" in metadata is not text. Put it in quotation marks.',
-            ),
-            front(
-                '  true: "a"',
-                11,
-                'The key "true" in metadata is not text. Put it in quotation marks.',
-            ),
             field("license", 4, "license: MIT"),
             field("compatibility", 5, compatibility),
             field("metadata", 6, "metadata:"),
+            field("allowed-tools", 8, "allowed-tools: Read"),
         ]);
     });
 

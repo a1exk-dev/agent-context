@@ -30,60 +30,6 @@
         "cause": "The path names a kind of file or a folder of other projects, not a file of this repo."
     },
     {
-        "path": "MEMORY.md",
-        "rule": "6.2",
-        "text": "A SKILL.md stays at 20,000 bytes or less",
-        "cause": "The heading names the file SKILL.md, not the term Skill."
-    },
-    {
-        "path": "MEMORY.md",
-        "rule": "6.2",
-        "text": "Reason: Since 2026-09-24, the mattpocock/skills Skills that this repo installs, for example `domain-modeling`, `tdd`, and `pr`, read only `GLOSSARY.md`.",
-        "cause": "mattpocock/skills is the name of a GitHub repository."
-    },
-    {
-        "path": "MEMORY.md",
-        "rule": "When you put the text in sections and lists",
-        "text": "Applies when: writing or changing a `SKILL.md`, or changing the Skill size check in `scripts/check.ts`.",
-        "cause": "The path names a kind of file or a folder of other projects, not a file of this repo."
-    },
-    {
-        "path": "MEMORY.md",
-        "rule": "When you put the text in sections and lists",
-        "text": "Guidance: Keep each `SKILL.md` at 20,000 bytes or less, about 5,000 tokens.",
-        "cause": "The path names a kind of file or a folder of other projects, not a file of this repo."
-    },
-    {
-        "path": "MEMORY.md",
-        "rule": "When you put the text in sections and lists",
-        "text": "When Codex reads a longer `SKILL.md` with a shell command, it removes the middle of the file.",
-        "cause": "The path names a kind of file or a folder of other projects, not a file of this repo."
-    },
-    {
-        "path": "MEMORY.md",
-        "rule": "When you put the text in sections and lists",
-        "text": "In each Skill, accept `GLOSSARY.md` and `CONTEXT.md`, and use `GLOSSARY.md` when a project has the two files.",
-        "cause": "The path names a kind of file or a folder of other projects, not a file of this repo."
-    },
-    {
-        "path": "MEMORY.md",
-        "rule": "When you put the text in sections and lists",
-        "text": "With `CONTEXT.md`, `domain-modeling` makes a second glossary.",
-        "cause": "The path names a kind of file or a folder of other projects, not a file of this repo."
-    },
-    {
-        "path": "MEMORY.md",
-        "rule": "When you put the text in sections and lists",
-        "text": "Projects that install our Skills can still use `CONTEXT.md`.",
-        "cause": "The path names a kind of file or a folder of other projects, not a file of this repo."
-    },
-    {
-        "path": "MEMORY.md",
-        "rule": "When you put the text in sections and lists",
-        "text": "In `SKILL.md`, state \"Requires Node.js 22.18 or later\" and call the script with `node`, not a shebang.",
-        "cause": "The path names a kind of file or a folder of other projects, not a file of this repo."
-    },
-    {
         "path": "docs/agents/domain.md",
         "rule": "When you put the text in sections and lists",
         "text": "Before you write the ADR in `docs/adr/`, get approval from the Operator, because the Operator controls each ADR.",
@@ -190,12 +136,6 @@
         "rule": "When you put the text in sections and lists",
         "text": "`.opencode/skills/`, `.claude/skills/`, and `.agents/skills/`",
         "cause": "The path is an example of a file or folder in a project that installs the Skill."
-    },
-    {
-        "path": "skills/writing/agent-instructions/references/agent-skills-spec.md",
-        "rule": "When you put the text in sections and lists",
-        "text": "Tier 1: For a TypeScript script, write \"Requires Node.js 22.18 or later\" in `SKILL.md`.",
-        "cause": "The quoted text is the line to write in the SKILL.md file of a Skill, not a heading of that file."
     },
     {
         "path": "skills/writing/agent-instructions/references/agent-skills-spec.md",
@@ -316,12 +256,6 @@
         "rule": "6.2",
         "text": "Changelog policy",
         "cause": "Changelog policy is the name that the common-changelog Skill gives its Policy, and the common-changelog Skill reads the title `# Changelog policy`."
-    },
-    {
-        "path": "MEMORY.md",
-        "rule": "When you put the text in sections and lists",
-        "text": "For a TypeScript script, state \"Requires Node.js 22.18 or later\" in `SKILL.md` and call the script with `node`.",
-        "cause": "The path names a kind of file or a folder of other projects, not a file of this repo."
     },
     {
         "path": "skills/writing/agent-instructions/references/plain-language-rules.md",
