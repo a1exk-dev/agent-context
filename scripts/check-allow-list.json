@@ -193,6 +193,12 @@
     },
     {
         "path": "skills/writing/agent-instructions/references/agent-skills-spec.md",
+        "rule": "When you put the text in sections and lists",
+        "text": "Tier 1: For a TypeScript script, write \"Requires Node.js 22.18 or later\" in `SKILL.md`.",
+        "cause": "The quoted text is the line to write in the SKILL.md file of a Skill, not a heading of that file."
+    },
+    {
+        "path": "skills/writing/agent-instructions/references/agent-skills-spec.md",
         "rule": "When you select the text",
         "text": "If `SKILL.md` of this skill is not in your context window, read it before you use this file.",
         "cause": "Each reference file states its scope and that SKILL.md comes first, because an agent can open the file alone."
