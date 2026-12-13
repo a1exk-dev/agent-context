@@ -33,7 +33,7 @@ In the Summary part of the edit job, include each problem that you recorded befo
 
 In the Warnings part, add one item for each of these warnings that is applicable:
 
-- Each blocking problem that stayed open at a limit, with the question to the Operator and the answer. When you write this item, find these problems in "When a blocking problem stays open at a limit" in `references/review.md`. When the Operator was not available to answer, give the question with its 3 answers. Then write that the change did not pass.
+- Each blocking problem that stayed open at a limit, with the question to the Operator and the answer. When you write this item, find these problems in "When a blocking problem stays open at a limit" in `references/review.md`. When the Operator cannot answer, give the question with its 3 answers. Then write that the change did not pass.
 - Each finding that you rejected, with the rule that permits the text.
 - Each finding that a review round tells you to put in a warning. When you write this item, find these findings in item 5 of "During and after a review round" in `references/review.md`.
 - In the edit job, each pointer in an unchanged part that does not give the condition to read its target. The pointer list of the check script gives each sentence that names a file path.
