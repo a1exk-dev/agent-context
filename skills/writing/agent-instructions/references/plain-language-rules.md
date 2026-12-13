@@ -20,7 +20,7 @@ If `SKILL.md` of this skill is not in your context window, read it before you us
   - Pass: `Read this file before you open a pull request.`
   - Fail: `This file is about pull requests.`
 - When the description of a Skill does not tell when the Skill is applicable, add the condition to the description. (advisory)
-  - Pass: `description: Formats SQL files. Use when the user asks to format SQL.`
+  - Pass: `description: Formats SQL files. Use when the Operator asks to format SQL.`
   - Fail: `description: Formats SQL files.`
 - When a rule is applicable only to some tasks of its file, start the rule with the condition of these tasks. (advisory)
   - Pass: `Before a commit, run the check.`
@@ -31,8 +31,8 @@ If `SKILL.md` of this skill is not in your context window, read it before you us
 - When a file loads in each session, move each procedure that only some tasks need to a file that loads only for these tasks. (advisory)
   - Pass: `Before a deploy, read docs/deploy.md.`
   - Fail: `To deploy: 1. Build. 2. Tag. 3. Push the tag.`
-- Keep the text that the agent cannot find without help. Examples are project facts, decisions, special instructions of the user, and corrections of incorrect agent work.
-- In the edit job, remove text only in the changed part. When the user tells you that an agent did not obey an instruction, do not remove that instruction. The user wants agents to obey that instruction. You can correct the text of that instruction. You can also move that instruction.
+- Keep the text that the agent cannot find without help. Examples are project facts, decisions, special instructions of the Operator, and corrections of incorrect agent work.
+- In the edit job, remove text only in the changed part. When the Operator tells you that an agent did not obey an instruction, do not remove that instruction. The Operator wants agents to obey that instruction. You can correct the text of that instruction. You can also move that instruction.
 - When an instruction tells the agent to do an action that the agent does without the instruction, remove the instruction. (advisory)
   - Pass: `Run the check in the container.`
   - Fail: `Read the file before you edit it.`
@@ -47,7 +47,7 @@ If `SKILL.md` of this skill is not in your context window, read it before you us
   - Pass: `Keep each commit small, because the Operator reviews each commit.`
   - Fail: `Keep each commit small.`
 - Examine only the rules that you add or change for these cases.
-- A file gives the cause when it tells why the rule is necessary. A command or a setting in a file does not give the cause. If no file gives the cause and the user does not give it, add a warning. Do not speak to the user about the cause.
+- A file gives the cause when it tells why the rule is necessary. A command or a setting in a file does not give the cause. If no file gives the cause and the Operator does not give it, add a warning. Do not speak to the Operator about the cause.
 
 ## When you put the text in sections and lists
 
@@ -142,4 +142,4 @@ If `SKILL.md` of this skill is not in your context window, read it before you us
 - When you do the self-check or the reader test, read `review.md`.
 - During the write job or the edit job, the self-check examines the text.
 - After the self-check, new reader subagents examine the text in the reader test.
-- After agents use the file, the edit job examines the text again. When the user tells you that an agent did not obey an instruction, make one typical task of the reader test from that problem.
+- After agents use the file, the edit job examines the text again. When the Operator tells you that an agent did not obey an instruction, make one typical task of the reader test from that problem.

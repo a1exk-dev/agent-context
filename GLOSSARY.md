@@ -10,7 +10,6 @@ _Avoid_: plugin, skill package
 
 **Rule**:
 A Rule is a short Markdown file `rules/<category>/<name>.md` whose text a project adds to `AGENTS.md` or `CLAUDE.md`, not to `.claude/rules/`. An agent loads that text in each session.
-_Avoid_: rule file
 
 **Category**:
 A Category is a folder, one level deep, that contains Skills under `skills/` or Rules under `rules/`. A Category is never a Skill.

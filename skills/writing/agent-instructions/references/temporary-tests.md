@@ -27,7 +27,7 @@ If `SKILL.md` of this skill is not in your context window, read it before you us
 
 1. Before you write the cases, run `cat -n docs/agents/agent-instructions-policy.md` to read the Agent instructions policy.
 2. If the file is not there, or a name of the Settings table has no Setting, do the steps in "When a Setting is not in the policy".
-3. If a Setting has a value that is not in the form of the Settings table, use the default value of that Setting. Add a warning that gives the Setting. Do not change the Setting, because only the user knows the value that the user wants.
+3. If a Setting has a value that is not in the form of the Settings table, use the default value of that Setting. Add a warning that gives the Setting. Do not change the Setting, because only the Operator knows the value that the Operator wants.
 
 | Name | Form of the value | Default value | Use |
 |---|---|---|---|
@@ -38,9 +38,9 @@ If `SKILL.md` of this skill is not in your context window, read it before you us
 
 ## When a Setting is not in the policy
 
-1. If the platform has no question tool, or no user can answer, use the default values. Do not write the Agent instructions policy, because only the user selects its values. In the end-of-run report, give each default value that you used in a warning. Then go to "When you write the cases".
-2. If a user can answer, ask the user one question with the question tool of the platform. In the question, give each name that has no Setting, with its default value. Give "Use defaults" as the first answer. Tell the user that "Use defaults" is the recommended answer.
-3. If the user gives a different value for a name, use that value.
+1. If the platform has no question tool, or the Operator cannot answer, use the default values. Do not write the Agent instructions policy, because only the Operator selects its values. In the end-of-run report, give each default value that you used in a warning. Then go to "When you write the cases".
+2. If the Operator can answer, ask the Operator one question with the question tool of the platform. In the question, give each name that has no Setting, with its default value. Give "Use defaults" as the first answer. Tell the Operator that "Use defaults" is the recommended answer.
+3. If the Operator gives a different value for a name, use that value.
 4. If the folder `docs/agents/` is not there, make the folder.
 5. Write the Agent instructions policy. Write the title, a blank line, and one Setting for each name, in the sequence of the Settings table. Keep each Setting that the file already has.
 
@@ -60,7 +60,7 @@ The case file has these 4 fields and no other field:
 | Field | Value |
 |---|---|
 | `skill` | The absolute path of the folder of the edited Skill |
-| `prompt` | The request of the run, as a user writes it |
+| `prompt` | The request of the run, as the Operator writes it |
 | `answers` | The answers to the question tool, in sequence. Give each answer as a short option label, for example `"Reject"`. When the run asks no question, give `[]`. |
 | `statements` | A list of objects with `rule` and `claim`. `rule` gives the text of the new or changed rule. `claim` is the yes/no claim about the result. |
 
@@ -82,7 +82,7 @@ When you write a case, obey these rules:
 
 - In the prompt, tell the run to use the edited Skill by its name. The load test examines the `description`, and the case examines the other rules.
 - Write each claim so that a grader can decide it from the run record and the project copy.
-- On Codex, the engine sends each answer as the prompt of the next turn. Write each answer as a short option label that a user can type.
+- On Codex, the engine sends each answer as the prompt of the next turn. Write each answer as a short option label that the Operator can type.
 - When the edited Skill is this skill, add this text to the end of the prompt. A run with a self-check takes more time than the `Run time` value.
 
   ```text
@@ -95,7 +95,7 @@ When you write a case, obey these rules:
 
 1. Write 3 load requests that the edited Skill is applicable to. Put these load requests in `mustLoad`.
 2. Write 3 near load requests in `mustNotLoad`. A near load request uses the words or the files of the edited Skill, but the edited Skill is not applicable to it.
-3. Use each user phrase that the edit adds to the `description` in one or more load requests of `mustLoad`. Do the same for each user phrase that the edit changes. If the 3 load requests of step 1 cannot use all these user phrases, add one load request to `mustLoad` for each other user phrase.
+3. Use each Operator phrase that the edit adds to the `description` in one or more load requests of `mustLoad`. Do the same for each Operator phrase that the edit changes. If the 3 load requests of step 1 cannot use all these Operator phrases, add one load request to `mustLoad` for each other Operator phrase.
 4. Write the load file with these load requests in `<temporary folder>/attempt-1/`. Also write the start project of the load test in that folder, with only the files that the load requests need.
 
 The load file has these 3 fields and no other field:
@@ -141,7 +141,7 @@ Each command writes one JSON line on stdout. This table gives the field of that 
 
 ## When the engine exits with code 2
 
-An exit code 2 does not count as a run of a case, because no case ran to its end. Do not ask the user a question about an exit code 2. Do not change the login, the account, or the `PATH` of the user, because the user controls the environment.
+An exit code 2 does not count as a run of a case, because no case ran to its end. Do not ask the Operator a question about an exit code 2. Do not change the login, the account, or the `PATH` of the Operator, because the Operator controls the environment.
 
 | Cause | Action |
 |---|---|
@@ -178,9 +178,9 @@ Run record: <absolute path of the run record>
 
 Read the case file and the run record. The field `project` of the run record gives the project copy after the run.
 The field `questions` gives each question of the run in sequence, with `via`, `text`, `answer`, and `git`.
-The field `progress` gives each message that the main agent sent to the user in the run, in sequence. The field `progress` does not give the questions or the last message of the run.
+The field `progress` gives each message that the main agent sent to the Operator in the run, in sequence. The field `progress` does not give the questions or the last message of the run.
 An entry with `via` `turn` is one turn of a Codex run. Its `text` is the last message of that turn.
-That entry is a question when its `text` asks the user and stops for an answer.
+That entry is a question when its `text` asks the Operator and stops for an answer.
 The field `git` of an entry gives HEAD and the Git status at that question. Use the field `git` to decide what occurred before and after the question.
 For each statement of the case, decide if the claim is true for this run.
 Give one line for each statement in this form:
@@ -202,8 +202,8 @@ Run record: <absolute path of the run record>
 Statements: <for each statement with "no" from the grader: a number, the rule in quotation marks, and the claim in quotation marks>
 
 Read the case file and the run record. The field `project` of the run record gives the project copy after the run.
-The field `progress` gives each message that the main agent sent to the user in the run, in sequence. The field `progress` does not give the questions or the last message of the run.
-An entry of `questions` with `via` `turn` is one turn of a Codex run. That entry is a question when its `text` asks the user and stops for an answer.
+The field `progress` gives each message that the main agent sent to the Operator in the run, in sequence. The field `progress` does not give the questions or the last message of the run.
+An entry of `questions` with `via` `turn` is one turn of a Codex run. That entry is a question when its `text` asks the Operator and stops for an answer.
 The field `git` of an entry gives HEAD and the Git status at that question.
 For each statement, decide if the claim is false for this run.
 Give one line for each statement in this form:
