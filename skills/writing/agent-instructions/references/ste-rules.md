@@ -10,7 +10,7 @@ If `SKILL.md` of this skill is not in your context window, read it before you us
 
 - These rules are applicable only to Agent instructions. They are not applicable to text for persons, for example `README.md`, `CHANGELOG.md`, and commit messages.
 - STE is applicable to all text in natural language: body text, headings, list items, table cells, and the frontmatter `description`.
-- The word rules are not applicable to text that the author cannot change (rule 8.6). This text is user phrases in quotation marks, names, code spans, file paths, commands, URLs, and code in code blocks.
+- The word rules are not applicable to text that the author cannot change (rule 8.6). This text is Operator phrases in quotation marks, names, code spans, file paths, commands, URLs, and code in code blocks.
 - The punctuation rules are also not applicable to code in code blocks.
 - A prompt that an agent reads as an instruction is not text that the author cannot change. A prompt in a code block is also not text that the author cannot change. Write these prompts by all STE rules. An example is the text that a Skill gives to a subagent.
 - The general recommendations GR-2, GR-3, and GR-4 are not STE rules. This skill makes them rules.
@@ -103,7 +103,7 @@ Always replace these words. This list gives no replacement words, because a tabl
 - When a note gives information that prevents damage, move that information into a CAUTION. (blocking)
   - Pass: `CAUTION: Do not push with --force. The push deletes commits.`
   - Fail: `Note: A push with --force deletes commits.`
-- When the user tells you to write a "note" that gives an instruction, write a rule. Give this change in the Summary part.
+- When the Operator tells you to write a "note" that gives an instruction, write a rule. Give this change in the Summary part.
 
 ## When you write a safety list
 
@@ -135,7 +135,7 @@ This table gives examples. In each example, the sentence and its word count obey
 | 1. Open the pull request. | 4 |
 | Write the end-of-run report. | 4 |
 | Run `git status --porcelain` before you commit. | 5 |
-| When the user says "cut a release", use this skill. | 8 |
+| When the Operator says "cut a release", use this skill. | 8 |
 | Run the check (in the container) again. | 5 |
 | CAUTION: Do not push with `--force`. | 6 |
 | Make sure that the branch has no changes: `git status` gives no output. | 12 |
@@ -152,13 +152,13 @@ This table gives examples. In each example, the sentence and its word count obey
 - A rule bullet with a risk is also a step for this section.
 - A step that other persons can see, but that you can undo, has no risk of this type. Examples are a step that opens a pull request and a step that pushes a tag.
 - When a step makes a visible change that you can undo, start the step with a condition, also when the heading gives a condition. (blocking)
-  - Pass: `When the user gives approval, open the pull request.`
+  - Pass: `When the Operator gives approval, open the pull request.`
   - Fail: `Open the pull request.`
 - When a step has a risk, put a safety instruction directly before the step, as a different list item (rule 7.1). (blocking)
   - Pass: `- CAUTION: Make a backup. The next step deletes the data.` before `- Delete the database.`
   - Fail: `- Delete the database. CAUTION: You cannot undo this step.`
 - When a task or a project file makes approval necessary for a step, start the step with that condition, also after a CAUTION. (blocking)
-  - Pass: `When the user gives approval, delete the branch.`
+  - Pass: `When the Operator gives approval, delete the branch.`
   - Fail: `Delete the branch.` after a CAUTION
 - When a safety instruction is for a risk of damage, start it with the signal word CAUTION. (advisory)
   - Pass: `CAUTION: Do not push with --force.`

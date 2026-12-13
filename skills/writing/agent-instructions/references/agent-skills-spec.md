@@ -10,14 +10,14 @@ Obey the rules of this file only for a Skill that you write or edit. These rules
 
 Select the Skills folder of the project first, as the section "When you select the Skills folder of the project" tells you.
 
-A Manual-only Skill is a Skill that an agent loads only when the user calls the Skill by name. OpenCode 2 is version 2 of OpenCode.
+A Manual-only Skill is a Skill that an agent loads only when the Operator calls the Skill by name. OpenCode 2 is version 2 of OpenCode.
 
 - Tier 1: Put a `SKILL.md` file in the folder of each Skill. Start the file with YAML frontmatter. Put the Markdown text after the frontmatter. (script check)
-- Tier 1: Give `name` 1 to 64 characters: lowercase letters, digits, and hyphens. Put no hyphen at the start or at the end, and no `--`. Use the name of the folder of the Skill. If the user gives a name that does not obey this rule, correct the name. Give the change in the Summary part. (script check)
+- Tier 1: Give `name` 1 to 64 characters: lowercase letters, digits, and hyphens. Put no hyphen at the start or at the end, and no `--`. Use the name of the folder of the Skill. If the Operator gives a name that does not obey this rule, correct the name. Give the change in the Summary part. (script check)
 - Tier 1: Give `description` 1 to 1024 characters. (script check)
 - Tier 1: Write frontmatter that the YAML parser reads with no errors. Put a value that contains `: ` in quotation marks. (script check)
 - Tier 1: Write only `name` and `description` in the frontmatter. Only these two fields operate on Codex, OpenCode, and Claude Code. `skills-ref validate` also gives an error for each field that the Agent Skills specification does not give, for example `disable-model-invocation`. Exception: in a Manual-only Skill, also write `disable-model-invocation: true`, because Claude Code and OpenCode 2 read it. (script check)
-- Tier 1: If the user tells you to write a field that the rule before does not permit, do not write it. This rule is also applicable when the user tells you clearly to write the field. Each Skill must operate the same on Codex, OpenCode, and Claude Code. Add a warning that gives the field and the platforms that do not read it.
+- Tier 1: If the Operator tells you to write a field that the rule before does not permit, do not write it. This rule is also applicable when the Operator tells you clearly to write the field. Each Skill must operate the same on Codex, OpenCode, and Claude Code. Add a warning that gives the field and the platforms that do not read it.
 - Tier 4: When the value of `description` is not one line in double quotation marks, write the value as one line in double quotation marks. (advisory)
   - Pass: `description: "When you edit a CSV file, use this skill."`
   - Fail: `description: >` with the text on the next lines
@@ -65,21 +65,21 @@ policy:
 
 ## When you write the description
 
-An agent reads the description to know when to load the Skill. When the user gives text for the description, keep the meaning of that text. Write the description by these rules.
+An agent reads the description to know when to load the Skill. When the Operator gives text for the description, keep the meaning of that text. Write the description by these rules.
 
 - Tier 1: Write the condition first: "When ..., use this skill." Do not write "Use this skill when ...". (script check)
-- Tier 4: When the description has no user phrase in quotation marks, add one or more user phrases in quotation marks, for example "draft a skill". (advisory)
-  - Pass: `description: "When the user says \"draft a skill\", use this skill."`
-  - Fail: `description: "When the user wants a new skill, use this skill."`
-- The YAML quotation marks around the value do not show a user phrase. A code span also does not show a user phrase.
-- The word rules are not applicable to a quoted user phrase. A quoted user phrase counts as 1 word.
+- Tier 4: When the description has no Operator phrase in quotation marks, add one or more Operator phrases in quotation marks, for example "draft a skill". (advisory)
+  - Pass: `description: "When the Operator says \"draft a skill\", use this skill."`
+  - Fail: `description: "When the Operator wants a new skill, use this skill."`
+- The YAML quotation marks around the value do not show an Operator phrase. A code span also does not show an Operator phrase.
+- The word rules are not applicable to a quoted Operator phrase. A quoted Operator phrase counts as 1 word.
 - Tier 4: When the body gives a task that the description does not give, add the condition of that task to the description. (advisory)
   - Pass: `description: "When you format or lint SQL, use this skill."` for a body with format steps and lint steps
   - Fail: `description: "When you format SQL, use this skill."` for a body with format steps and lint steps
 - Tier 4: When the description gives a condition and the body gives no task for that condition, remove that condition. (advisory)
   - Pass: `description: "When you format SQL, use this skill."` for a body with only format steps
   - Fail: `description: "When you format or migrate SQL, use this skill."` for a body with only format steps
-- Include conditions where the user does not tell the subject of the task. An example is "the agent keeps ignoring ...".
+- Include conditions where the Operator does not tell the subject of the task. An example is "the agent keeps ignoring ...".
 - Tier 4: When the body changes a file or folder that the description does not name, add that name to the description. (advisory)
   - Pass: `description: "When you edit .sql files, use this skill."`
   - Fail: `description: "When you edit queries, use this skill."` for a body that changes `.sql` files
@@ -129,7 +129,7 @@ Tier 4: Write each script so that it operates without input from a person while 
 
 ## When you select the Skills folder of the project
 
-Each platform loads Skills from these folders. When the target platforms include Claude Code and Codex, no single folder is applicable to all target platforms. Before you select the Skills folder of the project, find the target platforms as `loading-rules.md` tells you. Tier 1: When the target platforms include Claude Code and Codex, use the Skills folder of the project. A Skills folder of the project is a folder from this table that the project has. A `.claude/` folder without a `skills/` folder is not a Skills folder. If the project has 2 or more of these folders, or none of these folders, ask the user one time which folder to use. For each Skill that you write for these target platforms, add a warning that gives the platform that does not load the Skill.
+Each platform loads Skills from these folders. When the target platforms include Claude Code and Codex, no single folder is applicable to all target platforms. Before you select the Skills folder of the project, find the target platforms as `loading-rules.md` tells you. Tier 1: When the target platforms include Claude Code and Codex, use the Skills folder of the project. A Skills folder of the project is a folder from this table that the project has. A `.claude/` folder without a `skills/` folder is not a Skills folder. If the project has 2 or more of these folders, or none of these folders, ask the Operator one time which folder to use. For each Skill that you write for these target platforms, add a warning that gives the platform that does not load the Skill.
 
 | Platform | Folder |
 |---|---|

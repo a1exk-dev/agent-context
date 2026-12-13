@@ -9,7 +9,7 @@ The job stops with one report. Use this template. Do not write a part that has n
 3. When you write the report, compare it with each reviewer report. Include each warning that this skill or its reference files tell you to add. In the edit job, also include each extraction candidate. For each finding in a warning, give its rule, its text in quotation marks, and its problem.
 4. Save the full report to a file in a temporary folder that is not in the project.
 5. After you save the report file, read it. Then your last message gives the full lists, not a short summary.
-6. Send the full text of the file as your last message. Copy the text without changes. Do not write the report again in different words. Then the user can see the full lists and select the changes that they want.
+6. Send the full text of the file as your last message. Copy the text without changes. Do not write the report again in different words. Then the Operator can see the full lists and select the changes that the Operator wants.
 
 ```markdown
 ## Summary
@@ -33,7 +33,7 @@ In the Summary part of the edit job, include each problem that you recorded befo
 
 In the Warnings part, add one item for each of these warnings that is applicable:
 
-- Each blocking problem that stayed open at a limit, with the question to the user and the answer. When you write this item, find these problems in "When a blocking problem stays open at a limit" in `references/review.md`. When no user was available to answer, give the question with its 3 answers. Then write that the change did not pass.
+- Each blocking problem that stayed open at a limit, with the question to the Operator and the answer. When you write this item, find these problems in "When a blocking problem stays open at a limit" in `references/review.md`. When the Operator was not available to answer, give the question with its 3 answers. Then write that the change did not pass.
 - Each finding that you rejected, with the rule that permits the text.
 - Each finding that a review round tells you to put in a warning. When you write this item, find these findings in item 5 of "During and after a review round" in `references/review.md`.
 - In the edit job, each pointer in an unchanged part that does not give the condition to read its target. The pointer list of the check script gives each sentence that names a file path.
@@ -43,10 +43,10 @@ In the Warnings part, add one item for each of these warnings that is applicable
 - Each text that only the check script examined: the text that a correction after review round 2 changed. When you did 2 review rounds, also give the text that each later correction changed. Write that no reviewer examined these texts. If no reader examined a text, write that no reviewer or reader examined it.
 - Each text that a correction of an unclear part after the last reader-test round changed. Write that no reader examined these texts.
 - Each check that you did yourself because no subagent was available or because a new subagent also failed. Give the path of the report folder. Write that no vote occurred for the blocking findings and the wrong steps of these checks. If you did a reader task yourself, write that you were not a new reader for that task.
-- Each model or effort that you did not find for the headless check runs, with a question to the user. In the question, give the path of the temporary file of "When you find the model and the effort for a headless run" in `references/review.md`. Tell the user to give the value in the next prompt.
-- Each finding that you cannot correct without help from the user.
+- Each model or effort that you did not find for the headless check runs, with a question to the Operator. In the question, give the path of the temporary file of "When you find the model and the effort for a headless run" in `references/review.md`. Tell the Operator to give the value in the next prompt.
+- Each finding that you cannot correct without help from the Operator.
 - Each case where two sources do not agree and that the table in "When two sources do not agree" in `SKILL.md` does not give, with the obeyed tier. When you write this item, find the known cases in the table in "When two sources do not agree" in `SKILL.md`.
-- A feature that only one platform reads, if you wrote it because the user told you to write it.
+- A feature that only one platform reads, if you wrote it because the Operator told you to write it.
 - A file type that is not correct for the text, also when you found that file type during the edit job.
 - An entry-file layout that gives no copy of the text to a target platform.
 - An Agent instruction that does not load in each session and that no pointer identifies.
