@@ -4,7 +4,7 @@
 
 Applies when: an Agent instruction, script, or test needs the writing rules or dictionary entries of ASD-STE100, or a Skill ships a word list.
 
-Guidance: Write the writing rules in our own words, give their rule numbers, and give the URL of the official download page. Load dictionary data only from the Operator's own copy of the standard. In a word list that a Skill ships, put only our own technical nouns and verbs, and give each of them only our own meaning. Do not put a table in the word list that gives approved words for words that are not approved. This table is a part of the dictionary. Before you change this guidance, read the ASD-STE100 research in `docs/research/asd-ste100.md`.
+Guidance: Write the writing rules in our own words, give their rule numbers, and give the URL of the official download page. Load dictionary entries only from the Operator's own copy of the standard. In a word list that a Skill ships, put only our own technical nouns and verbs, and give each of them only our own meaning. A table that gives approved words for words that are not approved is a part of the dictionary. Do not put this table in the word list. Before you change this guidance, read the ASD-STE100 research in `docs/research/asd-ste100.md`.
 
 Reason: ASD reserves every reproduction of the standard "in whole or in part", and certifies no tool.
 
