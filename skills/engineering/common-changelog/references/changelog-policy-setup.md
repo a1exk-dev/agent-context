@@ -18,8 +18,8 @@ Do these steps before the Create, Write, or Review job:
 
 1. Find the answers for the new Changelog policy in the prompt. The prompt can tell you to "use the default changelog policy". The prompt can also give a value for each name in the table.
 2. If the prompt gives one of these answers, go to step 6. Do not ask a question, because the prompt gives the answers.
-3. Show the default Changelog policy to the Operator in a code block. Then the Operator can see the default values before the answer.
-4. Ask the Operator one question with the options `Use defaults` and `Choose each setting`. Give `Use defaults` as the first option. Tell the Operator that `Use defaults` is the recommended option.
+3. Make a code block of the default Changelog policy. Do not write a file in this step.
+4. Ask the Operator one question with the options `Use defaults` and `Choose each setting`. Put the code block of step 3 in the text of the question, before the options. Then the Operator can see the default values before the answer. The question tool can hide a chat message that you send before the question. Give `Use defaults` as the first option. Tell the Operator that `Use defaults` is the recommended option.
 
    When there is no Operator in steps 4 to 6, do not write a file. Do not do the job. The changelog does not change. Only the Operator selects the values of a new Changelog policy. In the report, give each name in the table that has no answer. Tell the Operator to give a value for each of these names, or to tell you to "use the default changelog policy". Then stop.
 5. When the Operator answers `Choose each setting`, ask one question for each name in the table, in the sequence of the table. For `Release branches`, the Operator can also give a different value as text.

@@ -15,7 +15,7 @@ The check script of this skill examines each rule that ends with "(script check)
 4. Give each subagent the absolute paths of the reference files that it uses and of the files that it examines. The reference files are in the `references/` folder next to the `SKILL.md` file of this skill.
 5. Start a new subagent for each check: each reviewer and each confirmer in each round, and each reader task. Do not give a second check to a subagent, because that subagent knows the previous text and findings.
 6. Start the subagents of each round as "When you do a round" tells you.
-7. In the tool call that starts a subagent, give no model and no effort, also when the tool has parameters for them. The platform then gives the subagent the model and the effort that the user selected for the main agent.
+7. In the tool call that starts a subagent, give no model and no effort, also when the tool has parameters for them. The platform then gives the subagent the model and the effort that the Operator selected for the main agent.
 8. After the last message of each subagent, do the steps in "When a subagent gives its model line".
 
 ## When you do a round
@@ -218,10 +218,10 @@ Do the reader test in each job, also for a small change. Also do the reader test
 The reader test does not examine a list file, because a list file gives terms or entries, not a task. When each changed file is a list file, do no reader test. When the job also changes a different file, give the readers only the files that are not list files. Write the 3 tasks only for these files.
 
 1. Write 3 tasks for the change. Do not write 3 tasks for each file. Also write only 3 tasks for a change with many files or many changes, for example a new Skill. Each task tests the new or changed rules of the change:
-   - Write 2 typical tasks with different inputs. If the user told you that an agent did not obey an instruction, make one task from that problem.
+   - Write 2 typical tasks with different inputs. If the Operator told you that an agent did not obey an instruction, make one task from that problem.
    - Write 1 out-of-scope task. It looks almost the same as a typical task, but the new or changed rules do not change the out-of-scope task. It uses the same file, words, or condition as these rules, but these rules are not applicable to it. An example for a rule about release branches is a task that makes a feature branch. If these rules are applicable to all project tasks, use a different project or platform for this task.
    - Before you select the out-of-scope task, compare the task with the condition of each rule and each pointer in the files of the readers. Select a task that agrees with no condition. If a condition is applicable to the task, write a different task. For example, a pointer "Before you write code about an Order, read `GLOSSARY.md`" is applicable to a task about the code of an Order.
-2. Before reader-test round 1, write the tested quotes for each typical task. A tested quote is a short quote of a new or changed rule that the task tests. Give each typical task 1 to 3 tested quotes, because each tested quote that a report does not use adds a closed-list line. Then compare the tested quotes with the new or changed rules. Write each new or changed rule that no tested quote is from in the end-of-run report.
+2. Before reader-test round 1, write the tested quotes for each typical task. A tested quote is a short quote of a new or changed rule that the task tests. When the change edits this file, use only lines outside the prompts of this file as tested quotes. From a prompt, a reader quotes only the placeholder lines. For a changed prompt, quote the step that starts the subagents of that prompt. Use that quote also when that step did not change. Give each typical task 1 to 3 tested quotes, because each tested quote that a report does not use adds a closed-list line. Then compare the tested quotes with the new or changed rules. Write each new or changed rule that no tested quote is from in the end-of-run report.
 3. Write the 3 tasks and their tested quotes in a tasks file in the round folder. Use this form:
 
    ```json
@@ -253,7 +253,7 @@ The reader test does not examine a list file, because a list file gives terms or
 11. Do not change a file of the readers until all readers and confirmers of the round give their reports. Then all checks of a round read the same text.
 12. After reader-test round 1, correct your text for each confirmed wrong step. For each quote in the unclear list, correct your text or write a warning. An unclear part never starts a new reader-test round.
 13. A reader-test round passes when it has no confirmed wrong step. If the round does not pass, do items 15 and 16 after your correction. Then do the test again. Do a maximum of 2 reader-test rounds. After reader-test round 2, do not correct the text for a confirmed wrong step. Each of these problems stays open as a blocking problem.
-14. If you cannot correct a problem without help from the user, the problem stays open as a blocking problem. Do not stop the reader test for a question to the user. Ask the question that "When a blocking problem stays open at a limit" gives.
+14. If you cannot correct a problem without help from the Operator, the problem stays open as a blocking problem. Do not stop the reader test for a question to the Operator. Ask the question that "When a blocking problem stays open at a limit" gives.
 15. After a reader-test round, a correction can change text. If you did fewer than 2 review rounds, start the reviewers again for that text before the next reader-test round. This review round is one of the 2 review rounds.
 16. If you did 2 review rounds, do the steps in "After the last review round". Then do the next reader-test round, if the limit permits it.
 17. If you correct an unclear part after the last reader-test round, run the check script on the full file. Correct each script finding in the text that this correction changed. Add a warning that tells that no reader examined this text.
@@ -359,25 +359,25 @@ A blocking problem is one of these problems that you did not correct:
 - A confirmed wrong step in a reader-test round.
 - An output test or a load test that failed in its last run.
 
-At a limit, each blocking problem stays open. Do not do more rounds or test runs for it. Before you ask the user about the blocking problems, do all other checks of the change.
+At a limit, each blocking problem stays open. Do not do more rounds or test runs for it. Before you ask the Operator about the blocking problems, do all other checks of the change.
 
 When each changed file is a list file, do step 11 of `SKILL.md` for each blocking problem that stays open at a limit.
 
-When no user can answer a question, do not ask the user about the blocking problems. Examples are a session where you are a subagent, and an output test of this skill. Put the question of step 1 below, its blocking problems, and its 3 answers in the end-of-run report. Do not write in the report that the change passed.
+When the Operator cannot answer a question, do not ask the Operator about the blocking problems. Examples are a session where you are a subagent, and an output test of this skill. Put the question of step 1 below, its blocking problems, and its 3 answers in the end-of-run report. Do not write in the report that the change passed.
 
-When a user can answer the question, do these steps:
+When the Operator can answer the question, do these steps:
 
-1. Ask the user one question. In the text of the question, give each blocking problem: its check, its file, and its text in quotation marks or its failed test. Put the problems before the answers. Give these 3 answers:
+1. Ask the Operator one question. In the text of the question, give each blocking problem: its check, its file, and its text in quotation marks or its failed test. Put the problems before the answers. Give these 3 answers:
    - Correct again: Correct each blocking problem. Then examine the corrected text with new rounds and test runs. Count the new rounds and test runs from 0. Use the limits of the table in this section.
    - Accept with a warning: Put each blocking problem in a warning.
-   - Stop the change: Do not change a file again. In the Summary part of the end-of-run report, write that the user stopped the change.
+   - Stop the change: Do not change a file again. In the Summary part of the end-of-run report, write that the Operator stopped the change.
 2. Do the action of the answer. Then write the end-of-run report.
 
 ## When no subagent is available
 
 This section is applicable when no tool starts a subagent. It is also applicable to the checks that item 6 of "When you do a round" gives.
 
-For each check, start a new headless run of your platform, as "When you start a headless check run" tells you. Do not start a headless run of a different platform, because each check runs on the platform that the user selected. A headless run counts as a new subagent. Use the groups of 3, the votes, and the failure rules of "When you do a round".
+For each check, start a new headless run of your platform, as "When you start a headless check run" tells you. Do not start a headless run of a different platform, because each check runs on the platform that the Operator selected. A headless run counts as a new subagent. Use the groups of 3, the votes, and the failure rules of "When you do a round".
 
 When one of these 2 conditions occurs, do the check yourself, as "When you do a check yourself" tells you:
 
@@ -388,7 +388,7 @@ When one of these 2 conditions occurs, do the check yourself, as "When you do a 
 
 1. Find your model and your effort in your session, as "When you find your model and effort" tells you. A value from your session wins over a value in the temporary file.
 2. When you cannot read a value in your session, read that value in the temporary file of the project and your platform. On OpenCode, the variant of the model gives the effort. Your session does not give the variant, so read the variant in the temporary file.
-3. When the temporary file does not give a value, do all checks yourself. In the end-of-run report, ask the user for that value.
+3. When the temporary file does not give a value, do all checks yourself. In the end-of-run report, ask the Operator for that value.
 
 The path of the temporary file is `${TMPDIR:-/tmp}/agent-instructions/<project key>/<platform>.md`:
 
@@ -402,9 +402,9 @@ The temporary file has one or both of these 2 lines:
 - Effort: <effort>
 ```
 
-The temporary file is not a policy of the project. A reboot deletes the temporary file, so an old value does not stay after the user changes the model or the effort.
+The temporary file is not a policy of the project. A reboot deletes the temporary file, so an old value does not stay after the Operator changes the model or the effort.
 
-### When the user gives a model or an effort in a later prompt
+### When the Operator gives a model or an effort in a later prompt
 
 1. Write that value to the temporary file of "When you find the model and the effort for a headless run".
 2. When the folder of the file is not there, make the folder.
@@ -434,7 +434,7 @@ The temporary file is not a policy of the project. A reboot deletes the temporar
 
 ### When you do a check yourself
 
-Do each review and each reader task as a different check. One review check is one reviewer class for one file in the round list. Use the same reviewer prompt, with the same `Review target:` line and `Changes:` line, so that you also read the pointer targets. Use the same reader prompt and the same round limits. Each check has a different report file. With these files, the user can examine each finding and the sequence of the checks.
+Do each review and each reader task as a different check. One review check is one reviewer class for one file in the round list. Use the same reviewer prompt, with the same `Review target:` line and `Changes:` line, so that you also read the pointer targets. Use the same reader prompt and the same round limits. Each check has a different report file. With these files, the Operator can examine each finding and the sequence of the checks.
 
 Save each reviewer report at the path that the reviewer prompt gives: `<report folder>/<file path>.md`. Save each reader report in `<round folder>/reader-round-<n>/`. In this section, you can write these report files. The limits in the reviewer prompt and the reader prompt do not stop these files.
 
@@ -472,7 +472,7 @@ Do the checks in this sequence:
 ## When a reviewer gives a finding
 
 - When a reviewer gives a finding, correct your text, or reject the finding as `references/review.md` tells you.
-- If you cannot correct a finding without help from the user, do not stop the job for a question to the user. The user reads all questions in the end-of-run report. An example of this type of finding is a word that makes a new technical noun in the project necessary. Do the review rounds and the reader-test rounds until each one stops. Then put the finding and the question in the Warnings part of the end-of-run report. A confirmed blocking finding in the changed text is an exception: it stays open as a blocking problem. Ask about it as "When a blocking problem stays open at a limit" tells you.
+- If you cannot correct a finding without help from the Operator, do not stop the job for a question to the Operator. The Operator reads all questions in the end-of-run report. An example of this type of finding is a word that makes a new technical noun in the project necessary. Do the review rounds and the reader-test rounds until each one stops. Then put the finding and the question in the Warnings part of the end-of-run report. A confirmed blocking finding in the changed text is an exception: it stays open as a blocking problem. Ask about it as "When a blocking problem stays open at a limit" tells you.
 - A finding comes only from a reviewer report or from the check script. When you find a problem yourself, give it in a warning, not as a finding. In that warning, give the text in quotation marks and the problem.
 
 ## When you save a file or run a command in a round

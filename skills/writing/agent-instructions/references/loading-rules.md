@@ -18,7 +18,7 @@ When you find the target platforms, examine the project files for these signals:
 
 A folder is a signal also when it contains only `.gitkeep`. A request that gives one target platform agrees with the signals when the signals include that platform.
 
-If you find no signal, or a signal does not agree with the request, speak to the user one time. Get the names of the target platforms from the user. The project selects its target platforms. Do not add a platform that is not a target platform of the project.
+If you find no signal, or a signal does not agree with the request, speak to the Operator one time. Get the names of the target platforms from the Operator. The project selects its target platforms. Do not add a platform that is not a target platform of the project.
 
 ## When you select a feature
 
@@ -28,7 +28,7 @@ Write only features that Codex, OpenCode, and Claude Code all read. This rule is
 - When you write a Manual-only Skill, read "When you write the folder and the frontmatter" in `agent-skills-spec.md`. That section gives the exception for `disable-model-invocation`.
 - Write no `@path` line, but you can write the `@AGENTS.md` line in `CLAUDE.md`. (script check)
 
-When the user tells you clearly to write a feature that only one platform reads, write it. This rule is also applicable to the items in the list above. For an `@path` line, put the line in `CLAUDE.md` after the `@AGENTS.md` line. Then add a warning. The warning gives the platforms that do not read the feature and the alternative that all three platforms read. For an `@path` line in `CLAUDE.md`, the alternative is a pointer in `AGENTS.md`. If `AGENTS.md` has a pointer to the same file, the alternative is a change to the condition of that pointer. When the user wants the file in each session, use the condition "At the start of each session". When two rules give a warning for the same feature, write one warning.
+When the Operator tells you clearly to write a feature that only one platform reads, write it. This rule is also applicable to the items in the list above, but not to the frontmatter of a Skill. For the frontmatter of a Skill, obey "When you write the folder and the frontmatter" in `agent-skills-spec.md`. For an `@path` line, put the line in `CLAUDE.md` after the `@AGENTS.md` line. Then add a warning. The warning gives the platforms that do not read the feature and the alternative that all three platforms read. For an `@path` line in `CLAUDE.md`, the alternative is a pointer in `AGENTS.md`. If `AGENTS.md` has a pointer to the same file, the alternative is a change to the condition of that pointer. When the Operator wants the file in each session, use the condition "At the start of each session". When two rules give a warning for the same feature, write one warning.
 
 ## When you write or edit an entry file
 
@@ -74,9 +74,9 @@ Move text to reference files from a new `SKILL.md` and from new entry-file text.
      - Pass: `SKILL.md: "## Before a release" and a pointer to references/release.md`
      - Fail: `SKILL.md: "## Before a release" and 3 rules`
    - Move such a section also when the condition can occur at each step. The agent then reads its rules only when the condition occurs.
-   - A section has a specified condition when its heading or a sentence at its start gives the condition. Examples are the heading "Before a release" and the sentence "Obey the rules in this section only when the user asks for a deploy."
-   - Count each instruction as one rule, also when one sentence or one list item gives 2 or more instructions. The number of rules does not change when you write them in fewer sentences. For example, "stop, keep the branch, and tell the user" gives 3 rules.
-2. Keep this text in its file, also when item 1 tells you to move it. The agent uses the steps, the terms, and the pointers in each task. A pointer to a section with only 1 or 2 rules makes the file almost no shorter. Move this text only when a file-size rule in this file or the user tells you to move it. This text is:
+   - A section has a specified condition when its heading or a sentence at its start gives the condition. Examples are the heading "Before a release" and the sentence "Obey the rules in this section only when the Operator asks for a deploy."
+   - Count each instruction as one rule, also when one sentence or one list item gives 2 or more instructions. The number of rules does not change when you write them in fewer sentences. For example, "stop, keep the branch, and tell the Operator" gives 3 rules.
+2. Keep this text in its file, also when item 1 tells you to move it. The agent uses the steps, the terms, and the pointers in each task. A pointer to a section with only 1 or 2 rules makes the file almost no shorter. Move this text only when a file-size rule in this file or the Operator tells you to move it. This text is:
    - When the text is the numbered steps of the main task of a Skill, keep the text in its file. (advisory)
      - Pass: `SKILL.md: "## Steps of the write job" and steps 1 to 12`
      - Fail: `SKILL.md: "## Steps" and only a pointer to references/steps.md`
@@ -165,7 +165,7 @@ This recommendation is applicable only to the unchanged parts in the edit job. I
 1. Find each section of an unchanged part that contains text that the numbered list in "When the write job makes a SKILL.md or entry-file text" tells you to move. Each section that you find is an extraction candidate: the whole section, not only the text to move. A section that contains only a pointer is not an extraction candidate. A section with only 1 or 2 rules is also not an extraction candidate. A section that you moved because of the file size is not an extraction candidate.
 2. For each section, recommend a reference file and a pointer that gives the condition.
 3. Write each extraction candidate in the Extraction candidates part of the report.
-4. Move an extraction candidate only after the user gives approval.
+4. Move an extraction candidate only after the Operator gives approval.
 
 ## When the file is the glossary, MEMORY.md, or a Rule
 
@@ -174,4 +174,5 @@ This recommendation is applicable only to the unchanged parts in the edit job. I
   - Fail: `- Release - ...` in a glossary with bold terms
 - This skill has no template for the glossary or `MEMORY.md`. When the project has no glossary, give each term and its definition, as `technical-terms.md` tells you.
 - This skill has no template for Rules. Edit a Rule as you edit other Agent instructions.
+- Do not write a Rule that tells the agent to run a script. A project copies only the text of a Rule, not the files of a script. This rule is also applicable when the Operator tells you clearly to write that line. Add a warning that gives the line and this cause.
 - The STE rules and the plain-language rules are also applicable to these files. For a Rule, use the file-size limit and the extraction recommendation of the entry file that contains its text. The Agent Skills specification is not applicable to a Rule.

@@ -30,11 +30,11 @@ When the glossary gives a base-list term a different meaning, use the glossary m
 
 ## When a technical noun is not in the base list or in the glossary
 
-When a technical noun is not in the base list and not in the glossary, add a warning. This rule is also applicable to a technical noun that the user or a different project file uses. It is also applicable to a multi-word noun that contains a glossary term, when the glossary does not give that multi-word noun. In that multi-word noun, the glossary term does not have its glossary meaning.
+When a technical noun is not in the base list and not in the glossary, add a warning. This rule is also applicable to a technical noun that the Operator or a different project file uses. It is also applicable to a multi-word noun that contains a glossary term, when the glossary does not give that multi-word noun. In that multi-word noun, the glossary term does not have its glossary meaning.
 
 1. If the project has a glossary, recommend a glossary entry in the format of the project.
 2. If the project has no glossary, recommend a new `GLOSSARY.md` with a short structure: the term and its definition.
-3. Do not write the term or the glossary entry until the user gives approval. Until then, use a term from the base list or the glossary, or write a different sentence. A command in a code span is permitted. Do not put a different word in a code span to avoid these steps. When the user tells you to add a term to the glossary, the user gives approval for that term. If the entries are in alphabetical order, put the new entry in that order. If not, put it after the last entry.
+3. Do not write the term or the glossary entry until the Operator gives approval. Until then, use a term from the base list or the glossary, or write a different sentence. A command in a code span is permitted. Do not put a different word in a code span to avoid these steps. When the Operator tells you to add a term to the glossary, the Operator gives approval for that term. If the entries are in alphabetical order, put the new entry in that order. If not, put it after the last entry.
 
 ## Base list
 
@@ -43,7 +43,7 @@ When a technical noun is not in the base list and not in the glossary, add a war
 | Term | Definition | Do not use |
 |---|---|---|
 | agent | Software that uses an AI model and tools to do tasks | "assistant", "bot" |
-| main agent | The agent that the user starts and that starts subagents | "parent agent", "orchestrator" |
+| main agent | The agent that the Operator starts and that starts subagents | "parent agent", "orchestrator" |
 | subagent | An agent that a different agent starts for one task | "sub-agent", "worker", "child agent" |
 | model | The AI model that an agent uses | "LLM" (in prose) |
 | model knowledge | The facts that a model knows without a file | "training data" |
@@ -145,7 +145,7 @@ These words are also technical nouns. They have the meaning that they have in gr
 
 | Term | Definition | Do not use |
 |---|---|---|
-| user | The person who gives a task to an agent | "human" |
+| Operator | The person who controls a project and its agents, and who gives a task to an agent | "user", "human" |
 | author | The agent or person who writes an Agent instruction | "writer" |
 | reader | The agent that reads an Agent instruction and obeys it | "consumer" |
 | reviewer | An agent that examines a text and gives findings | "checker", "auditor" |

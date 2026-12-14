@@ -47,7 +47,7 @@ When this file tells you to ask the Operator, ask as "When you ask the Operator 
 Put the draft in the section that step 7 of "When you write the draft" records.
 
 1. When `Draft approval` is `off`, put the draft in the changelog. Do not ask for approval.
-2. When `Draft approval` is `on`, show the draft to the Operator and ask for approval before you change a file. When the Operator approves the draft, put the draft in the changelog.
+2. When `Draft approval` is `on`, ask the Operator for approval before you change a file. Put the draft in a code block in the text of the question, before the options. In the code block, write the heading of the section, the heading of the group, and the item, as the changelog will show them. The question tool can hide a chat message that you send before the question. When the Operator approves the draft, put the draft in the changelog.
 3. When `Draft approval` is `on` and there is no Operator, stop and do not change a file. In the report, show the draft and tell that the draft waits for the approval of the Operator.
 
 ## When you write the report of a draft
