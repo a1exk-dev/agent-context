@@ -174,5 +174,5 @@ This recommendation is applicable only to the unchanged parts in the edit job. I
   - Fail: `- Release - ...` in a glossary with bold terms
 - This skill has no template for the glossary or `MEMORY.md`. When the project has no glossary, give each term and its definition, as `technical-terms.md` tells you.
 - This skill has no template for Rules. Edit a Rule as you edit other Agent instructions.
-- Do not write a Rule that tells the agent to run a script. A project copies only the text of a Rule, not the files of a script.
+- Do not write a Rule that tells the agent to run a script. A project copies only the text of a Rule, not the files of a script. This rule is also applicable when the Operator tells you clearly to write that line. Add a warning that gives the line and this cause.
 - The STE rules and the plain-language rules are also applicable to these files. For a Rule, use the file-size limit and the extraction recommendation of the entry file that contains its text. The Agent Skills specification is not applicable to a Rule.
