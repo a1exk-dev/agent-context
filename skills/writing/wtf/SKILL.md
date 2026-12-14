@@ -51,10 +51,10 @@ This Skill writes one of your messages again in a clearer form. The Operator cal
 
 Give these parts in this sequence:
 
-1. The context line. Write it in 1 or 2 sentences, not more. In the context line, give the task and the open decision. Then the Operator knows where the work is after a break. When the message has no open decision, give only the task. In the context line, give only past decisions. Give no recommended answer and no options, also not as a part of the task. An example is "Where we are: Q1 added the outbound message to ChatTop, so ChatTop now stores your own sent lines. Q2 asks how long ChatTop keeps them."
+1. The context line. Write it in 1 or 2 sentences, not more. In the context line, give the task and the open decision. Then the Operator knows where the work is after a break. When the message has no open decision, give only the task. Besides the open decision, give only past decisions. Give no recommended answer and no options, also not as a part of the task. An example is "Where we are: Q1 added the outbound message to ChatTop, so ChatTop now stores your own sent lines. Q2 asks how long ChatTop keeps them."
 2. The rewritten text.
 3. The question of the message, only when the message asked a question. When you rewrite only a part of the message, give only the question of that part. Put the question at the end, so that the Operator can answer it directly.
    When the message gives the question only as a heading or a title, write that heading or title as a question.
-   When the message gives a recommended answer, give it one time, directly before the question. Remove it from the rewritten text.
+   When the message gives a recommended answer, give the recommended answer one time, directly before the question. Remove the recommended answer from the rewritten text.
 
 Give only these parts. Add no note about the changes. Ask no question about whether the rewrite is clear. Ask no new question that the message did not ask, for example "Do you approve?". Each added part makes the rewrite longer for the Operator.
