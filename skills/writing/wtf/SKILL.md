@@ -13,6 +13,8 @@ This Skill writes one of your messages again in a clearer form. The Operator cal
 - The Operator is the person who controls the project and its agents.
 - The rewrite is the new form of the message that this Skill gives.
 - The context line is the 1 or 2 sentences at the start of the rewrite.
+- An open decision is a decision that the message asks the Operator to make.
+- A past decision is a decision that the Operator made before the message.
 - The glossary is the project file with the terms of the project. Use `GLOSSARY.md`. Use `CONTEXT.md` only when the project has no `GLOSSARY.md`.
 - An agent-made word is a term that an agent made in the session and that the glossary does not have.
 - A required part is a part of the message that the Operator needs to act. Examples are a diff before an approval, a command in a code block, and the parts of a question.
@@ -41,8 +43,7 @@ This Skill writes one of your messages again in a clearer form. The Operator cal
   Keep each number, count, and name of a fact, also in the context line. For example, keep "round 1" in "Round 1 is at group 7 of 14".
 - When the message gives a recommended answer, keep the recommended answer.
 - Obey your other writing instructions together with the 4 methods. Do not let the 4 methods replace these instructions.
-- Keep the rewrite near the length of the message. Without this Skill, an agent often writes a rewrite that is much longer than the message.
-- Give each fact one time. When you rewrite only a part of the message, give no fact of the other parts, also not in the context line. When the message asks the Operator for a decision, name the open question of that decision in the context line. In the context line, give no recommended answer and no options.
+- Give each fact one time. When you rewrite only a part of the message, give no fact of the other parts, also not in the context line.
 - Add an example or an explanation only in place of a longer text of the message, and remove that longer text. Method 3 gives the only exception: explain a glossary term the first time that you use it. In each other case, add no example, no list of steps, and no explanation of a term next to the text that it explains. For example, after a sentence that gives a sequence of events, add no numbered list of the same events. Add no new heading.
 - Change no file. For example, do not record a lesson in `MEMORY.md`. This Skill gives only the rewrite.
 
@@ -50,11 +51,10 @@ This Skill writes one of your messages again in a clearer form. The Operator cal
 
 Give these parts in this sequence:
 
-1. The context line. Write it in 1 or 2 sentences, not more. In the context line, give the task and the decision of the message. Then the Operator knows where the work is after a break. When the message is about no decision, give only the task in the context line. An example is "Where we are: Q1 added the outbound message to ChatTop, so ChatTop now stores your own sent lines. Q2 asks how long ChatTop keeps them."
-   In the context line, give only the decisions that the Operator made. A recommended answer that waits for the Operator is not a decision. Do not give that answer in the context line, also not as a part of the task.
+1. The context line. Write it in 1 or 2 sentences, not more. In the context line, give the task and the open decision. Then the Operator knows where the work is after a break. When the message has no open decision, give only the task. In the context line, give only past decisions. Give no recommended answer and no options, also not as a part of the task. An example is "Where we are: Q1 added the outbound message to ChatTop, so ChatTop now stores your own sent lines. Q2 asks how long ChatTop keeps them."
 2. The rewritten text.
 3. The question of the message, only when the message asked a question. When you rewrite only a part of the message, give only the question of that part. Put the question at the end, so that the Operator can answer it directly.
    When the message gives the question only as a heading or a title, write that heading or title as a question.
-   When the message gives a recommended answer, put the recommended answer before the question.
+   When the message gives a recommended answer, give it one time, directly before the question. Remove it from the rewritten text.
 
 Give only these parts. Add no note about the changes. Ask no question about whether the rewrite is clear. Ask no new question that the message did not ask, for example "Do you approve?". Each added part makes the rewrite longer for the Operator.
