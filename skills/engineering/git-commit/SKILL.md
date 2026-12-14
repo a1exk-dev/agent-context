@@ -1,6 +1,6 @@
 ---
 name: git-commit
-description: "Before you run `git add`, `git commit`, `git merge`, or `gh pr merge`, use this skill. When a prompt says \"commit\", \"amend\", \"revert a commit\", or \"commit message\", use this skill. When a prompt tells you to record work in Git, use this skill. This skill stages the files of a task and writes the commit message. Before the first `git add`, it reads `docs/agents/commit-policy.md`. Do not use it to decide to merge a pull request or to make a branch. Do not use it to run `git rebase` or `git stash`, or to examine the history. Do not use it to write the text of a pull request or to install commitlint or Git hooks."
+description: "Before you run `git add`, `git commit`, `git merge`, or `gh pr merge`, use this skill. When a prompt says \"commit\", \"amend\", \"revert a commit\", or \"commit message\", use this skill. When a prompt tells you to record work in Git, use this skill. When a prompt says \"set up a commit policy\", use this skill. This skill stages the files of a task and writes the commit message. Before the first `git add`, it reads `docs/agents/commit-policy.md`. When that file is missing, this skill starts the setup of that file. Do not use it to decide to merge a pull request or to make a branch. Do not use it to run `git rebase` or `git stash`, or to examine the history. Do not use it to write the text of a pull request or to install commitlint or Git hooks."
 ---
 
 # Git commit
