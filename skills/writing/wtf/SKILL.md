@@ -27,7 +27,7 @@ This Skill writes one of your messages again in a clearer form. The Operator cal
      - Write a maximum of 25 words in each sentence (ASD-STE100, 4.1).
      - Use the active voice (ASD-STE100, 3.6). Give the actor as the subject of the sentence.
      - Use one term for each item, and the same term each time (ASD-STE100, 1.11 and 6.2).
-     - Do not write "should", "may", "might", or "would". Write "will" for an expected result and "can" for a possibility.
+     - Do not write "should", "may", "might", or "would". Write "will" for an expected result and "can" for a possibility. When "can" with the verb gives an incorrect sentence, write the sentence again with a different verb. For example, change "its evals may need to run again" to "a new run of its evals can be necessary".
 2. Read the text that the Operator wrote after the name of this Skill. This text is the extra instructions of the Operator. The extra instructions can give the message, the part of the message, or the methods. When the Operator wrote no extra instructions, or the extra instructions give no message, rewrite your last message. When the extra instructions give a part of the message, for example "Q2", rewrite only that part. Do not repeat the other parts of the message.
 3. If the project has `GLOSSARY.md`, read `GLOSSARY.md`. If the project has only `CONTEXT.md`, read `CONTEXT.md`.
 4. Use the methods that fit the part of the message that the Operator did not understand. When the extra instructions give no part of the message, select the part by your own judgment. When the extra instructions give the methods, use only these methods, also in the context line. When the extra instructions give no methods, select the methods by your own judgment:
