@@ -1,0 +1,14 @@
+{
+    "name": "agent-context",
+    "description": "Skills for agents in Codex, OpenCode, and Claude Code.",
+    "repository": "https://github.com/a1exk-dev/agent-context",
+    "license": "MIT",
+    "skills": [
+        "./src/skills/engineering/common-changelog",
+        "./src/skills/engineering/git-commit",
+        "./src/skills/engineering/semver",
+        "./src/skills/writing/agent-instructions",
+        "./src/skills/writing/human-communication",
+        "./src/skills/writing/wtf"
+    ]
+}

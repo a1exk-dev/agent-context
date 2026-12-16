@@ -14,7 +14,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { parseClaude } from "../../../../../skills/writing/agent-instructions/scripts/platforms/claude.ts";
+import { parseClaude } from "../../../../../../src/skills/writing/agent-instructions/scripts/platforms/claude.ts";
 
 const FIXTURES = join(import.meta.dirname, "fixtures/claude");
 
@@ -134,7 +134,7 @@ describe("parseClaude for a load test", () => {
 // the host starts no Git.
 const script = join(
     import.meta.dirname,
-    "../../../../../skills/writing/agent-instructions/scripts/platforms/claude.ts",
+    "../../../../../../src/skills/writing/agent-instructions/scripts/platforms/claude.ts",
 );
 
 const node =

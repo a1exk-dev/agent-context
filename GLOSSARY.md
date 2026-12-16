@@ -5,14 +5,26 @@ This repository gives Skills and Rules to other projects. Agents in these projec
 ## Language
 
 **Skill**:
-A Skill is a folder `skills/<category>/<name>/` that contains a `SKILL.md` file and all other files that the Skill uses. An agent loads a Skill only when a task makes it necessary, or when the Operator calls a Manual-only Skill.
+A Skill is a folder that contains a `SKILL.md` file and all other files that the Skill uses. Our own Skills are in `src/skills/<category>/<name>/`. An agent loads a Skill only when a task makes it necessary, or when the Operator calls a Manual-only Skill.
 _Avoid_: plugin, skill package
 
+**Published Skill**:
+A Published Skill is a Skill that the Publish manifest lists. A project installs it with the skills CLI, and skills.sh shows it.
+_Avoid_: shipped skill, public skill, released skill
+
+**Publish manifest**:
+The Publish manifest is the file `.claude-plugin/plugin.json`. It lists each Published Skill by its path, and no other file lists them.
+_Avoid_: plugin manifest, allow-list
+
 **Rule**:
-A Rule is a short Markdown file `rules/<category>/<name>.md` whose text a project adds to `AGENTS.md` or `CLAUDE.md`, not to `.claude/rules/`. An agent loads that text in each session.
+A Rule is a short Markdown file whose text a project adds to `AGENTS.md` or `CLAUDE.md`, not to `.claude/rules/`. An agent loads that text in each session. Our own Rules are in `src/rules/<category>/<name>.md`.
 
 **Category**:
-A Category is a folder, one level deep, that contains Skills under `skills/` or Rules under `rules/`. A Category is never a Skill.
+A Category is a folder, one level deep, under `src/skills/`, `src/rules/`, `vendor/skills/`, or `vendor/rules/`. A Category is never a Skill.
+
+**Vendor Skill**:
+A Vendor Skill is a Skill in `vendor/skills/<category>/<name>/` that this repository imports from a different repository. A Vendor Skill is never published.
+_Avoid_: imported skill, external skill
 
 **Agent instruction**:
 An Agent instruction is a file that an agent reads as instructions. Examples are a Skill, a Rule, `AGENTS.md`, `CLAUDE.md`, `GLOSSARY.md`, `MEMORY.md`, and the files in `docs/agents/`. A file for persons, for example `README.md`, is not an Agent instruction.
@@ -53,3 +65,7 @@ _Avoid_: review scope, file set
 **Manual-only Skill**:
 A Manual-only Skill is a Skill that an agent loads only when the Operator calls it by name. An agent never loads it because a task makes it necessary.
 _Avoid_: manual skill, user-invoked skill, slash command
+
+**Installed Skill**:
+An Installed Skill is a third-party Skill that `npx skills add` puts in `.agents/skills/` for the work on this repository. `skills-lock.json` records it, and it is never published.
+_Avoid_: dev skill, local skill

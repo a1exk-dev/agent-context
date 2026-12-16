@@ -8,12 +8,12 @@ A Skill is a folder with a `SKILL.md` file and the other files that the Skill us
 
 | Skill | Category | Job |
 |---|---|---|
-| [common-changelog](skills/engineering/common-changelog/SKILL.md) | engineering | Writes and reviews `CHANGELOG.md` in the Common Changelog format. |
-| [git-commit](skills/engineering/git-commit/SKILL.md) | engineering | Stages the files of a task and writes the commit message. |
-| [semver](skills/engineering/semver/SKILL.md) | engineering | Picks the next Semantic Versioning 2.0.0 version, and starts and finishes the Git Flow branches. |
-| [agent-instructions](skills/writing/agent-instructions/SKILL.md) | writing | Writes and corrects the files that an agent reads as instructions, for example `SKILL.md`, `AGENTS.md`, and `CLAUDE.md`. |
-| [human-communication](skills/writing/human-communication/SKILL.md) | writing | Writes clear text for a human reader. At setup, the Skill asks the Operator questions. Then the Skill adds a pointer to `AGENTS.md` or `CLAUDE.md`. |
-| [wtf](skills/writing/wtf/SKILL.md) | writing | Writes the last agent message again in a clearer form. The Operator calls the Skill by name: `/wtf` on Claude Code, `$wtf` on Codex, and `@wtf` on OpenCode 2. No agent loads it on its own. |
+| [common-changelog](src/skills/engineering/common-changelog/SKILL.md) | engineering | Writes and reviews `CHANGELOG.md` in the Common Changelog format. |
+| [git-commit](src/skills/engineering/git-commit/SKILL.md) | engineering | Stages the files of a task and writes the commit message. |
+| [semver](src/skills/engineering/semver/SKILL.md) | engineering | Picks the next Semantic Versioning 2.0.0 version, and starts and finishes the Git Flow branches. |
+| [agent-instructions](src/skills/writing/agent-instructions/SKILL.md) | writing | Writes and corrects the files that an agent reads as instructions, for example `SKILL.md`, `AGENTS.md`, and `CLAUDE.md`. |
+| [human-communication](src/skills/writing/human-communication/SKILL.md) | writing | Writes clear text for a human reader. At setup, the Skill asks the Operator questions. Then the Skill adds a pointer to `AGENTS.md` or `CLAUDE.md`. |
+| [wtf](src/skills/writing/wtf/SKILL.md) | writing | Writes the last agent message again in a clearer form. The Operator calls the Skill by name: `/wtf` on Claude Code, `$wtf` on Codex, and `@wtf` on OpenCode 2. No agent loads it on its own. |
 
 The Operator is the person who controls the project and its agents.
 
@@ -23,13 +23,17 @@ Requires Node.js 22.20 or later. Run the commands in the root folder of your pro
 
 | Task | Command |
 |---|---|
-| Install all Skills | `npx skills add a1exk-dev/agent-context/skills --skill '*' -a codex -a opencode -a claude-code` |
-| Install one Skill | `npx skills add a1exk-dev/agent-context/skills --skill git-commit -a codex -a opencode -a claude-code` |
-| Install the Skills of one release | `npx skills add 'a1exk-dev/agent-context/skills#v0.3.0' --skill '*' -a codex -a opencode -a claude-code` |
+| Install all Skills | `npx skills add a1exk-dev/agent-context --skill '*' -a codex -a opencode -a claude-code` |
+| Install one Skill | `npx skills add a1exk-dev/agent-context --skill git-commit -a codex -a opencode -a claude-code` |
+| Install the Skills of one release | `npx skills add 'a1exk-dev/agent-context#v0.4.0' --skill '*' -a codex -a opencode -a claude-code` |
 | Look for updates | `npx skills check` |
 | Install the updates | `npx skills update` |
 
-Keep `/skills` in the source. Without `/skills`, the CLI also installs the third-party Skills that this repository uses for its own work.
+For v0.3.0 and earlier, put `/skills` after the repository name, for example `'a1exk-dev/agent-context/skills#v0.3.0'`. Without `/skills`, an old tag also installs the 13 third-party Skills, because the old tags have no `.claude-plugin/plugin.json`.
+
+If you installed the Skills before v0.4.0, run `npx skills update`. The CLI finds a moved Skill by its name. When the CLI reports a Skill as deleted upstream, install that Skill again with the "Install one Skill" command.
+
+Each Skill has its own page on skills.sh: `https://skills.sh/a1exk-dev/agent-context/<name>`.
 
 Put quotes around a source with `#`, because some shells read `#` as the start of a comment. A Skill from a release stays on the tag of that release. `npx skills check` reports no update for that Skill.
 
@@ -37,7 +41,7 @@ Put quotes around a source with `#`, because some shells read `#` as the start o
 
 A Rule is a short Markdown file whose text an agent loads in each session. This repository has no Rule yet.
 
-To use a Rule, copy the text of `rules/<category>/<name>.md` into the `AGENTS.md` or `CLAUDE.md` file of your project. No command installs a Rule.
+To use a Rule, copy the text of `src/rules/<category>/<name>.md` into the `AGENTS.md` or `CLAUDE.md` file of your project. No command installs a Rule.
 
 ## Contribute
 

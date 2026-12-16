@@ -9,7 +9,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { parseCodex } from "../../../../../skills/writing/agent-instructions/scripts/platforms/codex.ts";
+import { parseCodex } from "../../../../../../src/skills/writing/agent-instructions/scripts/platforms/codex.ts";
 
 const FIXTURES = join(import.meta.dirname, "fixtures/codex");
 

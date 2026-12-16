@@ -20,6 +20,6 @@ Reason: The ISO Online Browsing Platform terms (2026-09-18) forbid AI ingestion,
 
 Applies when: writing a unit test that `docker compose run --rm bun run check` runs.
 
-Guidance: Do not run the real `git` in a unit test. Keep the code that runs Git small. In the test, give saved Git output to the functions that read the Git output. Or put a fake `git` first on the PATH, as `tests/skills/engineering/semver/check-script.test.ts` does. The script `skills/writing/agent-instructions/scripts/run-tests.ts` runs Git outside the `oven/bun` image.
+Guidance: Do not run the real `git` in a unit test. Keep the code that runs Git small. In the test, give saved Git output to the functions that read the Git output. Or put a fake `git` first on the PATH, as `tests/src/skills/engineering/semver/check-script.test.ts` does. The script `src/skills/writing/agent-instructions/scripts/run-tests.ts` runs Git outside the `oven/bun` image.
 
-Reason: The `oven/bun` image of `Dockerfile` has no Git, so a unit test that runs `git` fails in `docker compose run --rm bun run check`. The unit tests of `skills/writing/agent-instructions/scripts/run-tests.ts` read saved platform output from `tests/skills/writing/agent-instructions/scripts/fixtures/`. Some of these files also give saved Git output: HEAD and the `git status --porcelain` lines.
+Reason: The `oven/bun` image of `Dockerfile` has no Git, so a unit test that runs `git` fails in `docker compose run --rm bun run check`. The unit tests of `src/skills/writing/agent-instructions/scripts/run-tests.ts` read saved platform output from `tests/src/skills/writing/agent-instructions/scripts/fixtures/`. Some of these files also give saved Git output: HEAD and the `git status --porcelain` lines.
