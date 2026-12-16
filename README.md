@@ -23,13 +23,17 @@ Requires Node.js 22.20 or later. Run the commands in the root folder of your pro
 
 | Task | Command |
 |---|---|
-| Install all Skills | `npx skills add a1exk-dev/agent-context/skills --skill '*' -a codex -a opencode -a claude-code` |
-| Install one Skill | `npx skills add a1exk-dev/agent-context/skills --skill git-commit -a codex -a opencode -a claude-code` |
-| Install the Skills of one release | `npx skills add 'a1exk-dev/agent-context/skills#v0.3.0' --skill '*' -a codex -a opencode -a claude-code` |
+| Install all Skills | `npx skills add a1exk-dev/agent-context --skill '*' -a codex -a opencode -a claude-code` |
+| Install one Skill | `npx skills add a1exk-dev/agent-context --skill git-commit -a codex -a opencode -a claude-code` |
+| Install the Skills of one release | `npx skills add 'a1exk-dev/agent-context#v0.4.0' --skill '*' -a codex -a opencode -a claude-code` |
 | Look for updates | `npx skills check` |
 | Install the updates | `npx skills update` |
 
-Keep `/skills` in the source. Without `/skills`, the CLI also installs the third-party Skills that this repository uses for its own work.
+For v0.3.0 and earlier, put `/skills` after the repository name, for example `'a1exk-dev/agent-context/skills#v0.3.0'`. Without `/skills`, an old tag also installs the 13 third-party Skills, because the old tags have no `.claude-plugin/plugin.json`.
+
+If you installed the Skills before v0.4.0, run `npx skills update`. The CLI finds a moved Skill by its name. When the CLI reports a Skill as deleted upstream, install that Skill again with the "Install one Skill" command.
+
+Each Skill has its own page on skills.sh: `https://skills.sh/a1exk-dev/agent-context/<name>`.
 
 Put quotes around a source with `#`, because some shells read `#` as the start of a comment. A Skill from a release stays on the tag of that release. `npx skills check` reports no update for that Skill.
 

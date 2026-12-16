@@ -36,6 +36,12 @@
         "cause": "The vendor/ folders hold no file before the Vendor Skill change adds them."
     },
     {
+        "path": "GLOSSARY.md",
+        "rule": "When you put the text in sections and lists",
+        "text": "A project installs it with the skills CLI, and skills.sh shows it.",
+        "cause": "skills.sh is the name of a website, not a file of this repo."
+    },
+    {
         "path": "docs/agents/domain.md",
         "rule": "When you put the text in sections and lists",
         "text": "Before you write the ADR in `docs/adr/`, get approval from the Operator, because the Operator controls each ADR.",

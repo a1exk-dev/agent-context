@@ -92,6 +92,100 @@ export function checkRepo(files: RepoFile[], parseYaml: ParseYaml): Finding[] {
     return findings;
 }
 
+// The Publish manifest .claude-plugin/plugin.json lists each Published Skill.
+// The skills CLI installs a Skill that the manifest does not list when the
+// Skill has no metadata.internal: true, so each unlisted Skill needs it.
+// ADR 0002 records why this file is the only list.
+export function checkPublishManifest(
+    files: RepoFile[],
+    manifestText: string,
+    parseYaml: ParseYaml,
+): Finding[] {
+    const findings: Finding[] = [];
+    const error = (message: string) =>
+        findings.push({ level: "error", message });
+    const entries = manifestEntries(manifestText);
+    if (!entries) {
+        error(
+            `${publishManifest}: Publish manifest must be JSON with a skills list of paths`,
+        );
+        return findings;
+    }
+    const skills = new Map(
+        files
+            .filter((file) => isOwnSkill(file.path.split("/")))
+            .map((file) => [file.path, file.text]),
+    );
+    const sorted = [...entries].sort();
+    if (entries.some((entry, i) => entry !== sorted[i]))
+        error(
+            `${publishManifest}: Publish manifest entries not in alphabetical order`,
+        );
+    for (const entry of new Set(
+        entries.filter((entry, i) => entries.indexOf(entry) !== i),
+    ))
+        error(`${publishManifest}: duplicate Publish manifest entry ${entry}`);
+    for (const entry of new Set(entries)) {
+        if (!/^\.\/src\/skills\/[^./][^/]*\/[^./][^/]*$/.test(entry)) {
+            error(
+                `${publishManifest}: Publish manifest entry ${entry} must have the form ./src/skills/<category>/<name>`,
+            );
+        } else if (!skills.has(`${entry.slice(2)}/SKILL.md`)) {
+            error(
+                `${publishManifest}: Publish manifest entry ${entry} has no SKILL.md`,
+            );
+        }
+    }
+    const listed = new Set(
+        entries.map((entry) => `${entry.slice(2)}/SKILL.md`),
+    );
+    for (const [path, text] of skills) {
+        const internal = isInternal(text, parseYaml);
+        // checkRepo reports a SKILL.md without valid frontmatter.
+        if (internal === undefined) continue;
+        if (!listed.has(path) && !internal)
+            error(
+                `${path}: not in the Publish manifest, needs metadata.internal: true`,
+            );
+        if (listed.has(path) && internal)
+            error(
+                `${path}: Published Skill must not have metadata.internal: true`,
+            );
+    }
+    return findings;
+}
+
+const publishManifest = ".claude-plugin/plugin.json";
+
+// Gives the skills entries of the Publish manifest, or undefined when the
+// text is not JSON or skills is not a list of strings.
+function manifestEntries(text: string): string[] | undefined {
+    let skills: unknown;
+    try {
+        skills = (JSON.parse(text) as { skills?: unknown } | null)?.skills;
+    } catch {
+        return undefined;
+    }
+    if (
+        !Array.isArray(skills) ||
+        !skills.every((entry) => typeof entry === "string")
+    )
+        return undefined;
+    return skills;
+}
+
+// True when the frontmatter of a SKILL.md has metadata.internal: true. The
+// skills CLI hides such a Skill. Undefined when the frontmatter is not valid.
+function isInternal(text: string, parseYaml: ParseYaml): boolean | undefined {
+    const lines = text.split(/\r?\n/);
+    const end = lines.indexOf("---", 1);
+    if (lines[0] !== "---" || end === -1) return undefined;
+    const frontmatter = parseMapping(lines.slice(1, end).join("\n"), parseYaml);
+    if (!frontmatter) return undefined;
+    const metadata = frontmatter.metadata as { internal?: unknown } | undefined;
+    return metadata?.internal === true;
+}
+
 // Each Skill has agents/openai.yaml, the Codex metadata file. The fields and
 // limits follow the openai_yaml.md reference of the OpenAI skill-creator Skill.
 export function checkOpenaiYaml(
@@ -324,6 +418,11 @@ if (import.meta.main) {
         ...checkRepo(repoFiles, Bun.YAML.parse),
         ...checkOpenaiYaml(repoFiles, Bun.YAML.parse),
         ...checkSkillLinks(repoFiles, readLinkTarget),
+        ...checkPublishManifest(
+            repoFiles,
+            readFileSync(publishManifest, "utf8"),
+            Bun.YAML.parse,
+        ),
         ...checkBunPin(
             readFileSync("package.json", "utf8"),
             readFileSync("Dockerfile", "utf8"),

@@ -8,6 +8,14 @@ This repository gives Skills and Rules to other projects. Agents in these projec
 A Skill is a folder that contains a `SKILL.md` file and all other files that the Skill uses. Our own Skills are in `src/skills/<category>/<name>/`. An agent loads a Skill only when a task makes it necessary, or when the Operator calls a Manual-only Skill.
 _Avoid_: plugin, skill package
 
+**Published Skill**:
+A Published Skill is a Skill that the Publish manifest lists. A project installs it with the skills CLI, and skills.sh shows it.
+_Avoid_: shipped skill, public skill, released skill
+
+**Publish manifest**:
+The Publish manifest is the file `.claude-plugin/plugin.json`. It lists each Published Skill by its path, and no other file lists them.
+_Avoid_: plugin manifest, allow-list
+
 **Rule**:
 A Rule is a short Markdown file whose text a project adds to `AGENTS.md` or `CLAUDE.md`, not to `.claude/rules/`. An agent loads that text in each session. Our own Rules are in `src/rules/<category>/<name>.md`.
 

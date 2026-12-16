@@ -4,6 +4,7 @@
 
 ### Changed
 
+- **Breaking:** Install each Skill alone from the repository root with `npx skills add a1exk-dev/agent-context --skill <name>`, and stop finding Skills at the source `a1exk-dev/agent-context/skills`
 - Take the notes of a GitHub release from the `CHANGELOG.md` entry of its version, and let GitHub generate the notes when that entry is missing ([#151](https://github.com/a1exk-dev/agent-context/pull/151)) (Aliaksandr Katkou)
 - Take the Git Flow rules of this repository from the `semver` Skill and `docs/agents/semver-policy.md`, and remove the Branches, Merging, and Back-merges lines from `AGENTS.md` ([#187](https://github.com/a1exk-dev/agent-context/pull/187)) (Aliaksandr Katkou)
 

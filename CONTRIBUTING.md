@@ -6,12 +6,36 @@ This file is for a person who changes this repository. To install the Skills in 
 
 | Path | Content |
 |---|---|
-| `src/skills/<category>/<name>/` | The Skills that this repository ships. Each Skill folder holds a `SKILL.md` file and each other file that the Skill uses. |
-| `src/rules/<category>/<name>.md` | The Rules that this repository ships. A project copies the text of a Rule into its `AGENTS.md` or `CLAUDE.md`. The folder holds no Rule yet. |
-| `scripts/` | The tools of this repository: the repository checks and the release scripts. This repository does not ship them. |
+| `src/skills/<category>/<name>/` | Our own Skills. The Publish manifest decides which of these Skills this repository publishes. Each Skill folder holds a `SKILL.md` file and each other file that the Skill uses. |
+| `src/rules/<category>/<name>.md` | The Rules that this repository publishes. A project copies the text of a Rule into its `AGENTS.md` or `CLAUDE.md`. The folder holds no Rule yet. |
+| `.claude-plugin/plugin.json` | The Publish manifest. It lists the path of each Published Skill. The section "Publish a Skill" tells how to change it. |
+| `scripts/` | The tools of this repository: the repository checks and the release scripts. This repository does not publish them. |
 | `tests/` | The unit tests. `tests/src/skills/<category>/<name>/` holds the unit tests of the scripts of one Skill. `tests/scripts/` holds the unit tests of `scripts/`. |
 | `docs/` | The documents of this repository. `docs/agents/` holds the Policies and the other files that the agents read. `docs/research/` holds dated research records. |
-| `.agents/skills/` | The Skills that the agents use to work on this repository. The third-party Skills come from `mattpocock/skills`, and `skills-lock.json` records them. The other entries are symbolic links to the Skills in `src/skills/`. This repository does not ship this folder. |
+| `.agents/skills/` | The Skills that the agents use to work on this repository. The third-party Skills come from `mattpocock/skills`, and `skills-lock.json` records them. The other entries are symbolic links to the Skills in `src/skills/`. This repository does not publish this folder. |
+
+## Publish a Skill
+
+The `skills` CLI and skills.sh find each Published Skill through the Publish manifest `.claude-plugin/plugin.json`. `bun run check` fails when the Publish manifest and the `SKILL.md` files disagree.
+
+To publish a Skill in `src/skills/`:
+
+1. Add the path `./src/skills/<category>/<name>` to the `skills` list of `.claude-plugin/plugin.json`. Keep the list in alphabetical order.
+2. Remove `metadata.internal: true` from the frontmatter of the `SKILL.md`.
+
+To keep a Skill in `src/skills/` unpublished, for example a draft:
+
+1. Do not add the path of the Skill to `.claude-plugin/plugin.json`.
+2. Add `metadata.internal: true` to the frontmatter of the `SKILL.md`. Without this field, the CLI can still find and install the Skill.
+
+```yaml
+---
+name: draft-skill
+description: "..."
+metadata:
+  internal: true
+---
+```
 
 ## Workflow
 

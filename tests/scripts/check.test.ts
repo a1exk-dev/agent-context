@@ -6,6 +6,7 @@ import {
     checkBunPin,
     checkInstructions,
     checkOpenaiYaml,
+    checkPublishManifest,
     checkRepo,
     checkSkillLinks,
 } from "../../scripts/check.ts";
@@ -487,5 +488,144 @@ describe("checkInstructions", () => {
                     'AGENTS.md:3: The sentence has the non-approved word "should". [When you select a word] "You should run the tests."',
             },
         ]);
+    });
+});
+
+describe("checkPublishManifest", () => {
+    const manifest = (...skills: string[]) =>
+        JSON.stringify({ name: "agent-context", skills });
+    const foo = skill("src/skills/writing/foo/SKILL.md", {
+        name: "foo",
+        description: "Does foo.",
+    });
+    const bar = skill("src/skills/coding/bar/SKILL.md", {
+        name: "bar",
+        description: "Does bar.",
+    });
+    const draft = (metadata?: object) =>
+        skill("src/skills/writing/draft/SKILL.md", {
+            name: "draft",
+            description: "Not ready.",
+            ...(metadata && { metadata }),
+        });
+
+    it("passes when the Publish manifest lists each Skill in order", () => {
+        const files = [foo, bar];
+        const text = manifest(
+            "./src/skills/coding/bar",
+            "./src/skills/writing/foo",
+        );
+        expect(checkPublishManifest(files, text, parseYaml)).toEqual([]);
+    });
+
+    it("fails when the entries are not in alphabetical order", () => {
+        const text = manifest(
+            "./src/skills/writing/foo",
+            "./src/skills/coding/bar",
+        );
+        expect(checkPublishManifest([foo, bar], text, parseYaml)).toEqual([
+            {
+                level: "error",
+                message:
+                    ".claude-plugin/plugin.json: Publish manifest entries not in alphabetical order",
+            },
+        ]);
+    });
+
+    it("fails on a duplicate entry", () => {
+        const text = manifest(
+            "./src/skills/writing/foo",
+            "./src/skills/writing/foo",
+        );
+        expect(checkPublishManifest([foo], text, parseYaml)).toEqual([
+            {
+                level: "error",
+                message:
+                    ".claude-plugin/plugin.json: duplicate Publish manifest entry ./src/skills/writing/foo",
+            },
+        ]);
+    });
+
+    it("fails on an entry that does not have the form ./src/skills/<category>/<name>", () => {
+        const text = manifest(
+            "./src/skills/writing/foo",
+            "./src/skills/writing/foo/extra",
+            "./vendor/skills/a/b",
+        );
+        expect(checkPublishManifest([foo], text, parseYaml)).toEqual([
+            {
+                level: "error",
+                message:
+                    ".claude-plugin/plugin.json: Publish manifest entry ./src/skills/writing/foo/extra must have the form ./src/skills/<category>/<name>",
+            },
+            {
+                level: "error",
+                message:
+                    ".claude-plugin/plugin.json: Publish manifest entry ./vendor/skills/a/b must have the form ./src/skills/<category>/<name>",
+            },
+        ]);
+    });
+
+    it("fails on an entry whose folder has no SKILL.md", () => {
+        const text = manifest(
+            "./src/skills/writing/foo",
+            "./src/skills/writing/gone",
+        );
+        expect(checkPublishManifest([foo], text, parseYaml)).toEqual([
+            {
+                level: "error",
+                message:
+                    ".claude-plugin/plugin.json: Publish manifest entry ./src/skills/writing/gone has no SKILL.md",
+            },
+        ]);
+    });
+
+    it("fails on an unlisted Skill without metadata.internal: true", () => {
+        const text = manifest("./src/skills/writing/foo");
+        for (const metadata of [undefined, { internal: false }])
+            expect(
+                checkPublishManifest([foo, draft(metadata)], text, parseYaml),
+            ).toEqual([
+                {
+                    level: "error",
+                    message:
+                        "src/skills/writing/draft/SKILL.md: not in the Publish manifest, needs metadata.internal: true",
+                },
+            ]);
+    });
+
+    it("passes an unlisted Skill with metadata.internal: true", () => {
+        const text = manifest("./src/skills/writing/foo");
+        expect(
+            checkPublishManifest(
+                [foo, draft({ internal: true })],
+                text,
+                parseYaml,
+            ),
+        ).toEqual([]);
+    });
+
+    it("fails on a Published Skill with metadata.internal: true", () => {
+        const text = manifest("./src/skills/writing/draft");
+        expect(
+            checkPublishManifest([draft({ internal: true })], text, parseYaml),
+        ).toEqual([
+            {
+                level: "error",
+                message:
+                    "src/skills/writing/draft/SKILL.md: Published Skill must not have metadata.internal: true",
+            },
+        ]);
+    });
+
+    it("fails when the Publish manifest has no list of paths in skills", () => {
+        for (const text of ["{", "{}", '{"skills": [1]}'])
+            expect(checkPublishManifest([foo], text, parseYaml)).toEqual([
+                {
+                    level: "error",
+                    message:
+                        ".claude-plugin/plugin.json: Publish manifest must be JSON with a skills list of paths",
+                },
+            ]);
     });
 });
