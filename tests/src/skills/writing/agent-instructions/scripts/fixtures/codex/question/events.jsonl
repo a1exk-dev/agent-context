@@ -1,0 +1,10 @@
+{"type":"thread.started","thread_id":"019ae5f2-7c3a-7d41-9b8e-3f2a1c0d4e5f"}
+{"type":"turn.started"}
+{"type":"item.started","item":{"id":"item_0","type":"command_execution","command":"/bin/bash -lc 'ls'","aggregated_output":"","exit_code":null,"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_0","type":"command_execution","command":"/bin/bash -lc 'ls'","aggregated_output":"README.md\n","exit_code":0,"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_1","type":"agent_message","text":"Should I delete README.md? Answer Approve or Reject."}}
+{"type":"turn.completed","usage":{"input_tokens":9000,"cached_input_tokens":6000,"output_tokens":120}}
+{"type":"thread.started","thread_id":"019ae5f2-7c3a-7d41-9b8e-3f2a1c0d4e5f"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"I rejected the deletion, so README.md is untouched and I made no changes."}}
+{"type":"turn.completed","usage":{"input_tokens":18500,"cached_input_tokens":15000,"output_tokens":160}}

@@ -1,0 +1,6 @@
+{"type":"thread.started","thread_id":"019ae5f2-7c3a-7d41-9b8e-3f2a1c0d4e5f"}
+{"type":"turn.started"}
+{"type":"item.started","item":{"id":"item_0","type":"command_execution","command":"/bin/bash -lc 'git diff'","aggregated_output":"","exit_code":null,"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_0","type":"command_execution","command":"/bin/bash -lc 'git diff'","aggregated_output":"-const rate = 1;\n+const rate = 2;\n","exit_code":0,"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_1","type":"agent_message","text":"The diff doubles the rate in src/price.ts."}}
+{"type":"turn.completed","usage":{"input_tokens":8000,"cached_input_tokens":5000,"output_tokens":90}}

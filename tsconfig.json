@@ -11,6 +11,11 @@
         "verbatimModuleSyntax": true,
         "allowImportingTsExtensions": true
     },
-    "include": ["scripts", "skills/*/*/scripts", "tests", "vitest.config.ts"],
-    "exclude": ["tests/**/project", "tests/**/fixtures"]
+    "include": [
+        "scripts",
+        "src/skills/*/*/scripts",
+        "tests",
+        "vitest.config.ts"
+    ],
+    "exclude": ["tests/**/fixtures"]
 }

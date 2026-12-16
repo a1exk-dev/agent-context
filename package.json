@@ -9,7 +9,7 @@
         "lint": "biome check --error-on-warnings",
         "fix": "biome check --write",
         "spell": "cspell \"**\"",
-        "test": "vitest run",
+        "test": "bun --bun vitest run",
         "check": "bun run check:repo && bun run typecheck && bun run lint && bun run spell && bun run test"
     },
     "devDependencies": {

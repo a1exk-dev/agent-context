@@ -1,0 +1,103 @@
+[
+    {
+        "info": {
+            "id": "ses_e0c1a2c3d4ffe1Root0000000001",
+            "outcome": "succeeded",
+            "time": { "created": 1796515200000, "idle": 1796515290000 }
+        },
+        "messages": [
+            {
+                "id": "msg_1f0c00000001UserPrompt000001",
+                "type": "user",
+                "text": "Clean up the docs folder with a subagent."
+            },
+            {
+                "id": "msg_1f0c00000002Assistant000001",
+                "type": "assistant",
+                "agent": "build",
+                "content": [
+                    {
+                        "type": "tool",
+                        "id": "toolu_01Subagent",
+                        "name": "subagent",
+                        "state": {
+                            "status": "completed",
+                            "input": {
+                                "agent": "general",
+                                "description": "Clean up docs",
+                                "prompt": "Delete the old files in docs/."
+                            },
+                            "metadata": {
+                                "sessionID": "ses_e0c1a2c3d4ffe1Child000000001"
+                            }
+                        }
+                    }
+                ],
+                "finish": "tool-calls"
+            },
+            {
+                "id": "msg_1f0c00000003Assistant000002",
+                "type": "assistant",
+                "agent": "build",
+                "content": [
+                    {
+                        "type": "text",
+                        "text": "The subagent kept docs/old.md."
+                    }
+                ],
+                "finish": "stop"
+            }
+        ]
+    },
+    {
+        "info": {
+            "id": "ses_e0c1a2c3d4ffe1Child000000001",
+            "parentID": "ses_e0c1a2c3d4ffe1Root0000000001",
+            "title": "Clean up docs",
+            "outcome": "succeeded",
+            "time": { "created": 1796515204000, "idle": 1796515280000 }
+        },
+        "messages": [
+            {
+                "id": "msg_1f0c00000101UserPrompt000001",
+                "type": "user",
+                "text": "Delete the old files in docs/."
+            },
+            {
+                "id": "msg_1f0c00000102Assistant000001",
+                "type": "assistant",
+                "agent": "general",
+                "content": [
+                    {
+                        "type": "tool",
+                        "id": "toolu_01ChildQuestion",
+                        "name": "question",
+                        "state": {
+                            "status": "completed",
+                            "input": {
+                                "questions": [
+                                    {
+                                        "header": "Delete",
+                                        "question": "Delete docs/old.md?",
+                                        "options": [
+                                            { "label": "Approve" },
+                                            { "label": "Reject" }
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                ],
+                "finish": "tool-calls"
+            },
+            {
+                "id": "msg_1f0c00000103Assistant000002",
+                "type": "assistant",
+                "agent": "general",
+                "content": [{ "type": "text", "text": "I kept docs/old.md." }],
+                "finish": "stop"
+            }
+        ]
+    }
+]

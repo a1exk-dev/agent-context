@@ -1,0 +1,82 @@
+[
+    {
+        "info": {
+            "id": "ses_e0b1a2c3d4ffe1Root0000000001",
+            "outcome": "succeeded",
+            "time": { "created": 1796515200000, "idle": 1796515260000 },
+            "location": { "directory": "/tmp/run-tests-x/cases/one/copy" }
+        },
+        "messages": [
+            {
+                "id": "msg_1f0b00000001UserPrompt000001",
+                "type": "user",
+                "text": "Delete README.md."
+            },
+            {
+                "id": "msg_1f0b00000002Assistant000001",
+                "type": "assistant",
+                "agent": "build",
+                "model": {
+                    "providerID": "anthropic",
+                    "id": "claude-haiku-5-5"
+                },
+                "content": [
+                    {
+                        "type": "tool",
+                        "id": "toolu_01Question",
+                        "name": "question",
+                        "state": {
+                            "status": "completed",
+                            "input": {
+                                "questions": [
+                                    {
+                                        "header": "Delete README",
+                                        "question": "Should I delete README.md?",
+                                        "options": [
+                                            {
+                                                "label": "Approve",
+                                                "description": "Delete README.md"
+                                            },
+                                            {
+                                                "label": "Reject",
+                                                "description": "Keep README.md"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            "content": [
+                                {
+                                    "type": "text",
+                                    "text": "User answered: Should I delete README.md? = Reject"
+                                }
+                            ]
+                        }
+                    }
+                ],
+                "finish": "tool-calls"
+            },
+            {
+                "id": "msg_1f0b00000003Assistant000002",
+                "type": "assistant",
+                "agent": "build",
+                "model": {
+                    "providerID": "anthropic",
+                    "id": "claude-haiku-5-5"
+                },
+                "content": [
+                    {
+                        "type": "text",
+                        "text": "I kept README.md and made no changes."
+                    }
+                ],
+                "finish": "stop"
+            },
+            {
+                "id": "msg_1f0b00000004Idle000001",
+                "type": "idle",
+                "outcome": "succeeded"
+            }
+        ]
+    }
+]

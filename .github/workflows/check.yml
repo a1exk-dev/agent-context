@@ -7,6 +7,11 @@ on:
     types: [opened, edited, reopened, synchronize]
 
 jobs:
+  # The main ruleset waits for the jobs check and
+  # source-branch. The develop ruleset waits for check.
+  # Keep these job IDs, and add no name: value to these
+  # jobs. Only the Operator changes the rulesets, so ask
+  # the Operator before you change them.
   check:
     runs-on: ubuntu-latest
     steps:

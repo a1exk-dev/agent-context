@@ -2,9 +2,5 @@
 .scratch/
 AGENTS.override.md
 CLAUDE.local.md
-skills-lock.json
-!tests/**/project/.claude/
-!tests/**/project/.agents/
-tests/**/project/.agents/skills/agent-instructions/
 node_modules/
 .playwright-mcp/

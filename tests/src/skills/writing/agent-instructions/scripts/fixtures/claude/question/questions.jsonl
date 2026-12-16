@@ -1,0 +1,1 @@
+{"questions":[{"question":"Should I delete README.md in /tmp/claude-0/s/465383363673/scratchpad/fx/project?","header":"Delete README","options":[{"label":"Approve","description":"Delete README.md"},{"label":"Reject","description":"Keep README.md and make no changes"}],"multiSelect":false}],"git":{"head":"3f1c2a9d4e5b6a7c8d9e0f1a2b3c4d5e6f7a8b9c","status":[]}}

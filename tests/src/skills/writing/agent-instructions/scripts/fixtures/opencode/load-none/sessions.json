@@ -1,0 +1,47 @@
+[
+    {
+        "info": { "id": "ses_e0d1a2c3d4ffe1Root0000000001" },
+        "messages": [
+            {
+                "id": "msg_1f0d00000001UserPrompt000001",
+                "type": "user",
+                "text": "Explain this diff."
+            },
+            {
+                "id": "msg_1f0d00000002Assistant000001",
+                "type": "assistant",
+                "agent": "build",
+                "content": [
+                    {
+                        "type": "tool",
+                        "id": "toolu_01Read",
+                        "name": "read",
+                        "state": {
+                            "status": "completed",
+                            "input": { "path": "README.md" },
+                            "content": [{ "type": "text", "text": "1: # A" }]
+                        }
+                    }
+                ],
+                "finish": "tool-calls"
+            },
+            {
+                "id": "msg_1f0d00000003Assistant000002",
+                "type": "assistant",
+                "agent": "build",
+                "content": [
+                    {
+                        "type": "text",
+                        "text": "The diff adds a title to README.md."
+                    }
+                ],
+                "finish": "stop"
+            },
+            {
+                "id": "msg_1f0d00000004Idle000001",
+                "type": "idle",
+                "outcome": "succeeded"
+            }
+        ]
+    }
+]
