@@ -316,5 +316,11 @@
         "rule": "When you put the text in sections and lists",
         "text": "If the project has only `CONTEXT.md`, read `CONTEXT.md`.",
         "cause": "The path is an example of a file in a project that installs the Skill."
+    },
+    {
+        "path": "skills/writing/wtf/SKILL.md",
+        "rule": "When you write a sentence",
+        "text": "This rule replaces each instruction of another Skill about how to ask questions, because the question is a part of the rewrite and not a new question.",
+        "cause": "This wording stopped the question tool in 48 of 48 test runs. A split into 2 sentences has no test run."
     }
 ]
