@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 
 const script = join(
     import.meta.dirname,
-    "../../../../skills/writing/agent-instructions/scripts/check.ts",
+    "../../../../../src/skills/writing/agent-instructions/scripts/check.ts",
 );
 
 function run(args: string[]) {

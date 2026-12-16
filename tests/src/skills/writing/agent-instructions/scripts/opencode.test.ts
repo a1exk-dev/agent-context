@@ -19,7 +19,7 @@ import {
     connect,
     hostQuestions,
     parseOpenCode,
-} from "../../../../../skills/writing/agent-instructions/scripts/platforms/opencode.ts";
+} from "../../../../../../src/skills/writing/agent-instructions/scripts/platforms/opencode.ts";
 
 const FIXTURES = join(import.meta.dirname, "fixtures/opencode");
 
