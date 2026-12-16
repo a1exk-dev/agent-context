@@ -2,6 +2,5 @@
 .scratch/
 AGENTS.override.md
 CLAUDE.local.md
-skills-lock.json
 node_modules/
 .playwright-mcp/

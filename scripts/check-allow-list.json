@@ -32,12 +32,6 @@
     {
         "path": "GLOSSARY.md",
         "rule": "When you put the text in sections and lists",
-        "text": "A Category is a folder, one level deep, under `src/skills/`, `src/rules/`, `vendor/skills/`, or `vendor/rules/`.",
-        "cause": "The vendor/ folders hold no file before the Vendor Skill change adds them."
-    },
-    {
-        "path": "GLOSSARY.md",
-        "rule": "When you put the text in sections and lists",
         "text": "A project installs it with the skills CLI, and skills.sh shows it.",
         "cause": "skills.sh is the name of a website, not a file of this repo."
     },

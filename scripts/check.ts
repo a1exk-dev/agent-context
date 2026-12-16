@@ -29,7 +29,11 @@ export function checkRepo(files: RepoFile[], parseYaml: ParseYaml): Finding[] {
                 warning(`${file.path}: ${size} bytes (aim for 2048)`);
             continue;
         }
-        if (!file.path.startsWith("src/skills/") || parts.at(-1) !== "SKILL.md")
+        const vendor = file.path.startsWith("vendor/skills/");
+        if (
+            !(vendor || file.path.startsWith("src/skills/")) ||
+            parts.at(-1) !== "SKILL.md"
+        )
             continue;
         if (parts.length === 4) {
             // Category folders hold Skills, they are not Skills themselves.
@@ -59,6 +63,18 @@ export function checkRepo(files: RepoFile[], parseYaml: ParseYaml): Finding[] {
             error(
                 `${file.path}: name '${name}' does not match folder '${folder}'`,
             );
+        }
+        if (vendor) {
+            // A Vendor Skill gets only the structure checks. The skills CLI
+            // does not publish a Skill with metadata.internal: true.
+            const metadata = frontmatter.metadata as
+                | Record<string, unknown>
+                | undefined;
+            if (metadata?.internal !== true)
+                error(
+                    `${file.path}: Vendor Skill needs metadata.internal: true`,
+                );
+            continue;
         }
         if (
             typeof name !== "string" ||
@@ -186,6 +202,41 @@ function isInternal(text: string, parseYaml: ParseYaml): boolean | undefined {
     return metadata?.internal === true;
 }
 
+// Gives the path of each SKILL.md under `root`, relative to `root`. The walk
+// skips node_modules/ and each hidden folder, for example .git/ and .agents/.
+// It does not follow symbolic links, and it does not run Git, because the
+// check container has no Git.
+export function findSkillFiles(root: string, folder = ""): string[] {
+    return readdirSync(join(root, folder), { withFileTypes: true })
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .flatMap((entry) => {
+            const path = folder ? `${folder}/${entry.name}` : entry.name;
+            if (entry.isFile()) return entry.name === "SKILL.md" ? [path] : [];
+            if (
+                !entry.isDirectory() ||
+                entry.name === "node_modules" ||
+                entry.name.startsWith(".")
+            )
+                return [];
+            return findSkillFiles(root, path);
+        });
+}
+
+// The skills CLI can find a SKILL.md at each path, so a SKILL.md at an old path
+// or a stray SKILL.md can be published. Only src/skills/<category>/<name>/ and
+// vendor/skills/<category>/<name>/ can hold one.
+export function checkSkillPaths(paths: string[]): Finding[] {
+    return paths
+        .filter(
+            (path) =>
+                !/^(src|vendor)\/skills\/[^/]+\/[^/]+\/SKILL\.md$/.test(path),
+        )
+        .map((path) => ({
+            level: "error",
+            message: `${path}: SKILL.md outside src/skills/ and vendor/skills/`,
+        }));
+}
+
 // Each Skill has agents/openai.yaml, the Codex metadata file. The fields and
 // limits follow the openai_yaml.md reference of the OpenAI skill-creator Skill.
 export function checkOpenaiYaml(
@@ -254,6 +305,32 @@ export function checkSkillLinks(
         }
     }
     return findings;
+}
+
+// The skills CLI hides a Skill in .agents/skills/ when skills-lock.json names
+// it, so each Installed Skill needs an entry. installedFolders holds only the
+// real folders of .agents/skills/: a symbolic link to our own Skill needs no
+// entry.
+export function checkSkillsLock(
+    lockText: string,
+    installedFolders: string[],
+): Finding[] {
+    const locked = (JSON.parse(lockText) as { skills: object }).skills;
+    return installedFolders
+        .filter((name) => !Object.hasOwn(locked, name))
+        .map((name) => ({
+            level: "error",
+            message: `.agents/skills/${name}: Installed Skill not in skills-lock.json`,
+        }));
+}
+
+// Gives the names of the real folders in dir. A symbolic link is not a real
+// folder.
+export function readInstalledFolders(dir: string): string[] {
+    return readdirSync(dir, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name)
+        .sort();
 }
 
 // True for the path parts of src/skills/<category>/<name>/SKILL.md.
@@ -397,7 +474,7 @@ function parseMapping(
 }
 
 function readRepoFiles(): RepoFile[] {
-    return ["src/skills", "src/rules"].flatMap((root) =>
+    return ["src/skills", "src/rules", "vendor/skills"].flatMap((root) =>
         readdirSync(root, { recursive: true, withFileTypes: true })
             .filter(
                 (entry) =>
@@ -422,6 +499,11 @@ if (import.meta.main) {
             repoFiles,
             readFileSync(publishManifest, "utf8"),
             Bun.YAML.parse,
+        ),
+        ...checkSkillPaths(findSkillFiles(".")),
+        ...checkSkillsLock(
+            readFileSync("skills-lock.json", "utf8"),
+            readInstalledFolders(".agents/skills"),
         ),
         ...checkBunPin(
             readFileSync("package.json", "utf8"),
