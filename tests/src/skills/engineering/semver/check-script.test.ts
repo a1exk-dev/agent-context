@@ -10,8 +10,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const root = join(import.meta.dirname, "../../../..");
-const skillFolder = join(root, "skills/engineering/semver");
+const root = join(import.meta.dirname, "../../../../..");
+const skillFolder = join(root, "src/skills/engineering/semver");
 const script = join(skillFolder, "scripts/check.sh");
 
 // The check container has no Git. A fake `git` first on PATH answers the 3
@@ -208,10 +208,10 @@ describe("the semver Skill works alone", () => {
     // install next to this Skill.
     const otherSkills = [
         "common-changelog",
-        ...readdirSync(join(root, "skills"), { withFileTypes: true })
+        ...readdirSync(join(root, "src/skills"), { withFileTypes: true })
             .filter((entry) => entry.isDirectory())
             .flatMap((category) =>
-                readdirSync(join(root, "skills", category.name)),
+                readdirSync(join(root, "src/skills", category.name)),
             ),
     ].filter((name) => name !== "semver");
 

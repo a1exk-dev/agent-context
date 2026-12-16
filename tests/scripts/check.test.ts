@@ -21,7 +21,7 @@ function skill(path: string, frontmatter: object, body = "Body\n") {
 describe("checkRepo", () => {
     it("passes a valid Skill", () => {
         const files = [
-            skill("skills/writing/foo/SKILL.md", {
+            skill("src/skills/writing/foo/SKILL.md", {
                 name: "foo",
                 description: "Does foo.",
             }),
@@ -31,7 +31,7 @@ describe("checkRepo", () => {
 
     it("fails when a Category folder holds a SKILL.md", () => {
         const files = [
-            skill("skills/writing/SKILL.md", {
+            skill("src/skills/writing/SKILL.md", {
                 name: "writing",
                 description: "Not a Skill.",
             }),
@@ -40,14 +40,14 @@ describe("checkRepo", () => {
             {
                 level: "error",
                 message:
-                    "skills/writing/SKILL.md: category folders must not contain SKILL.md",
+                    "src/skills/writing/SKILL.md: category folders must not contain SKILL.md",
             },
         ]);
     });
 
     it("fails when name does not match its folder", () => {
         const files = [
-            skill("skills/writing/foo/SKILL.md", {
+            skill("src/skills/writing/foo/SKILL.md", {
                 name: "bar",
                 description: "Does foo.",
             }),
@@ -56,14 +56,14 @@ describe("checkRepo", () => {
             {
                 level: "error",
                 message:
-                    "skills/writing/foo/SKILL.md: name 'bar' does not match folder 'foo'",
+                    "src/skills/writing/foo/SKILL.md: name 'bar' does not match folder 'foo'",
             },
         ]);
     });
 
     it("fails when name is not kebab-case", () => {
         const files = [
-            skill("skills/writing/Foo_bar/SKILL.md", {
+            skill("src/skills/writing/Foo_bar/SKILL.md", {
                 name: "Foo_bar",
                 description: "Does foo.",
             }),
@@ -72,7 +72,7 @@ describe("checkRepo", () => {
             {
                 level: "error",
                 message:
-                    "skills/writing/Foo_bar/SKILL.md: invalid name 'Foo_bar'",
+                    "src/skills/writing/Foo_bar/SKILL.md: invalid name 'Foo_bar'",
             },
         ]);
     });
@@ -81,11 +81,11 @@ describe("checkRepo", () => {
         const ok = "a".repeat(64);
         const long = "a".repeat(65);
         const files = [
-            skill(`skills/writing/${ok}/SKILL.md`, {
+            skill(`src/skills/writing/${ok}/SKILL.md`, {
                 name: ok,
                 description: "Ok.",
             }),
-            skill(`skills/writing/${long}/SKILL.md`, {
+            skill(`src/skills/writing/${long}/SKILL.md`, {
                 name: long,
                 description: "Too long.",
             }),
@@ -93,22 +93,22 @@ describe("checkRepo", () => {
         expect(checkRepo(files, parseYaml)).toEqual([
             {
                 level: "error",
-                message: `skills/writing/${long}/SKILL.md: invalid name '${long}'`,
+                message: `src/skills/writing/${long}/SKILL.md: invalid name '${long}'`,
             },
         ]);
     });
 
     it("passes a 1024-character description and fails an empty or longer one", () => {
         const files = [
-            skill("skills/writing/max/SKILL.md", {
+            skill("src/skills/writing/max/SKILL.md", {
                 name: "max",
                 description: "d".repeat(1024),
             }),
-            skill("skills/writing/empty/SKILL.md", {
+            skill("src/skills/writing/empty/SKILL.md", {
                 name: "empty",
                 description: "",
             }),
-            skill("skills/writing/long/SKILL.md", {
+            skill("src/skills/writing/long/SKILL.md", {
                 name: "long",
                 description: "d".repeat(1025),
             }),
@@ -117,19 +117,19 @@ describe("checkRepo", () => {
             {
                 level: "error",
                 message:
-                    "skills/writing/empty/SKILL.md: description must be 1-1024 characters",
+                    "src/skills/writing/empty/SKILL.md: description must be 1-1024 characters",
             },
             {
                 level: "error",
                 message:
-                    "skills/writing/long/SKILL.md: description must be 1-1024 characters",
+                    "src/skills/writing/long/SKILL.md: description must be 1-1024 characters",
             },
         ]);
     });
 
     it("passes a 20000-byte SKILL.md and fails a 20001-byte one", () => {
         const sized = (name: string, bytes: number) => {
-            const file = skill(`skills/writing/${name}/SKILL.md`, {
+            const file = skill(`src/skills/writing/${name}/SKILL.md`, {
                 name,
                 description: "Sized.",
             });
@@ -142,22 +142,22 @@ describe("checkRepo", () => {
             {
                 level: "error",
                 message:
-                    "skills/writing/big/SKILL.md: 20001 bytes (max 20000), move detail into references/",
+                    "src/skills/writing/big/SKILL.md: 20001 bytes (max 20000), move detail into references/",
             },
         ]);
     });
 
     it("fails on duplicate Skill names across Categories", () => {
         const files = [
-            skill("skills/writing/foo/SKILL.md", {
+            skill("src/skills/writing/foo/SKILL.md", {
                 name: "foo",
                 description: "A.",
             }),
-            skill("skills/coding/foo/SKILL.md", {
+            skill("src/skills/coding/foo/SKILL.md", {
                 name: "foo",
                 description: "B.",
             }),
-            skill("skills/coding/bar/SKILL.md", {
+            skill("src/skills/coding/bar/SKILL.md", {
                 name: "bar",
                 description: "C.",
             }),
@@ -169,50 +169,56 @@ describe("checkRepo", () => {
 
     it("warns on a Rule above 2048 bytes", () => {
         const files = [
-            { path: "rules/writing/small.md", text: "x".repeat(2048) },
-            { path: "rules/writing/large.md", text: "x".repeat(2049) },
+            { path: "src/rules/writing/small.md", text: "x".repeat(2048) },
+            { path: "src/rules/writing/large.md", text: "x".repeat(2049) },
         ];
         expect(checkRepo(files, parseYaml)).toEqual([
             {
                 level: "warning",
-                message: "rules/writing/large.md: 2049 bytes (aim for 2048)",
+                message:
+                    "src/rules/writing/large.md: 2049 bytes (aim for 2048)",
             },
         ]);
     });
 
     it("fails a Rule above 3072 bytes and only warns at 3072 bytes", () => {
         const files = [
-            { path: "rules/writing/edge.md", text: "x".repeat(3072) },
-            { path: "rules/writing/huge.md", text: "x".repeat(3073) },
+            { path: "src/rules/writing/edge.md", text: "x".repeat(3072) },
+            { path: "src/rules/writing/huge.md", text: "x".repeat(3073) },
         ];
         expect(checkRepo(files, parseYaml)).toEqual([
             {
                 level: "warning",
-                message: "rules/writing/edge.md: 3072 bytes (aim for 2048)",
+                message: "src/rules/writing/edge.md: 3072 bytes (aim for 2048)",
             },
             {
                 level: "error",
-                message: "rules/writing/huge.md: 3073 bytes (max 3072)",
+                message: "src/rules/writing/huge.md: 3073 bytes (max 3072)",
             },
         ]);
     });
 
     it("fails a SKILL.md without frontmatter", () => {
         const files = [
-            { path: "skills/writing/none/SKILL.md", text: "# None\n\nBody\n" },
             {
-                path: "skills/writing/open/SKILL.md",
+                path: "src/skills/writing/none/SKILL.md",
+                text: "# None\n\nBody\n",
+            },
+            {
+                path: "src/skills/writing/open/SKILL.md",
                 text: '---\n{"name": "open"}\nBody\n',
             },
         ];
         expect(checkRepo(files, parseYaml)).toEqual([
             {
                 level: "error",
-                message: "skills/writing/none/SKILL.md: missing frontmatter",
+                message:
+                    "src/skills/writing/none/SKILL.md: missing frontmatter",
             },
             {
                 level: "error",
-                message: "skills/writing/open/SKILL.md: missing frontmatter",
+                message:
+                    "src/skills/writing/open/SKILL.md: missing frontmatter",
             },
         ]);
     });
@@ -220,11 +226,14 @@ describe("checkRepo", () => {
     it("fails a SKILL.md with invalid YAML and still checks the next Skill", () => {
         const files = [
             {
-                path: "skills/writing/bad/SKILL.md",
+                path: "src/skills/writing/bad/SKILL.md",
                 text: '---\n{"name": \n---\nBody\n',
             },
-            { path: "skills/writing/empty/SKILL.md", text: "---\n---\nBody\n" },
-            skill("skills/writing/next/SKILL.md", {
+            {
+                path: "src/skills/writing/empty/SKILL.md",
+                text: "---\n---\nBody\n",
+            },
+            skill("src/skills/writing/next/SKILL.md", {
                 name: "other",
                 description: "N.",
             }),
@@ -233,29 +242,29 @@ describe("checkRepo", () => {
             {
                 level: "error",
                 message:
-                    "skills/writing/bad/SKILL.md: invalid frontmatter YAML",
+                    "src/skills/writing/bad/SKILL.md: invalid frontmatter YAML",
             },
             {
                 level: "error",
                 message:
-                    "skills/writing/empty/SKILL.md: invalid frontmatter YAML",
+                    "src/skills/writing/empty/SKILL.md: invalid frontmatter YAML",
             },
             {
                 level: "error",
                 message:
-                    "skills/writing/next/SKILL.md: name 'other' does not match folder 'next'",
+                    "src/skills/writing/next/SKILL.md: name 'other' does not match folder 'next'",
             },
         ]);
     });
 });
 
 describe("checkOpenaiYaml", () => {
-    const foo = skill("skills/writing/foo/SKILL.md", {
+    const foo = skill("src/skills/writing/foo/SKILL.md", {
         name: "foo",
         description: "Does foo.",
     });
     const openai = (yaml: object) => ({
-        path: "skills/writing/foo/agents/openai.yaml",
+        path: "src/skills/writing/foo/agents/openai.yaml",
         text: JSON.stringify(yaml),
     });
     const valid = {
@@ -276,20 +285,21 @@ describe("checkOpenaiYaml", () => {
             {
                 level: "error",
                 message:
-                    "skills/writing/foo/agents/openai.yaml: missing, each Skill needs agents/openai.yaml",
+                    "src/skills/writing/foo/agents/openai.yaml: missing, each Skill needs agents/openai.yaml",
             },
         ]);
     });
 
     it("fails invalid YAML", () => {
         const bad = {
-            path: "skills/writing/foo/agents/openai.yaml",
+            path: "src/skills/writing/foo/agents/openai.yaml",
             text: "{",
         };
         expect(checkOpenaiYaml([foo, bad], parseYaml)).toEqual([
             {
                 level: "error",
-                message: "skills/writing/foo/agents/openai.yaml: invalid YAML",
+                message:
+                    "src/skills/writing/foo/agents/openai.yaml: invalid YAML",
             },
         ]);
     });
@@ -306,7 +316,7 @@ describe("checkOpenaiYaml", () => {
         const problem = {
             level: "error",
             message:
-                "skills/writing/foo/agents/openai.yaml: interface.short_description must be 25-64 characters",
+                "src/skills/writing/foo/agents/openai.yaml: interface.short_description must be 25-64 characters",
         };
         expect(checkOpenaiYaml([foo, sized(25)], parseYaml)).toEqual([]);
         expect(checkOpenaiYaml([foo, sized(64)], parseYaml)).toEqual([]);
@@ -323,7 +333,7 @@ describe("checkOpenaiYaml", () => {
                 "policy.allow_implicit_invocation must be true or false",
             ].map((problem) => ({
                 level: "error",
-                message: `skills/writing/foo/agents/openai.yaml: ${problem}`,
+                message: `src/skills/writing/foo/agents/openai.yaml: ${problem}`,
             })),
         );
     });
@@ -337,15 +347,15 @@ describe("checkOpenaiYaml", () => {
             {
                 level: "error",
                 message:
-                    "skills/writing/foo/agents/openai.yaml: interface.default_prompt must mention $foo",
+                    "src/skills/writing/foo/agents/openai.yaml: interface.default_prompt must mention $foo",
             },
         ]);
     });
 });
 
 describe("checkSkillLinks", () => {
-    const foo = { path: "skills/writing/foo/SKILL.md", text: "" };
-    const target = "../../skills/writing/foo";
+    const foo = { path: "src/skills/writing/foo/SKILL.md", text: "" };
+    const target = "../../src/skills/writing/foo";
     const readLink = (links: Record<string, string>) => (path: string) =>
         links[path];
 
@@ -385,8 +395,8 @@ describe("checkSkillLinks", () => {
 
     it("ignores files that are not a SKILL.md of a Skill", () => {
         const files = [
-            { path: "skills/writing/foo/references/a.md", text: "" },
-            { path: "rules/writing/bar.md", text: "" },
+            { path: "src/skills/writing/foo/references/a.md", text: "" },
+            { path: "src/rules/writing/bar.md", text: "" },
         ];
         expect(checkSkillLinks(files, readLink({}))).toEqual([]);
     });
@@ -439,10 +449,10 @@ describe("checkInstructions", () => {
         const root = project({
             "AGENTS.md": ask,
             "docs/agents/domain.md": ask,
-            "skills/writing/foo/SKILL.md": `---\nname: foo\ndescription: When you foo, use this skill.\n---\n${ask}`,
-            "skills/writing/foo/agents/openai.yaml":
+            "src/skills/writing/foo/SKILL.md": `---\nname: foo\ndescription: When you foo, use this skill.\n---\n${ask}`,
+            "src/skills/writing/foo/agents/openai.yaml":
                 "policy:\n  allow_implicit_invocation: true\n",
-            "rules/writing/baz.md": ask,
+            "src/rules/writing/baz.md": ask,
             ".claude/skills/other/SKILL.md": ask,
         });
         const should = (path: string) => ({
@@ -452,8 +462,8 @@ describe("checkInstructions", () => {
         expect(checkInstructions(root, [])).toEqual([
             should("AGENTS.md"),
             should("docs/agents/domain.md"),
-            should("skills/writing/foo/SKILL.md"),
-            should("rules/writing/baz.md"),
+            should("src/skills/writing/foo/SKILL.md"),
+            should("src/rules/writing/baz.md"),
         ]);
     });
 

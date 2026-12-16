@@ -21,7 +21,7 @@ export function checkRepo(files: RepoFile[], parseYaml: ParseYaml): Finding[] {
 
     for (const file of files) {
         const parts = file.path.split("/");
-        if (parts[0] === "rules" && file.path.endsWith(".md")) {
+        if (file.path.startsWith("src/rules/") && file.path.endsWith(".md")) {
             // Rules load into every session, so keep each one small.
             const size = Buffer.byteLength(file.text);
             if (size > 3072) error(`${file.path}: ${size} bytes (max 3072)`);
@@ -29,15 +29,16 @@ export function checkRepo(files: RepoFile[], parseYaml: ParseYaml): Finding[] {
                 warning(`${file.path}: ${size} bytes (aim for 2048)`);
             continue;
         }
-        if (parts[0] !== "skills" || parts.at(-1) !== "SKILL.md") continue;
-        if (parts.length === 3) {
+        if (!file.path.startsWith("src/skills/") || parts.at(-1) !== "SKILL.md")
+            continue;
+        if (parts.length === 4) {
             // Category folders hold Skills, they are not Skills themselves.
             error(`${file.path}: category folders must not contain SKILL.md`);
             continue;
         }
-        if (parts.length !== 4) continue;
+        if (parts.length !== 5) continue;
 
-        const folder = parts[2];
+        const folder = parts[3];
         const lines = file.text.split(/\r?\n/);
         const end = lines.indexOf("---", 1);
         if (lines[0] !== "---" || end === -1) {
@@ -104,10 +105,9 @@ export function checkOpenaiYaml(
 
     for (const file of files) {
         const parts = file.path.split("/");
-        if (parts[0] !== "skills" || parts.length !== 4) continue;
-        if (parts[3] !== "SKILL.md") continue;
-        const name = parts[2];
-        const path = `skills/${parts[1]}/${name}/agents/openai.yaml`;
+        if (!isOwnSkill(parts)) continue;
+        const name = parts[3];
+        const path = `src/skills/${parts[2]}/${name}/agents/openai.yaml`;
         const text = paths.get(path);
         if (text === undefined) {
             error(path, "missing, each Skill needs agents/openai.yaml");
@@ -148,11 +148,10 @@ export function checkSkillLinks(
     const findings: Finding[] = [];
     for (const file of files) {
         const parts = file.path.split("/");
-        if (parts[0] !== "skills" || parts.length !== 4) continue;
-        if (parts[3] !== "SKILL.md") continue;
-        const target = `../../skills/${parts[1]}/${parts[2]}`;
+        if (!isOwnSkill(parts)) continue;
+        const target = `../../src/skills/${parts[2]}/${parts[3]}`;
         for (const folder of [".claude/skills", ".agents/skills"]) {
-            const path = `${folder}/${parts[2]}`;
+            const path = `${folder}/${parts[3]}`;
             if (readLink(path) !== target)
                 findings.push({
                     level: "error",
@@ -161,6 +160,16 @@ export function checkSkillLinks(
         }
     }
     return findings;
+}
+
+// True for the path parts of src/skills/<category>/<name>/SKILL.md.
+function isOwnSkill(parts: string[]): boolean {
+    return (
+        parts[0] === "src" &&
+        parts[1] === "skills" &&
+        parts.length === 5 &&
+        parts[4] === "SKILL.md"
+    );
 }
 
 function readLinkTarget(path: string): string | undefined {
@@ -192,7 +201,7 @@ export function checkBunPin(
 // that this Skill ships.
 const instructionScript = join(
     import.meta.dirname,
-    "../skills/writing/agent-instructions/scripts/check.ts",
+    "../src/skills/writing/agent-instructions/scripts/check.ts",
 );
 
 // One permitted hit of the check script. The repo check ignores each finding
@@ -227,8 +236,8 @@ export function checkInstructions(
             (path) => existsSync(join(root, path)),
         ),
         ...markdownFiles(root, "docs/agents"),
-        ...markdownFiles(root, "skills"),
-        ...markdownFiles(root, "rules"),
+        ...markdownFiles(root, "src/skills"),
+        ...markdownFiles(root, "src/rules"),
     ];
     return runInstructionScript(root, files)
         .map((finding) => ({
@@ -294,7 +303,7 @@ function parseMapping(
 }
 
 function readRepoFiles(): RepoFile[] {
-    return ["skills", "rules"].flatMap((root) =>
+    return ["src/skills", "src/rules"].flatMap((root) =>
         readdirSync(root, { recursive: true, withFileTypes: true })
             .filter(
                 (entry) =>

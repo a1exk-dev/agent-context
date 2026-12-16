@@ -16,7 +16,7 @@ import { describe, expect, it } from "vitest";
 
 const script = join(
     import.meta.dirname,
-    "../../../../../skills/writing/agent-instructions/scripts/run-tests.ts",
+    "../../../../../../src/skills/writing/agent-instructions/scripts/run-tests.ts",
 );
 
 // The absolute path of `node`, so that a test can give the engine a PATH
