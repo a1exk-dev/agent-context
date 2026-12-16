@@ -30,12 +30,6 @@
         "cause": "The path names a kind of file or a folder of other projects, not a file of this repo."
     },
     {
-        "path": "GLOSSARY.md",
-        "rule": "When you put the text in sections and lists",
-        "text": "A Category is a folder, one level deep, under `src/skills/`, `src/rules/`, `vendor/skills/`, or `vendor/rules/`.",
-        "cause": "The vendor/ folders hold no file before the Vendor Skill change adds them."
-    },
-    {
         "path": "docs/agents/domain.md",
         "rule": "When you put the text in sections and lists",
         "text": "Before you write the ADR in `docs/adr/`, get approval from the Operator, because the Operator controls each ADR.",

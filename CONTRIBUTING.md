@@ -8,6 +8,8 @@ This file is for a person who changes this repository. To install the Skills in 
 |---|---|
 | `src/skills/<category>/<name>/` | The Skills that this repository ships. Each Skill folder holds a `SKILL.md` file and each other file that the Skill uses. |
 | `src/rules/<category>/<name>.md` | The Rules that this repository ships. A project copies the text of a Rule into its `AGENTS.md` or `CLAUDE.md`. The folder holds no Rule yet. |
+| `vendor/skills/<category>/<name>/` | The Vendor Skills: Skills that this repository imports from a different repository. This repository never publishes a Vendor Skill, so each Vendor Skill needs `metadata.internal: true` in its `SKILL.md`. `bun run check` examines only the frontmatter, the `name`, and `metadata.internal` of a Vendor Skill. A later change adds the import process. |
+| `vendor/rules/<category>/<name>.md` | The Rules that this repository imports from a different repository. `bun run check` does not examine them. A later change adds the import process. |
 | `scripts/` | The tools of this repository: the repository checks and the release scripts. This repository does not ship them. |
 | `tests/` | The unit tests. `tests/src/skills/<category>/<name>/` holds the unit tests of the scripts of one Skill. `tests/scripts/` holds the unit tests of `scripts/`. |
 | `docs/` | The documents of this repository. `docs/agents/` holds the Policies and the other files that the agents read. `docs/research/` holds dated research records. |

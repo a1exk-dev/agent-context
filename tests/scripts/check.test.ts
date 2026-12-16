@@ -8,6 +8,8 @@ import {
     checkOpenaiYaml,
     checkRepo,
     checkSkillLinks,
+    checkSkillPaths,
+    findSkillFiles,
 } from "../../scripts/check.ts";
 
 // Vitest runs on Node, which has no Bun.YAML. JSON is valid YAML, so the
@@ -165,6 +167,64 @@ describe("checkRepo", () => {
         expect(checkRepo(files, parseYaml)).toEqual([
             { level: "error", message: "duplicate skill names: foo" },
         ]);
+    });
+
+    it("fails a Vendor Skill without metadata.internal: true", () => {
+        const files = [
+            skill("vendor/skills/engineering/foo/SKILL.md", {
+                name: "foo",
+                description: "Does foo.",
+            }),
+            skill("vendor/skills/engineering/bar/SKILL.md", {
+                name: "bar",
+                description: "Does bar.",
+                metadata: { internal: "true" },
+            }),
+        ];
+        expect(checkRepo(files, parseYaml)).toEqual([
+            {
+                level: "error",
+                message:
+                    "vendor/skills/engineering/foo/SKILL.md: Vendor Skill needs metadata.internal: true",
+            },
+            {
+                level: "error",
+                message:
+                    "vendor/skills/engineering/bar/SKILL.md: Vendor Skill needs metadata.internal: true",
+            },
+        ]);
+    });
+
+    it("gives a Vendor Skill no size, name, or description check", () => {
+        const file = skill("vendor/skills/engineering/Big_one/SKILL.md", {
+            name: "Big_one",
+            metadata: { internal: true },
+        });
+        const files = [{ ...file, text: `${file.text}${"x".repeat(20001)}` }];
+        expect(checkRepo(files, parseYaml)).toEqual([]);
+    });
+
+    it("fails on the same name in src/skills/ and vendor/skills/", () => {
+        const files = [
+            skill("src/skills/engineering/tdd/SKILL.md", {
+                name: "tdd",
+                description: "Ours.",
+            }),
+            skill("vendor/skills/engineering/tdd/SKILL.md", {
+                name: "tdd",
+                metadata: { internal: true },
+            }),
+        ];
+        expect(checkRepo(files, parseYaml)).toEqual([
+            { level: "error", message: "duplicate skill names: tdd" },
+        ]);
+    });
+
+    it("gives a Vendor Rule no check", () => {
+        const files = [
+            { path: "vendor/rules/writing/huge.md", text: "x".repeat(3073) },
+        ];
+        expect(checkRepo(files, parseYaml)).toEqual([]);
     });
 
     it("warns on a Rule above 2048 bytes", () => {
@@ -338,6 +398,14 @@ describe("checkOpenaiYaml", () => {
         );
     });
 
+    it("gives a Vendor Skill no agents/openai.yaml check", () => {
+        const vendor = {
+            path: "vendor/skills/writing/foo/SKILL.md",
+            text: "",
+        };
+        expect(checkOpenaiYaml([vendor], parseYaml)).toEqual([]);
+    });
+
     it("fails a default_prompt that does not mention the Skill", () => {
         const yaml = openai({
             ...valid,
@@ -391,6 +459,14 @@ describe("checkSkillLinks", () => {
                 message: `.claude/skills/foo: must be a symbolic link to ${target}`,
             },
         ]);
+    });
+
+    it("gives a Vendor Skill no link check", () => {
+        const vendor = {
+            path: "vendor/skills/writing/foo/SKILL.md",
+            text: "",
+        };
+        expect(checkSkillLinks([vendor], readLink({}))).toEqual([]);
     });
 
     it("ignores files that are not a SKILL.md of a Skill", () => {
@@ -487,5 +563,43 @@ describe("checkInstructions", () => {
                     'AGENTS.md:3: The sentence has the non-approved word "should". [When you select a word] "You should run the tests."',
             },
         ]);
+    });
+});
+
+describe("findSkillFiles", () => {
+    it("finds each SKILL.md, but not in node_modules/ or a hidden folder", () => {
+        const root = project({
+            "skills/writing/foo/SKILL.md": "",
+            "node_modules/pkg/skills/bar/SKILL.md": "",
+            ".agents/skills/baz/SKILL.md": "",
+        });
+        expect(findSkillFiles(root)).toEqual(["skills/writing/foo/SKILL.md"]);
+    });
+});
+
+describe("checkSkillPaths", () => {
+    it("passes a SKILL.md in src/skills/ or vendor/skills/", () => {
+        expect(
+            checkSkillPaths([
+                "src/skills/writing/foo/SKILL.md",
+                "vendor/skills/engineering/bar/SKILL.md",
+            ]),
+        ).toEqual([]);
+    });
+
+    it("fails a SKILL.md at each other path", () => {
+        const paths = [
+            "SKILL.md",
+            "skills/writing/foo/SKILL.md",
+            "src/skills/writing/SKILL.md",
+            "src/skills/writing/foo/references/SKILL.md",
+            "vendor/rules/writing/foo/SKILL.md",
+        ];
+        expect(checkSkillPaths(paths)).toEqual(
+            paths.map((path) => ({
+                level: "error",
+                message: `${path}: SKILL.md outside src/skills/ and vendor/skills/`,
+            })),
+        );
     });
 });
