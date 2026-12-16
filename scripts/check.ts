@@ -20,7 +20,6 @@ export function checkRepo(files: RepoFile[], parseYaml: ParseYaml): Finding[] {
     const names: string[] = [];
 
     for (const file of files) {
-        const parts = file.path.split("/");
         if (file.path.startsWith("src/rules/") && file.path.endsWith(".md")) {
             // Rules load into every session, so keep each one small.
             const size = Buffer.byteLength(file.text);
@@ -29,48 +28,30 @@ export function checkRepo(files: RepoFile[], parseYaml: ParseYaml): Finding[] {
                 warning(`${file.path}: ${size} bytes (aim for 2048)`);
             continue;
         }
-        const vendor = file.path.startsWith("vendor/skills/");
-        if (
-            !(vendor || file.path.startsWith("src/skills/")) ||
-            parts.at(-1) !== "SKILL.md"
-        )
-            continue;
-        if (parts.length === 4) {
+        const skillPath = parseSkillPath(file.path);
+        if (!skillPath) continue;
+        if (skillPath.name === undefined) {
             // Category folders hold Skills, they are not Skills themselves.
             error(`${file.path}: category folders must not contain SKILL.md`);
             continue;
         }
-        if (parts.length !== 5) continue;
 
-        const folder = parts[3];
-        const lines = file.text.split(/\r?\n/);
-        const end = lines.indexOf("---", 1);
-        if (lines[0] !== "---" || end === -1) {
-            error(`${file.path}: missing frontmatter`);
-            continue;
-        }
-        const frontmatter = parseMapping(
-            lines.slice(1, end).join("\n"),
-            parseYaml,
-        );
-        if (!frontmatter) {
-            error(`${file.path}: invalid frontmatter YAML`);
+        const frontmatter = parseFrontmatter(file.text, parseYaml);
+        if (typeof frontmatter === "string") {
+            error(`${file.path}: ${frontmatter}`);
             continue;
         }
         const name = frontmatter.name;
         if (typeof name === "string") names.push(name);
-        if (name !== folder) {
+        if (name !== skillPath.name) {
             error(
-                `${file.path}: name '${name}' does not match folder '${folder}'`,
+                `${file.path}: name '${name}' does not match folder '${skillPath.name}'`,
             );
         }
-        if (vendor) {
+        if (skillPath.isVendor) {
             // A Vendor Skill gets only the structure checks. The skills CLI
             // does not publish a Skill with metadata.internal: true.
-            const metadata = frontmatter.metadata as
-                | Record<string, unknown>
-                | undefined;
-            if (metadata?.internal !== true)
+            if (!isInternal(frontmatter))
                 error(
                     `${file.path}: Vendor Skill needs metadata.internal: true`,
                 );
@@ -123,42 +104,48 @@ export function checkPublishManifest(
     const entries = manifestEntries(manifestText);
     if (!entries) {
         error(
-            `${publishManifest}: Publish manifest must be JSON with a skills list of paths`,
+            `${publishManifestPath}: Publish manifest must be JSON with a skills list of paths`,
         );
         return findings;
     }
-    const skills = new Map(
+    const ownSkillTexts = new Map(
         files
-            .filter((file) => isOwnSkill(file.path.split("/")))
+            .filter((file) => ownSkillPath(file.path))
             .map((file) => [file.path, file.text]),
     );
     const sorted = [...entries].sort();
     if (entries.some((entry, i) => entry !== sorted[i]))
         error(
-            `${publishManifest}: Publish manifest entries not in alphabetical order`,
+            `${publishManifestPath}: Publish manifest entries not in alphabetical order`,
         );
     for (const entry of new Set(
         entries.filter((entry, i) => entries.indexOf(entry) !== i),
     ))
-        error(`${publishManifest}: duplicate Publish manifest entry ${entry}`);
+        error(
+            `${publishManifestPath}: duplicate Publish manifest entry ${entry}`,
+        );
     for (const entry of new Set(entries)) {
-        if (!/^\.\/src\/skills\/[^./][^/]*\/[^./][^/]*$/.test(entry)) {
+        if (
+            !entry.startsWith("./") ||
+            !ownSkillPath(`${entry.slice(2)}/SKILL.md`)
+        ) {
             error(
-                `${publishManifest}: Publish manifest entry ${entry} must have the form ./src/skills/<category>/<name>`,
+                `${publishManifestPath}: Publish manifest entry ${entry} must have the form ./src/skills/<category>/<name>`,
             );
-        } else if (!skills.has(`${entry.slice(2)}/SKILL.md`)) {
+        } else if (!ownSkillTexts.has(`${entry.slice(2)}/SKILL.md`)) {
             error(
-                `${publishManifest}: Publish manifest entry ${entry} has no SKILL.md`,
+                `${publishManifestPath}: Publish manifest entry ${entry} has no SKILL.md`,
             );
         }
     }
     const listed = new Set(
         entries.map((entry) => `${entry.slice(2)}/SKILL.md`),
     );
-    for (const [path, text] of skills) {
-        const internal = isInternal(text, parseYaml);
+    for (const [path, text] of ownSkillTexts) {
+        const frontmatter = parseFrontmatter(text, parseYaml);
         // checkRepo reports a SKILL.md without valid frontmatter.
-        if (internal === undefined) continue;
+        if (typeof frontmatter === "string") continue;
+        const internal = isInternal(frontmatter);
         if (!listed.has(path) && !internal)
             error(
                 `${path}: not in the Publish manifest, needs metadata.internal: true`,
@@ -171,7 +158,7 @@ export function checkPublishManifest(
     return findings;
 }
 
-const publishManifest = ".claude-plugin/plugin.json";
+const publishManifestPath = ".claude-plugin/plugin.json";
 
 // Gives the skills entries of the Publish manifest, or undefined when the
 // text is not JSON or skills is not a list of strings.
@@ -190,16 +177,65 @@ function manifestEntries(text: string): string[] | undefined {
     return skills;
 }
 
-// True when the frontmatter of a SKILL.md has metadata.internal: true. The
-// skills CLI hides such a Skill. Undefined when the frontmatter is not valid.
-function isInternal(text: string, parseYaml: ParseYaml): boolean | undefined {
+// Gives the frontmatter of a SKILL.md as a mapping, or the problem when the
+// frontmatter is missing or is not a YAML mapping.
+function parseFrontmatter(
+    text: string,
+    parseYaml: ParseYaml,
+):
+    | Record<string, unknown>
+    | "missing frontmatter"
+    | "invalid frontmatter YAML" {
     const lines = text.split(/\r?\n/);
     const end = lines.indexOf("---", 1);
-    if (lines[0] !== "---" || end === -1) return undefined;
-    const frontmatter = parseMapping(lines.slice(1, end).join("\n"), parseYaml);
-    if (!frontmatter) return undefined;
+    if (lines[0] !== "---" || end === -1) return "missing frontmatter";
+    return (
+        parseMapping(lines.slice(1, end).join("\n"), parseYaml) ??
+        "invalid frontmatter YAML"
+    );
+}
+
+// True when the frontmatter has metadata.internal: true. The skills CLI hides
+// such a Skill.
+function isInternal(frontmatter: Record<string, unknown>): boolean {
     const metadata = frontmatter.metadata as { internal?: unknown } | undefined;
     return metadata?.internal === true;
+}
+
+// The parts of a SKILL.md path in src/skills/ or vendor/skills/: of a Skill at
+// <root>/skills/<category>/<name>/SKILL.md, or of a Category folder at
+// <root>/skills/<category>/SKILL.md, where name is undefined. Undefined for each
+// other path. A folder name must not start with a dot.
+type SkillPath = {
+    isVendor: boolean;
+    category: string;
+    name: string | undefined;
+    folder: string;
+};
+
+function parseSkillPath(path: string): SkillPath | undefined {
+    const match =
+        /^(src|vendor)\/skills\/([^./][^/]*)\/(?:([^./][^/]*)\/)?SKILL\.md$/.exec(
+            path,
+        );
+    if (!match) return undefined;
+    return {
+        isVendor: match[1] === "vendor",
+        category: match[2],
+        name: match[3],
+        folder: path.slice(0, -"/SKILL.md".length),
+    };
+}
+
+// The parts of src/skills/<category>/<name>/SKILL.md, or undefined for each
+// other path.
+function ownSkillPath(
+    path: string,
+): (SkillPath & { name: string }) | undefined {
+    const skillPath = parseSkillPath(path);
+    if (!skillPath || skillPath.isVendor || skillPath.name === undefined)
+        return undefined;
+    return { ...skillPath, name: skillPath.name };
 }
 
 // Gives the path of each SKILL.md under `root`, relative to `root`. The walk
@@ -224,13 +260,11 @@ export function findSkillFiles(root: string, folder = ""): string[] {
 
 // The skills CLI can find a SKILL.md at each path, so a SKILL.md at an old path
 // or a stray SKILL.md can be published. Only src/skills/<category>/<name>/ and
-// vendor/skills/<category>/<name>/ can hold one.
+// vendor/skills/<category>/<name>/ can hold one. checkRepo reports a SKILL.md
+// in a Category folder.
 export function checkSkillPaths(paths: string[]): Finding[] {
     return paths
-        .filter(
-            (path) =>
-                !/^(src|vendor)\/skills\/[^/]+\/[^/]+\/SKILL\.md$/.test(path),
-        )
+        .filter((path) => !parseSkillPath(path))
         .map((path) => ({
             level: "error",
             message: `${path}: SKILL.md outside src/skills/ and vendor/skills/`,
@@ -249,10 +283,10 @@ export function checkOpenaiYaml(
     const paths = new Map(files.map((file) => [file.path, file.text]));
 
     for (const file of files) {
-        const parts = file.path.split("/");
-        if (!isOwnSkill(parts)) continue;
-        const name = parts[3];
-        const path = `src/skills/${parts[2]}/${name}/agents/openai.yaml`;
+        const skillPath = ownSkillPath(file.path);
+        if (!skillPath) continue;
+        const name = skillPath.name;
+        const path = `${skillPath.folder}/agents/openai.yaml`;
         const text = paths.get(path);
         if (text === undefined) {
             error(path, "missing, each Skill needs agents/openai.yaml");
@@ -292,11 +326,11 @@ export function checkSkillLinks(
 ): Finding[] {
     const findings: Finding[] = [];
     for (const file of files) {
-        const parts = file.path.split("/");
-        if (!isOwnSkill(parts)) continue;
-        const target = `../../src/skills/${parts[2]}/${parts[3]}`;
+        const skillPath = ownSkillPath(file.path);
+        if (!skillPath) continue;
+        const target = `../../${skillPath.folder}`;
         for (const folder of [".claude/skills", ".agents/skills"]) {
-            const path = `${folder}/${parts[3]}`;
+            const path = `${folder}/${skillPath.name}`;
             if (readLink(path) !== target)
                 findings.push({
                     level: "error",
@@ -315,7 +349,15 @@ export function checkSkillsLock(
     lockText: string,
     installedFolders: string[],
 ): Finding[] {
-    const locked = (JSON.parse(lockText) as { skills: object }).skills;
+    const locked = lockedSkills(lockText);
+    if (!locked)
+        return [
+            {
+                level: "error",
+                message:
+                    "skills-lock.json: skills lock must be JSON with a skills object",
+            },
+        ];
     return installedFolders
         .filter((name) => !Object.hasOwn(locked, name))
         .map((name) => ({
@@ -324,23 +366,28 @@ export function checkSkillsLock(
         }));
 }
 
+// Gives the skills object of skills-lock.json, or undefined when the text is
+// not JSON or skills is not an object.
+function lockedSkills(text: string): object | undefined {
+    let skills: unknown;
+    try {
+        skills = (JSON.parse(text) as { skills?: unknown } | null)?.skills;
+    } catch {
+        return undefined;
+    }
+    if (typeof skills !== "object" || skills === null || Array.isArray(skills))
+        return undefined;
+    return skills;
+}
+
 // Gives the names of the real folders in dir. A symbolic link is not a real
-// folder.
+// folder. A repository without Installed Skills has no dir.
 export function readInstalledFolders(dir: string): string[] {
+    if (!existsSync(dir)) return [];
     return readdirSync(dir, { withFileTypes: true })
         .filter((entry) => entry.isDirectory())
         .map((entry) => entry.name)
         .sort();
-}
-
-// True for the path parts of src/skills/<category>/<name>/SKILL.md.
-function isOwnSkill(parts: string[]): boolean {
-    return (
-        parts[0] === "src" &&
-        parts[1] === "skills" &&
-        parts.length === 5 &&
-        parts[4] === "SKILL.md"
-    );
 }
 
 function readLinkTarget(path: string): string | undefined {
@@ -497,7 +544,7 @@ if (import.meta.main) {
         ...checkSkillLinks(repoFiles, readLinkTarget),
         ...checkPublishManifest(
             repoFiles,
-            readFileSync(publishManifest, "utf8"),
+            readFileSync(publishManifestPath, "utf8"),
             Bun.YAML.parse,
         ),
         ...checkSkillPaths(findSkillFiles(".")),

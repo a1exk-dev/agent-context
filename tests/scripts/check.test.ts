@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -10,7 +10,9 @@ import {
     checkRepo,
     checkSkillLinks,
     checkSkillPaths,
+    checkSkillsLock,
     findSkillFiles,
+    readInstalledFolders,
 } from "../../scripts/check.ts";
 
 // Vitest runs on Node, which has no Bun.YAML. JSON is valid YAML, so the
@@ -218,6 +220,36 @@ describe("checkRepo", () => {
         ];
         expect(checkRepo(files, parseYaml)).toEqual([
             { level: "error", message: "duplicate skill names: tdd" },
+        ]);
+    });
+
+    it("passes different names in src/skills/ and vendor/skills/", () => {
+        const files = [
+            skill("src/skills/engineering/tdd/SKILL.md", {
+                name: "tdd",
+                description: "Ours.",
+            }),
+            skill("vendor/skills/engineering/grilling/SKILL.md", {
+                name: "grilling",
+                metadata: { internal: true },
+            }),
+        ];
+        expect(checkRepo(files, parseYaml)).toEqual([]);
+    });
+
+    it("fails a Vendor Skill whose name does not match its folder", () => {
+        const files = [
+            skill("vendor/skills/engineering/foo/SKILL.md", {
+                name: "bar",
+                metadata: { internal: true },
+            }),
+        ];
+        expect(checkRepo(files, parseYaml)).toEqual([
+            {
+                level: "error",
+                message:
+                    "vendor/skills/engineering/foo/SKILL.md: name 'bar' does not match folder 'foo'",
+            },
         ]);
     });
 
@@ -718,6 +750,15 @@ describe("findSkillFiles", () => {
 });
 
 describe("checkSkillPaths", () => {
+    it("leaves a SKILL.md in a Category folder to checkRepo", () => {
+        expect(
+            checkSkillPaths([
+                "src/skills/writing/SKILL.md",
+                "vendor/skills/engineering/SKILL.md",
+            ]),
+        ).toEqual([]);
+    });
+
     it("passes a SKILL.md in src/skills/ or vendor/skills/", () => {
         expect(
             checkSkillPaths([
@@ -731,7 +772,6 @@ describe("checkSkillPaths", () => {
         const paths = [
             "SKILL.md",
             "skills/writing/foo/SKILL.md",
-            "src/skills/writing/SKILL.md",
             "src/skills/writing/foo/references/SKILL.md",
             "vendor/rules/writing/foo/SKILL.md",
         ];
@@ -741,5 +781,63 @@ describe("checkSkillPaths", () => {
                 message: `${path}: SKILL.md outside src/skills/ and vendor/skills/`,
             })),
         );
+    });
+});
+
+describe("checkSkillsLock", () => {
+    const lock = (...names: string[]) =>
+        JSON.stringify({
+            version: 2,
+            skills: Object.fromEntries(
+                names.map((name) => [
+                    name,
+                    { source: "mattpocock/skills", sourceType: "github" },
+                ]),
+            ),
+        });
+
+    it("passes when the lock names each real folder", () => {
+        expect(
+            checkSkillsLock(lock("grilling", "tdd"), ["tdd", "grilling"]),
+        ).toEqual([]);
+    });
+
+    it("fails a real folder that the lock does not name", () => {
+        expect(checkSkillsLock(lock("tdd"), ["tdd", "grilling"])).toEqual([
+            {
+                level: "error",
+                message:
+                    ".agents/skills/grilling: Installed Skill not in skills-lock.json",
+            },
+        ]);
+    });
+
+    it("fails when the lock has no skills object", () => {
+        for (const text of ["{", "null", "{}", '{"skills": []}'])
+            expect(checkSkillsLock(text, ["tdd"])).toEqual([
+                {
+                    level: "error",
+                    message:
+                        "skills-lock.json: skills lock must be JSON with a skills object",
+                },
+            ]);
+    });
+});
+
+describe("readInstalledFolders", () => {
+    it("gives the real folders and skips the symbolic links", () => {
+        const root = mkdtempSync(join(tmpdir(), "installed-"));
+        const ownSkill = join(root, "src/skills/writing/foo");
+        const installed = join(root, ".agents/skills");
+        mkdirSync(ownSkill, { recursive: true });
+        mkdirSync(join(installed, "tdd"), { recursive: true });
+        writeFileSync(join(installed, "tdd/SKILL.md"), "");
+        symlinkSync(ownSkill, join(installed, "foo"));
+        expect(readInstalledFolders(installed)).toEqual(["tdd"]);
+    });
+
+    it("gives no folders when the folder does not exist", () => {
+        const root = mkdtempSync(join(tmpdir(), "installed-"));
+        expect(readInstalledFolders(join(root, ".agents/skills"))).toEqual([]);
     });
 });
