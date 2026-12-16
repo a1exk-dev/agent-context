@@ -163,6 +163,32 @@ export function checkSkillLinks(
     return findings;
 }
 
+// The skills CLI hides a Skill in .agents/skills/ when skills-lock.json names
+// it, so each Installed Skill needs an entry. installedFolders holds only the
+// real folders of .agents/skills/: a symbolic link to our own Skill needs no
+// entry.
+export function checkSkillsLock(
+    lockText: string,
+    installedFolders: string[],
+): Finding[] {
+    const locked = (JSON.parse(lockText) as { skills: object }).skills;
+    return installedFolders
+        .filter((name) => !Object.hasOwn(locked, name))
+        .map((name) => ({
+            level: "error",
+            message: `.agents/skills/${name}: Installed Skill not in skills-lock.json`,
+        }));
+}
+
+// Gives the names of the real folders in dir. A symbolic link is not a real
+// folder.
+export function readInstalledFolders(dir: string): string[] {
+    return readdirSync(dir, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name)
+        .sort();
+}
+
 function readLinkTarget(path: string): string | undefined {
     try {
         return readlinkSync(path);
@@ -315,6 +341,10 @@ if (import.meta.main) {
         ...checkRepo(repoFiles, Bun.YAML.parse),
         ...checkOpenaiYaml(repoFiles, Bun.YAML.parse),
         ...checkSkillLinks(repoFiles, readLinkTarget),
+        ...checkSkillsLock(
+            readFileSync("skills-lock.json", "utf8"),
+            readInstalledFolders(".agents/skills"),
+        ),
         ...checkBunPin(
             readFileSync("package.json", "utf8"),
             readFileSync("Dockerfile", "utf8"),

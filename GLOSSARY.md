@@ -53,3 +53,7 @@ _Avoid_: review scope, file set
 **Manual-only Skill**:
 A Manual-only Skill is a Skill that an agent loads only when the Operator calls it by name. An agent never loads it because a task makes it necessary.
 _Avoid_: manual skill, user-invoked skill, slash command
+
+**Installed Skill**:
+An Installed Skill is a third-party Skill that `npx skills add` puts in `.agents/skills/` for the work on this repository. `skills-lock.json` records it, and it is never published.
+_Avoid_: dev skill, local skill

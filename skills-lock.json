@@ -1,0 +1,83 @@
+{
+    "skills": {
+        "code-review": {
+            "computedHash": "01451680bee1eec827067cff76ef6c64541bbfe08646e87fcd8f08d47e643e10",
+            "skillPath": "skills/engineering/code-review/SKILL.md",
+            "source": "mattpocock/skills",
+            "sourceType": "github"
+        },
+        "codebase-design": {
+            "computedHash": "721a6a709001482b70d4ecd3a7880a84ec158170236b999b1f14a8a321e20059",
+            "skillPath": "skills/engineering/codebase-design/SKILL.md",
+            "source": "mattpocock/skills",
+            "sourceType": "github"
+        },
+        "domain-modeling": {
+            "computedHash": "b78689833404148c769077355e12dbe5ad996a158a1e21e58ddf169e439d9d8c",
+            "skillPath": "skills/engineering/domain-modeling/SKILL.md",
+            "source": "mattpocock/skills",
+            "sourceType": "github"
+        },
+        "grilling": {
+            "computedHash": "74de5501c2b0cec8410bf4ebc9eaddc84f6f7706e04d2c70a814872b1c44e410",
+            "skillPath": "skills/productivity/grilling/SKILL.md",
+            "source": "mattpocock/skills",
+            "sourceType": "github"
+        },
+        "implement": {
+            "computedHash": "560465496ad0669329993bfdd0604e5c93b5c2446309a76f486040010b063908",
+            "skillPath": "skills/engineering/implement/SKILL.md",
+            "source": "mattpocock/skills",
+            "sourceType": "github"
+        },
+        "implement-spec": {
+            "computedHash": "3aa684ea42bfe136e4c6c63f7349214b2bb974c2e949f3532a11df796e0f1146",
+            "skillPath": "skills/engineering/implement-spec/SKILL.md",
+            "source": "mattpocock/skills",
+            "sourceType": "github"
+        },
+        "pr": {
+            "computedHash": "a66195583d0f9323004cdd4da169f93449071f29023671f3e31a916e740f6861",
+            "skillPath": "skills/engineering/pr/SKILL.md",
+            "source": "mattpocock/skills",
+            "sourceType": "github"
+        },
+        "prototype": {
+            "computedHash": "1e3ba2202a5b77b8aa50bc4447432331d6e42590e53ec0935689662cfed199ca",
+            "skillPath": "skills/engineering/prototype/SKILL.md",
+            "source": "mattpocock/skills",
+            "sourceType": "github"
+        },
+        "research": {
+            "computedHash": "5bd6a6b833227dd87ee023c2d4734f4c349f290140514bb80bdc041ead1e837e",
+            "skillPath": "skills/engineering/research/SKILL.md",
+            "source": "mattpocock/skills",
+            "sourceType": "github"
+        },
+        "tdd": {
+            "computedHash": "e3e0f78ff1c2d52ffefa0378baa1e80e129d359288cf9a56f4e59afcd2aac86c",
+            "skillPath": "skills/engineering/tdd/SKILL.md",
+            "source": "mattpocock/skills",
+            "sourceType": "github"
+        },
+        "to-spec": {
+            "computedHash": "eb934b5eda9523c7853a2741544bd4721ee1bea471f5a04f8397827f67bdbdda",
+            "skillPath": "skills/engineering/to-spec/SKILL.md",
+            "source": "mattpocock/skills",
+            "sourceType": "github"
+        },
+        "to-tickets": {
+            "computedHash": "17496514c92954f68eacdf2b1221e2ddb39fa231b83f03c70bc7d4422f704b2d",
+            "skillPath": "skills/engineering/to-tickets/SKILL.md",
+            "source": "mattpocock/skills",
+            "sourceType": "github"
+        },
+        "wayfinder": {
+            "computedHash": "a0aee2945105bc5f682588388b2c33d5cc8a68f68f10a60ece3f725e73076136",
+            "skillPath": "skills/engineering/wayfinder/SKILL.md",
+            "source": "mattpocock/skills",
+            "sourceType": "github"
+        }
+    },
+    "version": 2
+}

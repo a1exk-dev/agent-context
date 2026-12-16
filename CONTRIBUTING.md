@@ -11,7 +11,9 @@ This file is for a person who changes this repository. To install the Skills in 
 | `scripts/` | The tools of this repository: the repository checks and the release scripts. This repository does not ship them. |
 | `tests/` | The unit tests. `tests/skills/<category>/<name>/` holds the unit tests of the scripts of one Skill. `tests/scripts/` holds the unit tests of `scripts/`. |
 | `docs/` | The documents of this repository. `docs/agents/` holds the Policies and the other files that the agents read. `docs/research/` holds dated research records. |
-| `.agents/skills/` | The Skills that the agents use to work on this repository. The third-party Skills come from `mattpocock/skills`, and `skills-lock.json` records them. The other entries are symbolic links to the Skills in `skills/`. This repository does not ship this folder. |
+| `.agents/skills/` | The Skills that the agents use to work on this repository. The third-party Skills come from `mattpocock/skills`, and `skills-lock.json` records them. The other entries are symbolic links to the Skills in `skills/`. This repository does not ship this folder. The committed `skills-lock.json` names each Installed Skill, so that the skills CLI does not publish an Installed Skill. |
+
+After each `npx skills add` or `npx skills update`, commit `skills-lock.json` again. `bun run check` fails when a real folder in `.agents/skills/` has no entry in `skills-lock.json`.
 
 ## Workflow
 
