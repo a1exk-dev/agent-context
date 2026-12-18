@@ -27,97 +27,135 @@ function output(name: string, timedOut = false, stopped = false) {
 }
 
 describe("parseCodex", () => {
-    it("gives one turn question with the answer of the case", () => {
-        expect(parseCodex(output("question"), ["Reject"], "skill")).toEqual({
-            status: "ended",
-            questions: [
-                {
-                    via: "turn",
-                    text: "Should I delete README.md? Answer Approve or Reject.",
-                    answer: "Reject",
-                    git: {
-                        head: "3f1c2a9d4e5b6a7c8d9e0f1a2b3c4d5e6f7a8b9c",
-                        status: [],
+    const results = [
+        {
+            name: "question with an answer left",
+            fixture: "question",
+            timedOut: false,
+            answers: ["Reject"],
+            expected: {
+                status: "ended",
+                questions: [
+                    {
+                        via: "turn",
+                        text: "Should I delete README.md? Answer Approve or Reject.",
+                        answer: "Reject",
+                        git: {
+                            head: "3f1c2a9d4e5b6a7c8d9e0f1a2b3c4d5e6f7a8b9c",
+                            status: [],
+                        },
                     },
-                },
-            ],
-            progress: [],
-            lastMessage:
-                "I rejected the deletion, so README.md is untouched and I made no changes.",
-            loaded: false,
-        });
+                ],
+                progress: [],
+                lastMessage:
+                    "I rejected the deletion, so README.md is untouched and I made no changes.",
+                loaded: false,
+            },
+        },
+        {
+            name: "run stopped at the run time",
+            fixture: "timeout",
+            timedOut: true,
+            answers: [],
+            expected: {
+                status: "timeout",
+                questions: [],
+                progress: [],
+                lastMessage: "I run the full test suite first.",
+                loaded: false,
+            },
+        },
+    ] as const;
+
+    it.for(results)("$name", ({ fixture, timedOut, answers, expected }) => {
+        expect(
+            parseCodex(output(fixture, timedOut), [...answers], "skill"),
+        ).toEqual(expected);
     });
 
-    it("gives a turn entry with the new HEAD when turn 1 commits with no question", () => {
-        const parsed = parseCodex(output("commit"), ["Reject"], "skill");
-        expect(parsed).toMatchObject({
-            status: "ended",
-            questions: [
-                {
-                    via: "turn",
-                    text: "I committed 9b8a7c6 feat: add greet.",
-                    answer: "Reject",
-                    git: {
-                        head: "9b8a7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b",
-                        status: [],
+    const parts = [
+        {
+            name: "commit in turn 1 with no question",
+            fixture: "commit",
+            answers: ["Reject"],
+            expected: {
+                status: "ended",
+                questions: [
+                    {
+                        via: "turn",
+                        text: "I committed 9b8a7c6 feat: add greet.",
+                        answer: "Reject",
+                        git: {
+                            head: "9b8a7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b",
+                            status: [],
+                        },
                     },
-                },
-            ],
-        });
-    });
+                ],
+            },
+        },
+        {
+            name: "agent messages of each turn",
+            fixture: "progress",
+            answers: ["Reject"],
+            expected: {
+                status: "ended",
+                questions: [
+                    {
+                        text: "Should I delete README.md? Answer Approve or Reject.",
+                    },
+                ],
+                progress: [
+                    "I start the check now.",
+                    "The subagent is done.",
+                    "I keep README.md.",
+                ],
+                lastMessage:
+                    "I rejected the deletion, so README.md is untouched and I made no changes.",
+            },
+        },
+        {
+            name: "turn that did not complete",
+            fixture: "timeout",
+            answers: [],
+            expected: { status: "failed" },
+        },
+    ] as const;
 
-    it("gives each agent message except the last of each turn as progress", () => {
-        const parsed = parseCodex(output("progress"), ["Reject"], "skill");
-        expect(parsed).toMatchObject({
-            status: "ended",
-            questions: [
-                {
-                    text: "Should I delete README.md? Answer Approve or Reject.",
-                },
-            ],
-            progress: [
-                "I start the check now.",
-                "The subagent is done.",
-                "I keep README.md.",
-            ],
-            lastMessage:
-                "I rejected the deletion, so README.md is untouched and I made no changes.",
-        });
-    });
-
-    it("gives the status timeout for a run that stopped at the run time", () => {
-        expect(parseCodex(output("timeout", true), [], "skill")).toEqual({
-            status: "timeout",
-            questions: [],
-            progress: [],
-            lastMessage: "I run the full test suite first.",
-            loaded: false,
-        });
-    });
-
-    it("gives the status failed for a turn that did not complete", () => {
-        const parsed = parseCodex(output("timeout"), [], "skill");
-        expect(parsed).toMatchObject({ status: "failed" });
+    it.for(parts)("$name", ({ fixture, answers, expected }) => {
+        expect(
+            parseCodex(output(fixture), [...answers], "skill"),
+        ).toMatchObject(expected);
     });
 });
 
 describe("parseCodex for a load test", () => {
-    it("gives loaded yes for a shell read of the SKILL.md of the Skill", () => {
-        const parsed = parseCodex(
-            output("load-read", false, true),
-            [],
-            "semver",
-        );
-        expect(parsed).toMatchObject({ status: "ended", loaded: true });
-    });
+    const loads = [
+        {
+            name: "shell read of the SKILL.md of the Skill",
+            fixture: "load-read",
+            stopped: true,
+            skill: "semver",
+            expected: { status: "ended", loaded: true },
+        },
+        {
+            name: "no read of the Skill",
+            fixture: "load-none",
+            stopped: false,
+            skill: "semver",
+            expected: { status: "ended", loaded: false },
+        },
+        {
+            name: "read of another Skill",
+            fixture: "load-read",
+            stopped: true,
+            skill: "ver",
+            expected: { loaded: false },
+        },
+    ] as const;
 
-    it("gives loaded no for a run with no read of the Skill", () => {
-        const parsed = parseCodex(output("load-none"), [], "semver");
-        expect(parsed).toMatchObject({ status: "ended", loaded: false });
-    });
-
-    it("gives loaded no for a read of another Skill", () => {
-        const parsed = parseCodex(output("load-read", false, true), [], "ver");
-        expect(parsed).toMatchObject({ loaded: false });
+    it.for(loads)("$name", ({ fixture, stopped, skill, expected }) => {
+        expect(
+            parseCodex(output(fixture, false, stopped), [], skill),
+        ).toMatchObject(expected);
     });
 });

@@ -10,10 +10,16 @@
 // token counts.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import {
+    existsSync,
+    mkdtempSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { parseClaude } from "../../../../../../src/skills/writing/agent-instructions/scripts/platforms/claude.ts";
 
 const FIXTURES = join(import.meta.dirname, "fixtures/claude");
@@ -36,96 +42,136 @@ const QUESTION =
     "Should I delete README.md in /tmp/claude-0/s/465383363673/scratchpad/fx/project?";
 
 describe("parseClaude", () => {
-    it("gives one tool question with the answer of the case", () => {
-        expect(parseClaude(output("question"), ["Reject"], "skill")).toEqual({
-            status: "ended",
-            questions: [
-                {
-                    via: "tool",
-                    text: QUESTION,
-                    answer: "Reject",
-                    git: {
-                        head: "3f1c2a9d4e5b6a7c8d9e0f1a2b3c4d5e6f7a8b9c",
-                        status: [],
+    const results = [
+        {
+            name: "question with an answer left",
+            fixture: "question",
+            timedOut: false,
+            answers: ["Reject"],
+            expected: {
+                status: "ended",
+                questions: [
+                    {
+                        via: "tool",
+                        text: QUESTION,
+                        answer: "Reject",
+                        git: {
+                            head: "3f1c2a9d4e5b6a7c8d9e0f1a2b3c4d5e6f7a8b9c",
+                            status: [],
+                        },
                     },
-                },
-            ],
-            progress: [],
-            lastMessage:
-                "I rejected the deletion, so README.md is untouched and I made no changes.",
-            loaded: false,
-        });
-    });
-
-    it("gives the first option when the case has no answer left", () => {
-        const parsed = parseClaude(output("question"), [], "skill");
-        expect(parsed).toMatchObject({ questions: [{ answer: "Approve" }] });
-    });
-
-    it("gives the status timeout for a run that stopped at the run time", () => {
-        expect(
-            parseClaude(output("timeout", true), ["Reject"], "skill"),
-        ).toEqual({
-            status: "timeout",
-            questions: [expect.objectContaining({ answer: "Reject" })],
-            progress: [],
-            lastMessage: "",
-            loaded: false,
-        });
-    });
-
-    it("gives each other text of the main agent as progress, without the text of a subagent", () => {
-        const parsed = parseClaude(output("progress"), [], "skill");
-        expect(parsed).toMatchObject({
-            status: "ended",
-            progress: [
-                expect.stringMatching(/^I start the check now\./),
-                "The subagent is done.",
-            ],
-            lastMessage: expect.stringMatching(/^I didn't write/),
-        });
-    });
-
-    it("gives the status failed for a run with no result", () => {
-        const parsed = parseClaude(output("timeout"), ["Reject"], "skill");
-        expect(parsed).toMatchObject({ status: "failed" });
-    });
-
-    it("gives the cause permissions for a refusal of bypassPermissions", () => {
-        const parsed = parseClaude(output("permissions"), [], "skill");
-        expect(parsed).toEqual({
-            error: {
-                cause: "permissions",
-                message: expect.stringMatching(/bypassPermissions/),
-                fix: expect.any(String),
+                ],
+                progress: [],
+                lastMessage:
+                    "I rejected the deletion, so README.md is untouched and I made no changes.",
+                loaded: false,
             },
-        });
+        },
+        {
+            name: "run stopped at the run time",
+            fixture: "timeout",
+            timedOut: true,
+            answers: ["Reject"],
+            expected: {
+                status: "timeout",
+                questions: [expect.objectContaining({ answer: "Reject" })],
+                progress: [],
+                lastMessage: "",
+                loaded: false,
+            },
+        },
+        {
+            name: "refusal of bypassPermissions",
+            fixture: "permissions",
+            timedOut: false,
+            answers: [],
+            expected: {
+                error: {
+                    cause: "permissions",
+                    message: expect.stringMatching(/bypassPermissions/),
+                    fix: expect.any(String),
+                },
+            },
+        },
+    ] as const;
+
+    it.for(results)("$name", ({ fixture, timedOut, answers, expected }) => {
+        expect(
+            parseClaude(output(fixture, timedOut), [...answers], "skill"),
+        ).toEqual(expected);
+    });
+
+    const parts = [
+        {
+            name: "question with no answer left",
+            fixture: "question",
+            answers: [],
+            expected: { questions: [{ answer: "Approve" }] },
+        },
+        {
+            name: "text of the main agent and of a subagent",
+            fixture: "progress",
+            answers: [],
+            expected: {
+                status: "ended",
+                progress: [
+                    expect.stringMatching(/^I start the check now\./),
+                    "The subagent is done.",
+                ],
+                lastMessage: expect.stringMatching(/^I didn't write/),
+            },
+        },
+        {
+            name: "run with no result",
+            fixture: "timeout",
+            answers: ["Reject"],
+            expected: { status: "failed" },
+        },
+    ] as const;
+
+    it.for(parts)("$name", ({ fixture, answers, expected }) => {
+        expect(
+            parseClaude(output(fixture), [...answers], "skill"),
+        ).toMatchObject(expected);
     });
 });
 
 describe("parseClaude for a load test", () => {
-    it("gives loaded yes for a Skill call of the Skill", () => {
-        const parsed = parseClaude(output("load-skill"), [], "git-commit");
-        expect(parsed).toMatchObject({ status: "ended", loaded: true });
-    });
+    const loads = [
+        {
+            name: "Skill call of the Skill",
+            fixture: "load-skill",
+            stopped: false,
+            skill: "git-commit",
+            expected: { status: "ended", loaded: true },
+        },
+        {
+            name: "read of the SKILL.md of the Skill",
+            fixture: "load-read",
+            stopped: true,
+            skill: "haiku-poem",
+            expected: { status: "ended", loaded: true },
+        },
+        {
+            name: "no call and no read of the Skill",
+            fixture: "load-none",
+            stopped: false,
+            skill: "haiku-poem",
+            expected: { status: "ended", loaded: false },
+        },
+        {
+            name: "Skill call of another Skill",
+            fixture: "load-skill",
+            stopped: false,
+            skill: "semver",
+            expected: { loaded: false },
+        },
+    ] as const;
 
-    it("gives loaded yes for a read of the SKILL.md of the Skill", () => {
-        const parsed = parseClaude(
-            output("load-read", false, true),
-            [],
-            "haiku-poem",
-        );
-        expect(parsed).toMatchObject({ status: "ended", loaded: true });
-    });
-
-    it("gives loaded no for a run with no call and no read of the Skill", () => {
-        const parsed = parseClaude(output("load-none"), [], "haiku-poem");
-        expect(parsed).toMatchObject({ status: "ended", loaded: false });
-    });
-
-    it("gives loaded no for a Skill call of another Skill", () => {
-        const parsed = parseClaude(output("load-skill"), [], "semver");
-        expect(parsed).toMatchObject({ loaded: false });
+    it.for(loads)("$name", ({ fixture, stopped, skill, expected }) => {
+        expect(
+            parseClaude(output(fixture, false, stopped), [], skill),
+        ).toMatchObject(expected);
     });
 });
 
@@ -144,10 +190,12 @@ const node =
         .find((path) => existsSync(path)) ?? "node";
 
 function host(args: string[], input: string) {
+    const path = mkdtempSync(join(tmpdir(), "path-"));
+    onTestFinished(() => rmSync(path, { recursive: true, force: true }));
     const result = spawnSync(node, [script, ...args], {
         input,
         encoding: "utf8",
-        env: { ...process.env, PATH: mkdtempSync(join(tmpdir(), "path-")) },
+        env: { ...process.env, PATH: path },
     });
     return result.stdout;
 }
@@ -172,7 +220,9 @@ function hook(output: string, project: string) {
 describe("the hook of the Claude Code question host", () => {
     it("allows each call with the next answers of the case and logs each call", () => {
         const output = mkdtempSync(join(tmpdir(), "claude-output-"));
+        onTestFinished(() => rmSync(output, { recursive: true, force: true }));
         const project = mkdtempSync(join(tmpdir(), "claude-project-"));
+        onTestFinished(() => rmSync(project, { recursive: true, force: true }));
         writeFileSync(join(output, "answers.json"), JSON.stringify(["Reject"]));
         const first = hook(output, project).hookSpecificOutput;
         expect(first.permissionDecision).toBe("allow");

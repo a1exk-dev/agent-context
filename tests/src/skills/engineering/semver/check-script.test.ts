@@ -4,11 +4,12 @@ import {
     mkdtempSync,
     readdirSync,
     readFileSync,
+    rmSync,
     writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 
 const root = join(import.meta.dirname, "../../../../..");
 const skillFolder = join(root, "src/skills/engineering/semver");
@@ -19,10 +20,7 @@ const script = join(skillFolder, "scripts/check.sh");
 // without `..`, `tag --list` prints FAKE_TAGS, and `merge-base --is-ancestor`
 // gives exit code 0 for each "<commit> <branch>" line of FAKE_ANCESTORS, and
 // 128 for the commit `missing`.
-const fakeBin = mkdtempSync(join(tmpdir(), "semver-check-"));
-writeFileSync(
-    join(fakeBin, "git"),
-    `#!/bin/sh
+const FAKE_GIT = `#!/bin/sh
 case "$1" in
 check-ref-format)
     case "$3" in *..*) echo "fatal: '$3' is not a valid branch name" >&2; exit 128 ;; esac
@@ -34,11 +32,13 @@ merge-base)
     printf '%s\n' "$FAKE_ANCESTORS" | grep -qxF "$3 $4" ;;
 *) exit 99 ;;
 esac
-`,
-);
-chmodSync(join(fakeBin, "git"), 0o755);
+`;
 
-function run(args: string[], tags = "", ancestors = "") {
+function run(args: readonly string[], tags = "", ancestors = "") {
+    const fakeBin = mkdtempSync(join(tmpdir(), "semver-check-"));
+    onTestFinished(() => rmSync(fakeBin, { recursive: true, force: true }));
+    writeFileSync(join(fakeBin, "git"), FAKE_GIT);
+    chmodSync(join(fakeBin, "git"), 0o755);
     const result = spawnSync("sh", [script, ...args], {
         encoding: "utf8",
         env: {
@@ -56,28 +56,42 @@ function run(args: string[], tags = "", ancestors = "") {
 }
 
 describe("check.sh version", () => {
-    it.each([
+    it.for([
         "1.2.3",
         "1.2.3-rc.1+build.5",
         "0.0.0",
         "1.0.0-alpha-1.0.x7",
         "1.0.0+20130313144700",
-    ])("accepts %s", (version) => {
+    ])("accepts %j", (version) => {
         const result = run(["version", version]);
         expect(result.code).toBe(0);
         expect(result.stdout).toMatch(/^valid: /);
     });
 
-    it.each([
-        ["01.2.3", /leading zero/],
-        ["1.2", /X\.Y\.Z/],
-        ["v1.2.3", /no `v`/],
-        ["1.2.3-rc.01", /pre-release.*leading zero/],
-        ["1.2.3-rc..1", /pre-release.*empty/],
-        ["1.2.3+build_5", /build metadata/],
-        ["1.2.x", /X\.Y\.Z/],
-        ["", /X\.Y\.Z/],
-    ])("rejects %s", (version, reason) => {
+    const rejected = [
+        { name: "leading zero", version: "01.2.3", reason: /leading zero/ },
+        { name: "no patch", version: "1.2", reason: /X\.Y\.Z/ },
+        { name: "v prefix", version: "v1.2.3", reason: /no `v`/ },
+        {
+            name: "leading zero in the pre-release",
+            version: "1.2.3-rc.01",
+            reason: /pre-release.*leading zero/,
+        },
+        {
+            name: "empty pre-release part",
+            version: "1.2.3-rc..1",
+            reason: /pre-release.*empty/,
+        },
+        {
+            name: "_ in the build metadata",
+            version: "1.2.3+build_5",
+            reason: /build metadata/,
+        },
+        { name: "x as the patch", version: "1.2.x", reason: /X\.Y\.Z/ },
+        { name: "empty version", version: "", reason: /X\.Y\.Z/ },
+    ] as const;
+
+    it.for(rejected)("rejects: $name", ({ version, reason }) => {
         const result = run(["version", version]);
         expect(result.code).toBe(1);
         expect(result.stdout).toMatch(/^invalid: /);
@@ -86,27 +100,57 @@ describe("check.sh version", () => {
 });
 
 describe("check.sh branch", () => {
-    it.each([
+    it.for([
         "release/1.3.0",
         "hotfix/login",
         "feature/x",
         "bugfix/login-crash",
-    ])("accepts %s", (name) => {
+    ])("accepts %j", (name) => {
         const result = run(["branch", name]);
         expect(result.code).toBe(0);
         expect(result.stdout).toMatch(/^valid: /);
     });
 
-    it.each([
-        ["release/1.3", /X\.Y\.Z/],
-        ["release/1.3.0-rc.1", /X\.Y\.Z/],
-        ["hotfix/1.2.1", /no version/],
-        ["feature/", /no name after/],
-        ["support/x", /feature\/, bugfix\/, release\/, or hotfix\//],
-        ["main", /feature\/, bugfix\/, release\/, or hotfix\//],
-        ["feature/a..b", /git check-ref-format/],
-    ])("rejects %s", (name, reason) => {
-        const result = run(["branch", name]);
+    const rejected = [
+        {
+            name: "release with no patch",
+            branch: "release/1.3",
+            reason: /X\.Y\.Z/,
+        },
+        {
+            name: "release with a pre-release",
+            branch: "release/1.3.0-rc.1",
+            reason: /X\.Y\.Z/,
+        },
+        {
+            name: "hotfix with a version",
+            branch: "hotfix/1.2.1",
+            reason: /no version/,
+        },
+        {
+            name: "no name after the prefix",
+            branch: "feature/",
+            reason: /no name after/,
+        },
+        {
+            name: "unknown prefix",
+            branch: "support/x",
+            reason: /feature\/, bugfix\/, release\/, or hotfix\//,
+        },
+        {
+            name: "no prefix",
+            branch: "main",
+            reason: /feature\/, bugfix\/, release\/, or hotfix\//,
+        },
+        {
+            name: "invalid Git name",
+            branch: "feature/a..b",
+            reason: /git check-ref-format/,
+        },
+    ] as const;
+
+    it.for(rejected)("rejects: $name", ({ branch, reason }) => {
+        const result = run(["branch", branch]);
         expect(result.code).toBe(1);
         expect(result.stdout).toMatch(/^invalid: /);
         expect(result.stdout).toMatch(reason);
@@ -116,67 +160,97 @@ describe("check.sh branch", () => {
 describe("check.sh release", () => {
     const tags = "v1.0.0\nv1.10.0\nv1.9.0\nv2.0.0-rc.1\nother\n";
 
-    it("accepts a version above the last release tag", () => {
-        const result = run(["release", "1.11.0", "v"], tags);
+    const accepted = [
+        {
+            name: "version above the last release tag",
+            version: "1.11.0",
+            prefix: "v",
+            tags,
+            stdout: /^valid: .*1\.10\.0/,
+        },
+        {
+            name: "Tag prefix none",
+            version: "1.3.0",
+            prefix: "none",
+            tags: "1.2.0\nv2.0.0\n",
+            stdout: /^valid: .*1\.2\.0/,
+        },
+        {
+            name: "no release tag",
+            version: "0.1.0",
+            prefix: "v",
+            tags: "other\n",
+            stdout: /^valid: .*no release tag/,
+        },
+    ] as const;
+
+    it.for(accepted)("accepts: $name", ({ version, prefix, tags, stdout }) => {
+        const result = run(["release", version, prefix], tags);
         expect(result.code).toBe(0);
-        expect(result.stdout).toMatch(/^valid: .*1\.10\.0/);
+        expect(result.stdout).toMatch(stdout);
     });
 
-    it.each([
-        ["1.9.5", /not above the last release 1\.10\.0/],
-        ["1.10.0", /not above the last release 1\.10\.0/],
-        ["1.3", /X\.Y\.Z/],
-        ["1.11.0-rc.1", /X\.Y\.Z/],
-        ["v1.11.0", /no `v`/],
-    ])("rejects %s", (version, reason) => {
+    const rejected = [
+        {
+            name: "below the last release",
+            version: "1.9.5",
+            tags,
+            reason: /not above the last release 1\.10\.0/,
+        },
+        {
+            name: "equal to the last release",
+            version: "1.10.0",
+            tags,
+            reason: /not above the last release 1\.10\.0/,
+        },
+        { name: "no patch", version: "1.3", tags, reason: /X\.Y\.Z/ },
+        {
+            name: "pre-release",
+            version: "1.11.0-rc.1",
+            tags,
+            reason: /X\.Y\.Z/,
+        },
+        { name: "v prefix", version: "v1.11.0", tags, reason: /no `v`/ },
+        {
+            name: "below a single release tag",
+            version: "1.1.0",
+            tags: "v1.2.0\n",
+            reason: /not above the last release 1\.2\.0/,
+        },
+    ] as const;
+
+    it.for(rejected)("rejects: $name", ({ version, tags, reason }) => {
         const result = run(["release", version, "v"], tags);
         expect(result.code).toBe(1);
         expect(result.stdout).toMatch(/^invalid: /);
         expect(result.stdout).toMatch(reason);
     });
-
-    it("rejects 1.1.0 when the last release tag is v1.2.0", () => {
-        const result = run(["release", "1.1.0", "v"], "v1.2.0\n");
-        expect(result.code).toBe(1);
-        expect(result.stdout).toMatch(/not above the last release 1\.2\.0/);
-    });
-
-    it("reads only tags without a prefix when the Tag prefix is none", () => {
-        const result = run(["release", "1.3.0", "none"], "1.2.0\nv2.0.0\n");
-        expect(result.code).toBe(0);
-        expect(result.stdout).toMatch(/1\.2\.0/);
-    });
-
-    it("accepts each version when no release tag exists", () => {
-        const result = run(["release", "0.1.0", "v"], "other\n");
-        expect(result.code).toBe(0);
-        expect(result.stdout).toMatch(/^valid: .*no release tag/);
-    });
 });
 
 describe("check.sh ancestor", () => {
-    it("accepts a commit that the branch contains", () => {
-        const result = run(
-            ["ancestor", "v1.2.0", "origin/develop"],
-            "",
-            "v1.2.0 origin/develop",
-        );
-        expect(result.code).toBe(0);
-        expect(result.stdout).toMatch(
-            /^valid: origin\/develop contains v1\.2\.0/,
-        );
-    });
+    const verdicts = [
+        {
+            name: "branch contains the commit",
+            branch: "origin/develop",
+            code: 0,
+            stdout: /^valid: origin\/develop contains v1\.2\.0/,
+        },
+        {
+            name: "branch does not contain the commit",
+            branch: "HEAD",
+            code: 1,
+            stdout: /^invalid: HEAD does not contain v1\.2\.0/,
+        },
+    ] as const;
 
-    it("rejects a commit that the branch does not contain", () => {
+    it.for(verdicts)("$name", ({ branch, code, stdout }) => {
         const result = run(
-            ["ancestor", "v1.2.0", "HEAD"],
+            ["ancestor", "v1.2.0", branch],
             "",
             "v1.2.0 origin/develop",
         );
-        expect(result.code).toBe(1);
-        expect(result.stdout).toMatch(
-            /^invalid: HEAD does not contain v1\.2\.0/,
-        );
+        expect(result.code).toBe(code);
+        expect(result.stdout).toMatch(stdout);
     });
 
     it("exits 2 when Git cannot find the commit", () => {
@@ -224,7 +298,7 @@ describe("the semver Skill works alone", () => {
         expect(otherSkills).toContain("git-commit");
     });
 
-    it.each(instructions)("%s names no other Skill", (path) => {
+    it.for(instructions)("%j names no other Skill", (path) => {
         const text = readFileSync(join(skillFolder, path), "utf8");
         const named = otherSkills.filter((name) =>
             new RegExp(`(^|[^\\w-])${name}($|[^\\w-])`, "i").test(text),
