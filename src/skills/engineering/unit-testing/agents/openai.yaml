@@ -1,0 +1,6 @@
+interface:
+  display_name: "Unit Testing"
+  short_description: "Structure unit tests as data-driven tests with named rows"
+  default_prompt: "Use $unit-testing to write unit tests for this function."
+policy:
+  allow_implicit_invocation: true

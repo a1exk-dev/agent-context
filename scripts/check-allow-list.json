@@ -288,6 +288,30 @@
         "cause": "The title is the fixed first line of the Policy file. Its Skill accepts only this title."
     },
     {
+        "path": "src/skills/engineering/unit-testing/SKILL.md",
+        "rule": "When you put the text in sections and lists",
+        "text": "It reads `docs/agents/unit-testing-policy.md`.",
+        "cause": "The project that installs the Skill holds this file. Setup writes it when it is missing."
+    },
+    {
+        "path": "src/skills/engineering/unit-testing/SKILL.md",
+        "rule": "When you put the text in sections and lists",
+        "text": "The **unit-testing Policy** is the Policy of this skill: `docs/agents/unit-testing-policy.md`.",
+        "cause": "The project that installs the Skill holds this file. Setup writes it when it is missing."
+    },
+    {
+        "path": "src/skills/engineering/unit-testing/references/scan.md",
+        "rule": "When you put the text in sections and lists",
+        "text": "`phpunit/phpunit` in `composer.json`, a `phpunit.xml` or `phpunit.xml.dist` file, or a class that extends `PHPUnit\\Framework\\TestCase`",
+        "cause": "The path names a file of the project that the agent scans, not a file of this repo."
+    },
+    {
+        "path": "src/skills/engineering/unit-testing/references/scan.md",
+        "rule": "When you put the text in sections and lists",
+        "text": "`pytest` in `pyproject.toml`, `requirements.txt`, or `setup.cfg`, a `pytest.ini` or `conftest.py` file, or an import of `pytest`",
+        "cause": "The path names a file of the project that the agent scans, not a file of this repo."
+    },
+    {
         "path": "src/skills/writing/human-communication/SKILL.md",
         "rule": "When you put the text in sections and lists",
         "text": "Its name is `GLOSSARY.md` or `CONTEXT.md`.",
