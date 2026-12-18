@@ -2,15 +2,6 @@
 
 When the tests of the task use Vitest, read this file. The facts in this file apply to Vitest 5. Vitest calls a data-driven test a "`test.for`" or a "`test.each`".
 
-## When you scan the project files
-
-Each of these items shows that the project uses Vitest. One item is sufficient:
-
-- `vitest` in `devDependencies` or `dependencies` of `package.json`.
-- A file `vitest.config.ts`, `vitest.config.js`, or `vitest.config.mts`.
-- A file `vite.config.ts` or `vite.config.js` with a `test` key.
-- A test file that imports from `vitest`.
-
 ## When you write a data-driven test
 
 Write `test.for` with object rows, as this example shows:
@@ -32,7 +23,7 @@ test.for(sums)('add: $name', ({ a, b, expected }) => {
 
 ## When you name a row
 
-- When a row has 1 field, put the value in the test name with `%s`. For example, write `test.for(['', ' '])('rejects blank %s', ...)`.
+- When a row has 1 field, put the value in the test name with `%j`. For example, write `test.for(['', ' '])('rejects blank %j', ...)`. `%j` shows the value as JSON, so a string gets quotes. An empty string then also gets a visible row name. `%s` shows an empty string as no text.
 - When a row has 2 or more fields, give the row a `name` field. Put `$name` in the test name.
 - The test output shows one line for each row, for example `✓ add: two positives`.
 

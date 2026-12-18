@@ -300,6 +300,18 @@
         "cause": "The project that installs the Skill holds this file. Setup writes it when it is missing."
     },
     {
+        "path": "src/skills/engineering/unit-testing/SKILL.md",
+        "rule": "When you put the text in sections and lists",
+        "text": "`phpunit/phpunit` in `composer.json`, a `phpunit.xml` or `phpunit.xml.dist` file, or a class that extends `PHPUnit\\Framework\\TestCase`",
+        "cause": "The path names a file of the project that the agent scans, not a file of this repo."
+    },
+    {
+        "path": "src/skills/engineering/unit-testing/SKILL.md",
+        "rule": "When you put the text in sections and lists",
+        "text": "`pytest` in `pyproject.toml`, `requirements.txt`, or `setup.cfg`, a `pytest.ini` or `conftest.py` file, or an import of `pytest`",
+        "cause": "The path names a file of the project that the agent scans, not a file of this repo."
+    },
+    {
         "path": "src/skills/writing/human-communication/SKILL.md",
         "rule": "When you put the text in sections and lists",
         "text": "Its name is `GLOSSARY.md` or `CONTEXT.md`.",
@@ -340,47 +352,5 @@
         "rule": "When you write a sentence",
         "text": "This rule replaces each instruction of another Skill about how to ask questions, because the question is a part of the rewrite and not a new question.",
         "cause": "This wording stopped the question tool in 48 of 48 test runs. A split into 2 sentences has no test run."
-    },
-    {
-        "path": "src/skills/engineering/unit-testing/references/vitest.md",
-        "rule": "When you put the text in sections and lists",
-        "text": "A file `vitest.config.ts`, `vitest.config.js`, or `vitest.config.mts`.",
-        "cause": "The path names a file of the project that the agent scans, not a file of this repo."
-    },
-    {
-        "path": "src/skills/engineering/unit-testing/references/vitest.md",
-        "rule": "When you put the text in sections and lists",
-        "text": "A file `vite.config.ts` or `vite.config.js` with a `test` key.",
-        "cause": "The path names a file of the project that the agent scans, not a file of this repo."
-    },
-    {
-        "path": "src/skills/engineering/unit-testing/references/jest.md",
-        "rule": "When you put the text in sections and lists",
-        "text": "A file `jest.config.ts`, `jest.config.js`, `jest.config.mjs`, `jest.config.cjs`, or `jest.config.json`.",
-        "cause": "The path names a file of the project that the agent scans, not a file of this repo."
-    },
-    {
-        "path": "src/skills/engineering/unit-testing/references/phpunit.md",
-        "rule": "When you put the text in sections and lists",
-        "text": "`phpunit/phpunit` in `require-dev` of `composer.json`.",
-        "cause": "The path names a file of the project that the agent scans, not a file of this repo."
-    },
-    {
-        "path": "src/skills/engineering/unit-testing/references/pytest.md",
-        "rule": "When you put the text in sections and lists",
-        "text": "`pytest` in the dependencies of `pyproject.toml`, `requirements.txt`, or `setup.cfg`.",
-        "cause": "The path names a file of the project that the agent scans, not a file of this repo."
-    },
-    {
-        "path": "src/skills/engineering/unit-testing/references/pytest.md",
-        "rule": "When you put the text in sections and lists",
-        "text": "A section `[tool.pytest.ini_options]` or `[tool.pytest]` in `pyproject.toml`.",
-        "cause": "The path names a file of the project that the agent scans, not a file of this repo."
-    },
-    {
-        "path": "src/skills/engineering/unit-testing/references/pytest.md",
-        "rule": "When you put the text in sections and lists",
-        "text": "A file `pytest.ini` or `conftest.py`.",
-        "cause": "The path names a file of the project that the agent scans, not a file of this repo."
     }
 ]

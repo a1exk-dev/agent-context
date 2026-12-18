@@ -2,14 +2,6 @@
 
 When the tests of the task use PHPUnit, read this file. The facts in this file apply to PHPUnit 13. PHPUnit calls a row a "data set". PHPUnit also uses the term "data provider", for a method that gives the rows.
 
-## When you scan the project files
-
-Each of these items shows that the project uses PHPUnit. One item is sufficient:
-
-- `phpunit/phpunit` in `require-dev` of `composer.json`.
-- A file `phpunit.xml` or `phpunit.xml.dist`.
-- A test class that extends `PHPUnit\Framework\TestCase`.
-
 ## When you write a data-driven test
 
 Write a data provider that returns a `Generator`. To connect the data provider to the test method, put `#[DataProvider]` on the test method, as this example shows:

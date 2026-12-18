@@ -22,7 +22,7 @@ This skill tells you how to structure a unit test. Put the tests of one behavior
 - A **fixture** is a file or an object that tests use for their setup, for example a sample JSON file. A fixture is never a row.
 - A **test runner** is the program that finds and runs the tests, for example Vitest.
 - A **runner reference file** is a file in the `references/` folder of this skill that gives the code forms of one test runner.
-- To **scan** the project files is to examine the project files for the items that the section "When you scan the project files" of each runner reference file gives.
+- To **scan** the project files is to examine the project files for the signals in the runner table of "Before you write or change a unit test".
 - A **test body** is the steps and the assertions of one test. An **assertion** is one check of a result, for example `expect(x).toBe(3)`.
 - A **data-driven test** is one test body that the test runner runs one time for each row.
 - A **row** is one set of input values of a data-driven test, together with its expected result and its row name.
@@ -31,30 +31,33 @@ This skill tells you how to structure a unit test. Put the tests of one behavior
 - A **case** is one test that is not data-driven, or one row of a data-driven test. The test output gives one result for each case.
 - A **breach** is a part of an existing test that does not obey a rule of this skill.
 - A **conversion** changes existing tests by the rules of this skill. A **merge** puts existing tests into one data-driven test. A **breach fix** rewrites or deletes a test that has a breach.
+- The **conversion offer** is one question to the Operator at the end of the task. It offers the merges and the breach fixes of the existing tests of each unit for which the task wrote or changed a test. The `Convert existing proposal` Setting turns the conversion offer on or off.
+- A **no-answer situation** is a situation in which the Operator cannot answer your question. In a no-answer situation, a missing answer is never a yes. These are the no-answer situations:
+  - You have no question tool.
+  - The question tool gives an error.
+  - The prompt tells you that the Operator does not answer questions in this task.
 
 ## Before you write or change a unit test
 
-1. Find the test runner of the tests of the task, as "When you read the unit-testing Policy" tells you. To scan the project files, read these sections:
-   - When you scan the project files, read only the section "When you scan the project files" of `references/vitest.md`.
-   - When you scan the project files, read only the section "When you scan the project files" of `references/jest.md`.
-   - When you scan the project files, read only the section "When you scan the project files" of `references/phpunit.md`.
-   - When you scan the project files, read only the section "When you scan the project files" of `references/go.md`.
-   - When you scan the project files, read only the section "When you scan the project files" of `references/junit.md`.
-   - When you scan the project files, read only the section "When you scan the project files" of `references/pytest.md`.
-   - When no runner reference file gives the test runner, examine the package manifest, the runner configuration file, and the imports of the existing tests.
-2. Read the full runner reference file of the test runner that you found. Read no other runner reference file, because only one test runner applies to the tests of the task:
-   - When the tests of the task use Vitest, read `references/vitest.md`.
-   - When the tests of the task use Jest, read `references/jest.md`.
-   - When the tests of the task use PHPUnit, read `references/phpunit.md`.
-   - When the tests of the task use Go, read `references/go.md`.
-   - When the tests of the task use JUnit, read `references/junit.md`.
-   - When the tests of the task use pytest, read `references/pytest.md`.
-   - When no runner reference file gives the test runner of the tests of the task, read no runner reference file. Do the steps in "When the test runner has no runner reference file".
+1. Find the test runner of the tests of the task, as "When you read the unit-testing Policy" tells you. When you scan the project files, use the Signals column of the runner table. One signal is sufficient.
+2. Read the runner reference file of that test runner in the runner table. Read no other runner reference file, because only one test runner applies to the tests of the task.
 3. Apply the rules of this skill to each new test and to each test that the task changes. Do not change other existing tests, because the Operator did not ask for these changes.
-   - When a new test and existing tests of the same behavior meet a condition of "When you put tests into one data-driven test", the task also changes these existing tests. Put these existing tests and the new test into one data-driven test.
+   - When a new test and existing tests of the same behavior meet a condition of "When you put tests into one data-driven test", the task also changes these existing tests. Put these existing tests and the new test into one data-driven test. This merge is a conversion.
 4. When the task is a review of unit tests, give each breach in your report. Change no test in a review.
-5. When you complete the tests of the task and the task is not a review, read `references/existing-tests.md`. Then do "When the task ends" in that file.
-6. When the Operator tells you to convert or merge existing tests, read `references/existing-tests.md`. Then do "When you convert existing tests" in that file.
+5. Before each conversion, and when you complete the tests of a task that is not a review, read `references/existing-tests.md`. Then do the section of that file for the conversion or for the end of the task. A conversion also starts when the Operator tells you to convert or merge existing tests.
+
+This is the runner table:
+
+| Name | Signals | Runner reference file |
+|---|---|---|
+| `vitest` | `vitest` in `package.json`, a `vitest.config.*` file, a `vite.config.*` file with a `test` key, or an import from `vitest` | `references/vitest.md` |
+| `jest` | `jest` in `package.json`, a `jest.config.*` file, or an import from `@jest/globals` | `references/jest.md` |
+| `phpunit` | `phpunit/phpunit` in `composer.json`, a `phpunit.xml` or `phpunit.xml.dist` file, or a class that extends `PHPUnit\Framework\TestCase` | `references/phpunit.md` |
+| `go` | A `go.mod` file, or a `_test.go` file that imports `testing` | `references/go.md` |
+| `junit` | `org.junit.jupiter` or `junit-bom` in `pom.xml`, `build.gradle`, or `build.gradle.kts`, or an import from `org.junit.jupiter` | `references/junit.md` |
+| `pytest` | `pytest` in `pyproject.toml`, `requirements.txt`, or `setup.cfg`, a `pytest.ini` or `conftest.py` file, or an import of `pytest` | `references/pytest.md` |
+
+When the runner table does not give the test runner, examine the package manifest, the runner configuration file, and the imports of the existing tests. Read no runner reference file. Do the steps in "When the test runner has no runner reference file".
 
 ## When you put tests into one data-driven test
 
@@ -97,7 +100,7 @@ Use these forms in place of the forbidden forms:
 
 - When a test must replace a dependency, make the dependency injectable. For example, add an optional constructor parameter whose default value is the real dependency. Then give a fake to that parameter in the test.
 - When the public interface can make a state, make the state through an input of the public interface, for example a constructor parameter. Do not write the private member of that state.
-- The Operator can ask for a forbidden form. When an injectable dependency or an input of the public interface can make the same state, use that dependency or that input. Do not ask the Operator first, because the real code can make that state.
+- The Operator can ask for a forbidden form. When an injectable dependency or an input of the public interface can make the same state, use that dependency or that input. Do not ask the Operator first, because the real code can make that state. In your report, tell the Operator which forbidden form you replaced, and which dependency or input you used.
 
 These states and calls are permitted:
 
@@ -112,15 +115,11 @@ These states and calls are permitted:
 
 ## When the Operator asks for a test of a state that the public interface cannot produce
 
-1. If an injectable dependency or an input of the public interface can make the state, do not do these steps. Use the forms in "When you select the inputs and the states of a unit test".
-2. Do not write the requested test yet.
-3. Ask the Operator a question. In the question, tell which state the public interface cannot produce, and why.
-4. In the same question, offer a test of the nearest valid behavior. Write the input and the expected result of that test in the text of the question, not only in an answer option.
-5. When the Operator confirms the requested test, write the requested test. When the Operator selects the offered test, write the offered test.
-6. When the Operator cannot answer, do not write the requested test. A missing answer is never a yes. Give the question of steps 3 and 4 in your report. The Operator cannot answer in these situations:
-   - You have no question tool.
-   - The question tool gives an error.
-   - The prompt tells you that the Operator does not answer questions in this task.
+1. Do not write the requested test yet.
+2. Ask the Operator a question. In the question, tell which state the public interface cannot produce, and why.
+3. In the same question, offer a test of the nearest valid behavior. Write the input and the expected result of that test in the text of the question, not only in an answer option.
+4. When the Operator confirms the requested test, write the requested test. When the Operator selects the offered test, write the offered test.
+5. In a no-answer situation, do not write the requested test. Give the question of steps 2 and 3 in your report.
 
 ## When the test runner has no runner reference file
 
@@ -132,7 +131,7 @@ When no runner reference file gives the test runner of the tests of the task, fo
 4. If the project has a data-driven test of that test runner, write each new data-driven test in the form of that test. Do not ask the Operator, because the project already uses that form.
 5. If the project has no data-driven test of that test runner, ask the Operator before you write tests. In the question, show the form that you propose as a short code example with 2 rows. Write a form in which the test output shows the row name of each row. For Mocha, write an array of rows and a loop that calls `it()` one time for each row. Put the row name in the test name.
 6. When the Operator confirms the form, write the tests in that form. When the Operator gives a different form, write the tests in the form of the Operator.
-7. When the Operator cannot answer, do not write the tests. A missing answer is never a yes. Give the question of step 5 in your report. Step 6 of "When the Operator asks for a test of a state that the public interface cannot produce" gives the situations in which the Operator cannot answer.
+7. In a no-answer situation, do not write the tests. Give the question of step 5 in your report.
 
 ## Before you write a test of a behavior that needs a real dependency
 
@@ -153,30 +152,27 @@ Before you write the tests of a behavior in one of these situations, do these st
    - If the project has no integration tests, tell the Operator in the question. Also ask for the folder of the integration tests and for the service that they use.
 4. When the Operator says yes, write an integration test for the part that depends on the situation. Use the folder and the form of the existing integration tests, or the folder and the service that the Operator gave. Write unit tests with fakes for the other parts of the behavior.
 5. When the Operator says no, write a unit test with a fake. In your report, name the part that no test checks, for example the SQL of an upsert.
-6. When the Operator cannot answer, write no test for these behaviors. A missing answer is never a yes. Do the other parts of the task. Give the question of step 3 in your report. The Operator cannot answer in these situations:
-   - You have no question tool.
-   - The question tool gives an error.
-   - The prompt tells you that the Operator does not answer questions in this task.
+6. In a no-answer situation, write unit tests with fakes for the parts of these behaviors that do not depend on the situation. Write no test for the part that depends on the situation. Do the other parts of the task. Give the question of step 3 in your report.
 
 ## When you read the unit-testing Policy
 
-In step 1 of "Before you write or change a unit test", do these steps:
+In step 1 of "Before you write or change a unit test", do these steps. When step 2, 5, or 7 applies, read `references/policy-setup.md`. Then do the section of that file that the step gives.
 
 1. Run `cat -n docs/agents/unit-testing-policy.md` to read the unit-testing Policy and its line numbers.
-2. If the unit-testing Policy is not there, read `references/policy-setup.md`. Then do "When the unit-testing Policy is not there" in `references/policy-setup.md`.
-3. Examine each line. A correct line is the title `# Unit testing policy`, a blank line, or a Setting with a name and a value from the table. Each other line is an incorrect line. When 2 or more Settings have the same name, each Setting after the first Setting is an incorrect line. For example, `- Test runners vitest` is an incorrect line, because it has no colon. `- Convert existing proposal: yes` is also an incorrect line, because `yes` is not in the Values column.
+2. If the unit-testing Policy is not there, do "When the unit-testing Policy is not there".
+3. Examine each line. A correct line is the title `# Unit testing policy`, a blank line, or a Setting with a name and a value from the table. Each other line is an incorrect line. When 2 or more Settings have the same name, each Setting after the first Setting is an incorrect line. A Setting with no value is an incorrect line. A `Test runners` Setting with an empty name, for example `- Test runners: vitest,`, is also an incorrect line. For example, `- Test runners vitest` is an incorrect line, because it has no colon. `- Convert existing proposal: yes` is also an incorrect line, because `yes` is not in the Values column.
 4. If the unit-testing Policy has an incorrect line, stop. You cannot know which decision of the Operator an incorrect line gives. When you stop in this step:
    - Do not change a file. Do not ask a question.
    - In the report, give the line number and the text of each incorrect line.
    - Tell the Operator to correct the unit-testing Policy, or to delete it. When the unit-testing Policy is not there, this skill sets up a new unit-testing Policy.
-5. If a name in the table has no Setting, read `references/policy-setup.md`. Then do "When a Setting is not in the unit-testing Policy" in `references/policy-setup.md`.
+5. If a name in the table has no Setting, do "When a Setting is not in the unit-testing Policy".
 6. Find the test runner of the tests of the task in the `Test runners` Setting. When the Setting names 2 or more test runners, select the test runner from the test files of the task, for example from their imports. Do not scan the project files, because the Operator confirmed the Setting.
-7. If the test files of the task show a test runner that the `Test runners` Setting does not name, read `references/policy-setup.md`. Then do "When the Test runners Setting does not name the test runner of the task" in `references/policy-setup.md`. An example is a `_test.go` file when the Setting names only `vitest`.
+7. If the test files of the task show a test runner that the `Test runners` Setting does not name, do "When the Test runners Setting does not name the test runner of the task". An example is a `_test.go` file when the Setting names only `vitest`.
 
 | Setting | Values | Default value |
 |---|---|---|
-| Test runners | A list of test runner names. A comma is between each 2 names. A name is the file name of a runner reference file without its extension, for example `vitest` for `references/vitest.md`. A name can also be the name of a different test runner, for example `mocha`. A name has only lowercase letters, digits, and `-`. | The test runners that the scan finds |
-| Convert existing proposal | `on`: At the end of the task, offer to convert the existing tests of each unit that the task tested. `off`: Say nothing about the existing tests. | `on` |
+| Test runners | A list of test runner names. A comma is between each 2 names. A name is text without a comma, for example `vitest`, `mocha`, or `node:test`. For a test runner in the runner table, write the name from its Name column. Compare names without regard to case. | The test runners that the scan finds |
+| Convert existing proposal | `on`: At the end of the task, make the conversion offer. `off`: Make no conversion offer. | `on` |
 
 The default unit-testing Policy is the file in the next code block. In place of `<scan result>`, write the names of the test runners that the scan finds:
 

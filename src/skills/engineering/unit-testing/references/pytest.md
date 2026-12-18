@@ -2,15 +2,6 @@
 
 When the tests of the task use pytest, read this file. The facts in this file apply to pytest 9. pytest calls a data-driven test a "parametrized test".
 
-## When you scan the project files
-
-Each of these items shows that the project uses pytest. One item is sufficient:
-
-- `pytest` in the dependencies of `pyproject.toml`, `requirements.txt`, or `setup.cfg`.
-- A section `[tool.pytest.ini_options]` or `[tool.pytest]` in `pyproject.toml`.
-- A file `pytest.ini` or `conftest.py`.
-- A test file that imports `pytest`.
-
 ## When you write a data-driven test
 
 Write `@pytest.mark.parametrize` with a list of `pytest.param` rows. Give each row a row name in the `id=` argument of `pytest.param`, as this example shows:

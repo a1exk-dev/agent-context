@@ -2,13 +2,6 @@
 
 When the tests of the task use the Go `testing` package, read this file. The facts in this file apply to Go 1.27. Go calls a data-driven test a "table-driven test".
 
-## When you scan the project files
-
-Each of these items shows that the project uses the Go `testing` package. One item is sufficient:
-
-- A file `go.mod`.
-- A file with a name that ends in `_test.go` and that imports `testing`.
-
 ## When you write a data-driven test
 
 Write a slice of structs with a `name` field. Call `t.Run` one time for each row, as this example shows:

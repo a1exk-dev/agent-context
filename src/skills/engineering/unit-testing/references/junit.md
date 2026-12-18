@@ -2,13 +2,6 @@
 
 When the tests of the task use JUnit Jupiter, read this file. The facts in this file apply to JUnit 6. JUnit calls a data-driven test a "parameterized test", and a data provider a "factory method".
 
-## When you scan the project files
-
-Each of these items shows that the project uses JUnit Jupiter. One item is sufficient:
-
-- An entry with the group `org.junit.jupiter` or the artifact `junit-bom` in `pom.xml`, `build.gradle`, or `build.gradle.kts`.
-- A test file that imports from `org.junit.jupiter.api` or `org.junit.jupiter.params`.
-
 ## When you write a data-driven test
 
 Write `@ParameterizedTest` with `@MethodSource`. Give each row a name with `argumentSet`, as this example shows:

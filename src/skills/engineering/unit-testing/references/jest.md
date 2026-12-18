@@ -2,15 +2,6 @@
 
 When the tests of the task use Jest, read this file. The facts in this file apply to Jest 30. Jest calls a data-driven test a "`test.each`".
 
-## When you scan the project files
-
-Each of these items shows that the project uses Jest. One item is sufficient:
-
-- `jest` in `devDependencies` or `dependencies` of `package.json`.
-- A `jest` key in `package.json`.
-- A file `jest.config.ts`, `jest.config.js`, `jest.config.mjs`, `jest.config.cjs`, or `jest.config.json`.
-- A test file that imports from `@jest/globals`.
-
 ## When you write a data-driven test
 
 Write `test.each` with an array of object rows, as this example shows:
