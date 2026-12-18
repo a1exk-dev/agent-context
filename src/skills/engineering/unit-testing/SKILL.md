@@ -29,8 +29,14 @@ This skill tells you how to structure a unit test. Put the tests of one behavior
 
 1. Find the test runner of the tests of the task. Examine the project files for the items that the section "When you scan the project files" of each runner reference file gives:
    - For Vitest, read only the section "When you scan the project files" of `references/vitest.md`.
+   - For Go, read only the section "When you scan the project files" of `references/go.md`.
+   - For JUnit, read only the section "When you scan the project files" of `references/junit.md`.
+   - For pytest, read only the section "When you scan the project files" of `references/pytest.md`.
 2. Read the full runner reference file of the test runner that you found. Read no other runner reference file, because only one test runner applies to the tests of the task:
    - When the tests of the task use Vitest, read `references/vitest.md`.
+   - When the tests of the task use Go, read `references/go.md`.
+   - When the tests of the task use JUnit, read `references/junit.md`.
+   - When the tests of the task use pytest, read `references/pytest.md`.
 3. Apply the rules of this skill to each new test and to each test that the task changes. Do not change other existing tests, because the Operator did not ask for these changes.
    - When a new test and existing tests of the same behavior meet a condition of "When you put tests into one data-driven test", the task also changes these existing tests. Put these existing tests and the new test into one data-driven test.
 4. When the task is a review of unit tests, give each breach of the rules of this skill in your report. Change no test in a review.
