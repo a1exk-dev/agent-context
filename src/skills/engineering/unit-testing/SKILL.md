@@ -21,8 +21,8 @@ This skill tells you how to structure a unit test. Put the tests of one behavior
 - A **fake** is an object that a test gives to a unit in place of a real dependency. The test controls the fake. In this skill, a mock and a stub are also fakes.
 - A **fixture** is a file or an object that tests use for their setup, for example a sample JSON file. A fixture is never a row.
 - A **test runner** is the program that finds and runs the tests, for example Vitest.
-- A **runner reference file** is a file in the `references/` folder of this skill that gives the code forms of one test runner.
-- To **scan** the project files is to examine the project files for the signals in the runner table of "Before you write or change a unit test".
+- A **runner reference file** is a file `references/<name>.md` of this skill that gives the code forms of one test runner. `<name>` is the name of the test runner.
+- To **scan** the project files is to find the test runners of the project from signals in its files. An example of a signal is a test runner name in the package manifest.
 - A **test body** is the steps and the assertions of one test. An **assertion** is one check of a result, for example `expect(x).toBe(3)`.
 - A **data-driven test** is one test body that the test runner runs one time for each row.
 - A **row** is one set of input values of a data-driven test, together with its expected result and its row name.
@@ -39,25 +39,12 @@ This skill tells you how to structure a unit test. Put the tests of one behavior
 
 ## Before you write or change a unit test
 
-1. Find the test runner of the tests of the task, as "When you read the unit-testing Policy" tells you. When you scan the project files, use the Signals column of the runner table. One signal is sufficient.
-2. Read the runner reference file of that test runner in the runner table. Read no other runner reference file, because only one test runner applies to the tests of the task.
+1. Find the test runner of the tests of the task, as "When you read the unit-testing Policy" tells you. Only when a step tells you to scan the project files, read `references/scan.md`. Then scan as that file tells you.
+2. Read the runner reference file of that test runner: `references/<name>.md`. Write `<name>` in lowercase letters. The runner reference files are for the names `vitest`, `jest`, `phpunit`, `go`, `junit`, and `pytest`. Do not scan the project files for this step, because the name comes from step 1. Read no other runner reference file, because only one test runner applies to the tests of the task. When no runner reference file has that name, do the steps in "When the test runner has no runner reference file".
 3. Apply the rules of this skill to each new test and to each test that the task changes. Do not change other existing tests, because the Operator did not ask for these changes.
    - When a new test and existing tests of the same behavior meet a condition of "When you put tests into one data-driven test", the task also changes these existing tests. Put these existing tests and the new test into one data-driven test. This merge is a conversion.
 4. When the task is a review of unit tests, give each breach in your report. Change no test in a review.
 5. Before each conversion, and when you complete the tests of a task that is not a review, read `references/existing-tests.md`. Then do the section of that file for the conversion or for the end of the task. A conversion also starts when the Operator tells you to convert or merge existing tests.
-
-This is the runner table:
-
-| Name | Signals | Runner reference file |
-|---|---|---|
-| `vitest` | `vitest` in `package.json`, a `vitest.config.*` file, a `vite.config.*` file with a `test` key, or an import from `vitest` | `references/vitest.md` |
-| `jest` | `jest` in `package.json`, a `jest.config.*` file, or an import from `@jest/globals` | `references/jest.md` |
-| `phpunit` | `phpunit/phpunit` in `composer.json`, a `phpunit.xml` or `phpunit.xml.dist` file, or a class that extends `PHPUnit\Framework\TestCase` | `references/phpunit.md` |
-| `go` | A `go.mod` file, or a `_test.go` file that imports `testing` | `references/go.md` |
-| `junit` | `org.junit.jupiter` or `junit-bom` in `pom.xml`, `build.gradle`, or `build.gradle.kts`, or an import from `org.junit.jupiter` | `references/junit.md` |
-| `pytest` | `pytest` in `pyproject.toml`, `requirements.txt`, or `setup.cfg`, a `pytest.ini` or `conftest.py` file, or an import of `pytest` | `references/pytest.md` |
-
-When the runner table does not give the test runner, examine the package manifest, the runner configuration file, and the imports of the existing tests. Read no runner reference file. Do the steps in "When the test runner has no runner reference file".
 
 ## When you put tests into one data-driven test
 
@@ -171,7 +158,7 @@ In step 1 of "Before you write or change a unit test", do these steps. When step
 
 | Setting | Values | Default value |
 |---|---|---|
-| Test runners | A list of test runner names. A comma is between each 2 names. A name is text without a comma, for example `vitest`, `mocha`, or `node:test`. For a test runner in the runner table, write the name from its Name column. Compare names without regard to case. | The test runners that the scan finds |
+| Test runners | A list of test runner names. A comma is between each 2 names. A name is text without a comma, for example `vitest`, `mocha`, or `node:test`. For a test runner with a runner reference file, write the `<name>` part of the file name. Compare names without regard to case. | The test runners that the scan finds |
 | Convert existing proposal | `on`: At the end of the task, make the conversion offer. `off`: Make no conversion offer. | `on` |
 
 The default unit-testing Policy is the file in the next code block. In place of `<scan result>`, write the names of the test runners that the scan finds:
