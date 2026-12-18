@@ -340,5 +340,17 @@
         "rule": "When you put the text in sections and lists",
         "text": "A file `vite.config.ts` or `vite.config.js` with a `test` key.",
         "cause": "The path names a file of the project that the agent scans, not a file of this repo."
+    },
+    {
+        "path": "src/skills/engineering/unit-testing/references/jest.md",
+        "rule": "When you put the text in sections and lists",
+        "text": "A file `jest.config.ts`, `jest.config.js`, `jest.config.mjs`, `jest.config.cjs`, or `jest.config.json`.",
+        "cause": "The path names a file of the project that the agent scans, not a file of this repo."
+    },
+    {
+        "path": "src/skills/engineering/unit-testing/references/phpunit.md",
+        "rule": "When you put the text in sections and lists",
+        "text": "`phpunit/phpunit` in `require-dev` of `composer.json`.",
+        "cause": "The path names a file of the project that the agent scans, not a file of this repo."
     }
 ]

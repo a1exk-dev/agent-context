@@ -33,6 +33,7 @@
         "objectname",
         "oneline",
         "opencode",
+        "phpunit",
         "toolu",
         "vitest",
         "wayfinder",
