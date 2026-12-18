@@ -2,7 +2,7 @@
 
 ## Before you use this file
 
-When "When you read the unit-testing Policy" in `SKILL.md` of this skill tells you to read this file, read it. If `SKILL.md` of this skill is not in your context window, read it before you use this file. The section "When you read the unit-testing Policy" in `SKILL.md` gives the Setting table and the default unit-testing Policy.
+When "When you read the unit-testing Policy" in `SKILL.md` of this skill tells you to read this file, read this file. If `SKILL.md` of this skill is not in your context window, read it before you use this file. When a step of this file names the table or the default unit-testing Policy, find these items in "When you read the unit-testing Policy" in `SKILL.md`.
 
 ## When you ask a question in this file
 
@@ -38,8 +38,8 @@ When the unit-testing Policy has no incorrect line and a name in the table has n
 ## When the Test runners Setting does not name the test runner of the task
 
 1. Scan the project files. Record each test runner that the scan finds and that the `Test runners` Setting does not name.
-2. Ask the Operator one question with the options `Add to the Setting` and `Keep the Setting`. In the text of the question, give the `Test runners` Setting with the test runners of step 1 at its end. Give `Add to the Setting` as the first option. Tell the Operator that `Add to the Setting` is the recommended option.
-3. When the Operator answers `Add to the Setting`, change only the `Test runners` Setting. Add the test runners of step 1 at its end. In the report, give the changed Setting.
+2. Ask the Operator one question with the options `Add to the Setting` and `Keep the Setting`. In the text of the question, give the proposed `Test runners` Setting. The proposed `Test runners` Setting is the `Test runners` Setting plus the test runners of step 1 at the end. Give `Add to the Setting` as the first option. Tell the Operator that `Add to the Setting` is the recommended option.
+3. When the Operator answers `Add to the Setting`, change only the `Test runners` Setting. Add the test runners of step 1 at the end of the `Test runners` Setting. In the report, give the changed Setting.
 4. When the Operator answers `Keep the Setting`, do not change the unit-testing Policy.
-5. In a no-answer situation, do not change the unit-testing Policy. In the report, give the changed Setting of step 2 as a proposal.
-6. Do the task with the test runner of the test files of the task.
+5. In a no-answer situation, do not change the unit-testing Policy. In the report, give the proposed `Test runners` Setting of step 2.
+6. Do the task with the test runner of the task.

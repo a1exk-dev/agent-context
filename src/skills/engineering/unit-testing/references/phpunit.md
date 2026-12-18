@@ -1,5 +1,7 @@
 # PHPUnit reference
 
+## Before you use this file
+
 When the tests of the task use PHPUnit, read this file. The facts in this file apply to PHPUnit 13. PHPUnit calls a row a "data set". PHPUnit also uses the term "data provider", for a method that gives the rows.
 
 ## When you write a data-driven test
@@ -27,7 +29,7 @@ public static function sums(): Generator
 - In an existing test, keep a data provider that returns an array. In a new data provider, write `yield`, because PHP projects use `yield` rows the most.
 - In an existing test, keep `#[TestWith]` and `#[TestWithJson]`. In a new test, do not write these attributes, because the test then has a second form for its rows.
 - Do not write `#[DataProviderExternal]`, because the rows then are not in the test class.
-- Do not make a mock in a data provider. PHPUnit runs each data provider before `setUp()`, so a data provider cannot use the test object.
+- Do not make a mock in a data provider. PHPUnit runs each data provider before `setUp()`, so a data provider cannot use an object that `setUp()` makes.
 
 ## When you name a row
 
@@ -45,10 +47,10 @@ Give the name of the same data provider to `#[DataProvider]` of each test method
 
 ## When a row fails
 
-Run only the failed row again with its row name, as this command shows:
+Run only the failed row again. Give its row name to `--filter`, as this command shows:
 
 ```sh
 vendor/bin/phpunit --filter 'testAdd@two positives'
 ```
 
-`--filter` reads the text after `@` as a regular expression, and ignores the case of the letters. In the `--filter` value, escape each special character of a regular expression in the row name with `\`, for example `.`, `*`, `(`, and `[`. Do not change the row name in the data provider.
+`--filter` reads the text after `@` as a regular expression, and ignores the case of the letters. In the `--filter` value, put a `\` before each special character of the row name, for example `.`, `*`, `(`, and `[`. Do not change the row name in the data provider.

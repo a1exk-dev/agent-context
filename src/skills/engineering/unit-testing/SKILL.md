@@ -9,7 +9,7 @@ This skill tells you how to structure a unit test. Put the tests of one behavior
 
 ## Terms in this skill
 
-- The **Operator** is the person who controls a project and the agents that operate in it. Only the Operator answers the questions of an agent and gives approval. An agent never acts as the Operator.
+- The **Operator** is the person who controls a project and the agents that operate in it. Only the Operator answers the questions of an agent and gives approval. Never act as the Operator.
 - A **Policy** is a file `docs/agents/<name>-policy.md` of a project. It holds only the Settings that one skill obeys.
 - The **unit-testing Policy** is the Policy of this skill: `docs/agents/unit-testing-policy.md`.
 - A **Setting** is one line `- <name>: <value>` of a Policy. The skill that reads the Policy gives each name and the form of its value.
@@ -23,7 +23,7 @@ This skill tells you how to structure a unit test. Put the tests of one behavior
 - A **test runner** is the program that finds and runs the tests, for example Vitest.
 - A **runner reference file** is a file `references/<name>.md` of this skill that gives the code forms of one test runner. `<name>` is the name of the test runner.
 - To **scan** the project files is to find the test runners of the project from signals in its files. An example of a signal is a test runner name in the package manifest.
-- A **test body** is the steps and the assertions of one test. An **assertion** is one check of a result, for example `expect(x).toBe(3)`.
+- A **test body** is the code and the assertions of one test. An **assertion** is one check of a result, for example `expect(x).toBe(3)`.
 - A **data-driven test** is one test body that the test runner runs one time for each row.
 - A **row** is one set of input values of a data-driven test, together with its expected result and its row name.
 - A **row name** is the short text that names a row in the test output.
@@ -40,18 +40,18 @@ This skill tells you how to structure a unit test. Put the tests of one behavior
 ## Before you write or change a unit test
 
 1. Find the test runner of the tests of the task, as "When you read the unit-testing Policy" tells you. Only when a step tells you to scan the project files, read `references/scan.md`. Then scan as that file tells you.
-2. Read the runner reference file of that test runner: `references/<name>.md`. Write `<name>` in lowercase letters. The runner reference files are for the names `vitest`, `jest`, `phpunit`, `go`, `junit`, and `pytest`. Do not scan the project files for this step, because the name comes from step 1. Read no other runner reference file, because only one test runner applies to the tests of the task. When no runner reference file has that name, do the steps in "When the test runner has no runner reference file".
+2. After step 1 gives the test runner, read the runner reference file of that test runner: `references/<name>.md`. Write `<name>` in lowercase letters. The runner reference files are for the names `vitest`, `jest`, `phpunit`, `go`, `junit`, and `pytest`. Do not scan the project files for this step, because the name comes from step 1. Read no other runner reference file, because only one test runner applies to the tests of the task. When no runner reference file has that name, do the steps in "When the test runner has no runner reference file".
 3. Apply the rules of this skill to each new test and to each test that the task changes. Do not change other existing tests, because the Operator did not ask for these changes.
-   - When a new test and existing tests of the same behavior meet a condition of "When you put tests into one data-driven test", the task also changes these existing tests. Put these existing tests and the new test into one data-driven test. This merge is a conversion.
+   - When a new test and existing tests of the same behavior meet a condition of "When you put tests into one data-driven test", the task also changes these existing tests. Put these existing tests and the new test into one data-driven test. This merge is a conversion. Before the merge, read `references/existing-tests.md`. Then do "When you convert existing tests" in `references/existing-tests.md`.
 4. When the task is a review of unit tests, give each breach in your report. Change no test in a review.
-5. Before each conversion, and when you complete the tests of a task that is not a review, read `references/existing-tests.md`. Then do the section of that file for the conversion or for the end of the task. A conversion also starts when the Operator tells you to convert or merge existing tests.
+5. When the Operator tells you to convert or merge existing tests, read `references/existing-tests.md`. Then do "When you convert existing tests" in `references/existing-tests.md`. When you complete the tests of a task that is not a review, read `references/existing-tests.md`. Then do "When the task ends" in `references/existing-tests.md`.
 
 ## When you put tests into one data-driven test
 
 - When 2 or more tests of one behavior differ only in their input values and their expected results, write one data-driven test. Give it one row for each of these tests.
 - When the steps or the assertions of 2 or more tests differ only slightly, also write one data-driven test. Decide what is slight. Near copies of one test body are hard to read and to keep up.
-- Do not write `if`, `switch`, or a conditional expression on a row field in the test body. Each row runs the same steps. This rule has no exception.
-- When the rows need different steps, put the different part of the steps in the row, for example a class, a factory, or a function. Do not put a flag in the row for the test body to read.
+- Do not write `if`, `switch`, or a conditional expression on a row field in the test body. Each row runs the same code. This rule has no exception.
+- When the rows need different code, put the different part of the code in the row, for example a class, a factory, or a function. Do not put a flag in the row for the test body to read.
 - Write the rows that give a value and the rows that give an error as 2 data-driven tests. Then neither test body branches.
 - Do not check 2 or more rows with one assertion over a mapped list, for example `expect(rows.map(parse)).toEqual(expected)`. Use the data-driven feature of the test runner, or a loop that makes one test for each row. Then the test output shows the row name of each failed row.
 
@@ -113,10 +113,10 @@ These states and calls are permitted:
 When no runner reference file gives the test runner of the tests of the task, for example Mocha, do these steps:
 
 1. Apply the rules of this skill to the tests. These rules are applicable to each test runner.
-2. Read the documentation of the test runner. Find its data-driven feature, and the command that runs one test by its name.
+2. Read the documentation of the test runner. Find the data-driven feature of the test runner. Also find the command that runs one test by the test name.
 3. Find the existing data-driven tests of that test runner in the project. A loop over rows that makes one test for each row is also a data-driven test.
 4. If the project has a data-driven test of that test runner, write each new data-driven test in the form of that test. Do not ask the Operator, because the project already uses that form.
-5. If the project has no data-driven test of that test runner, ask the Operator before you write tests. In the question, show the form that you propose as a short code example with 2 rows. Write a form in which the test output shows the row name of each row. For Mocha, write an array of rows and a loop that calls `it()` one time for each row. Put the row name in the test name.
+5. If the project has no data-driven test of that test runner, ask the Operator before you write tests. In the question, show the form that you propose as a short code example with 2 rows. Write the code example in the text of the question, not only in an answer option. Write a form in which the test output shows the row name of each row. For Mocha, write an array of rows and a loop that calls `it()` one time for each row. Put the row name in the test name.
 6. When the Operator confirms the form, write the tests in that form. When the Operator gives a different form, write the tests in the form of the Operator.
 7. In a no-answer situation, do not write the tests. Give the question of step 5 in your report.
 
@@ -136,7 +136,7 @@ Before you write the tests of a behavior in one of these situations, do these st
 1. If the project instructions tell when and where to write an integration test, obey these instructions. Do not do the next steps.
 2. Find the existing integration tests of the project. Record their folder and their form, for example their base class, their file suffix, and their command.
 3. Ask the Operator one question for all these behaviors of the task. In the question, name each behavior and its situation. Ask if you can write an integration test for the part that depends on the situation.
-   - If the project has no integration tests, tell the Operator in the question. Also ask for the folder of the integration tests and for the service that they use.
+   - If the project has no integration tests, tell the Operator in the question. Also ask for the folder of the integration tests and for the service that they use. Write these items in the text of the question, not only in an answer option.
 4. When the Operator says yes, write an integration test for the part that depends on the situation. Use the folder and the form of the existing integration tests, or the folder and the service that the Operator gave. Write unit tests with fakes for the other parts of the behavior.
 5. When the Operator says no, write a unit test with a fake. In your report, name the part that no test checks, for example the SQL of an upsert.
 6. In a no-answer situation, write unit tests with fakes for the parts of these behaviors that do not depend on the situation. Write no test for the part that depends on the situation. Do the other parts of the task. Give the question of step 3 in your report.
@@ -147,18 +147,18 @@ In step 1 of "Before you write or change a unit test", do these steps. When step
 
 1. Run `cat -n docs/agents/unit-testing-policy.md` to read the unit-testing Policy and its line numbers.
 2. If the unit-testing Policy is not there, do "When the unit-testing Policy is not there".
-3. Examine each line. A correct line is the title `# Unit testing policy`, a blank line, or a Setting with a name and a value from the table. Each other line is an incorrect line. When 2 or more Settings have the same name, each Setting after the first Setting is an incorrect line. A Setting with no value is an incorrect line. A `Test runners` Setting with an empty name, for example `- Test runners: vitest,`, is also an incorrect line. For example, `- Test runners vitest` is an incorrect line, because it has no colon. `- Convert existing proposal: yes` is also an incorrect line, because `yes` is not in the Values column.
+3. Examine each line. A correct line is the title `# Unit testing policy`, a blank line, or a Setting with a name and a value from the table. Each other line is an incorrect line. When 2 or more Settings have the same name, each Setting after the first Setting is an incorrect line. A Setting with no value is an incorrect line. A `Test runners` Setting with an empty test runner name, for example `- Test runners: vitest,`, is also an incorrect line. For example, `- Test runners vitest` is an incorrect line, because it has no colon. `- Convert existing proposal: yes` is also an incorrect line, because `yes` is not in the Values column.
 4. If the unit-testing Policy has an incorrect line, stop. You cannot know which decision of the Operator an incorrect line gives. When you stop in this step:
    - Do not change a file. Do not ask a question.
    - In the report, give the line number and the text of each incorrect line.
    - Tell the Operator to correct the unit-testing Policy, or to delete it. When the unit-testing Policy is not there, this skill sets up a new unit-testing Policy.
-5. If a name in the table has no Setting, do "When a Setting is not in the unit-testing Policy".
+5. If a Setting of the table is not in the unit-testing Policy, do "When a Setting is not in the unit-testing Policy".
 6. Find the test runner of the tests of the task in the `Test runners` Setting. When the Setting names 2 or more test runners, select the test runner from the test files of the task, for example from their imports. Do not scan the project files, because the Operator confirmed the Setting.
 7. If the test files of the task show a test runner that the `Test runners` Setting does not name, do "When the Test runners Setting does not name the test runner of the task". An example is a `_test.go` file when the Setting names only `vitest`.
 
 | Setting | Values | Default value |
 |---|---|---|
-| Test runners | A list of test runner names. A comma is between each 2 names. A name is text without a comma, for example `vitest`, `mocha`, or `node:test`. For a test runner with a runner reference file, write the `<name>` part of the file name. Compare names without regard to case. | The test runners that the scan finds |
+| Test runners | A list of test runner names. A comma is between each 2 names. A name is text without a comma, for example `vitest`, `mocha`, or `node:test`. For a test runner with a runner reference file, write the `<name>` part of the file name. Compare test runner names as lowercase text. | The test runners that the scan finds |
 | Convert existing proposal | `on`: At the end of the task, make the conversion offer. `off`: Make no conversion offer. | `on` |
 
 The default unit-testing Policy is the file in the next code block. In place of `<scan result>`, write the names of the test runners that the scan finds:

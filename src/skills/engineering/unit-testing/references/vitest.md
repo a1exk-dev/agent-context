@@ -1,5 +1,7 @@
 # Vitest reference
 
+## Before you use this file
+
 When the tests of the task use Vitest, read this file. The facts in this file apply to Vitest 5. Vitest calls a data-driven test a "`test.for`" or a "`test.each`".
 
 ## When you write a data-driven test
@@ -19,7 +21,7 @@ test.for(sums)('add: $name', ({ a, b, expected }) => {
 
 - In an existing test, keep `test.each`. In a new test, do not write `test.each`, because `test.each` gives the test body no test context.
 - When a function gives the rows, write `Array.from(rows())`. Vitest accepts only an array. When you give a generator to `test.for`, Vitest runs no row and gives no error.
-- Do not write a template-literal table, for example `` test.each`a | b | expected` ``. The test body then gets the type `any`.
+- Do not write a template-literal table, for example `` test.each`a | b | expected` ``. Each row field in the test body then gets the type `any`.
 
 ## When you name a row
 
@@ -29,11 +31,11 @@ test.for(sums)('add: $name', ({ a, b, expected }) => {
 
 ## When 2 tests use the same rows
 
-Put the rows in one `const` in the `describe` block of the 2 tests. Each of the 2 tests gives that `const` to `test.for`.
+Put the rows in one `const` in the `describe` block of the 2 tests. In each of the 2 tests, give that `const` to `test.for`.
 
 ## When you give the rows a type
 
-Write `as const` after the array of the rows. TypeScript then infers the types of the test body from the rows.
+Write `as const` after the array of the rows. TypeScript then infers the type of each row field in the test body from the rows.
 
 ## When a row fails
 
@@ -43,4 +45,4 @@ Run only the failed row again. Give its test name from the test output to `-t`, 
 npx vitest run path/to/file.test.ts -t 'add: two positives'
 ```
 
-`-t` reads the test name as a regular expression. Vitest compares this expression with the full test name. The full test name is the names of the `describe` blocks and the test name, with ` > ` between each 2 names. In the `-t` value, escape `(`, `)`, `[`, and `]` with `\`.
+Vitest reads the `-t` value as a regular expression, and compares the `-t` value with the full test name. The full test name is the names of the `describe` blocks and the test name, with ` > ` between each 2 names. In the `-t` value, escape `(`, `)`, `[`, and `]` with `\`.
