@@ -23,6 +23,12 @@ test.for(sums)('add: $name', ({ a, b, expected }) => {
 - When a merge or a breach fix rewrites a `test.each` test or an `it.each` test, change that test to `test.for` or `it.for`. In an existing test that the task does not rewrite, keep `test.each`. In a new test, do not write `test.each`, because `test.each` gives the test body no test context.
 - When a function gives the rows, write `Array.from(rows())`. Vitest accepts only an array. When you give a generator to `test.for`, Vitest runs no row and gives no error.
 - Do not write a template-literal table, for example `` test.each`a | b | expected` ``. Each row field in the test body then gets the type `any`.
+- When a test makes a temporary folder, call `onTestFinished` from `vitest` directly after the call that makes the folder. In the function that you give to `onTestFinished`, delete the folder. Vitest runs that function also when the test fails. This example shows the 2 calls:
+
+  ```ts
+  const folder = await mkdtemp(join(tmpdir(), 'check-'))
+  onTestFinished(() => rm(folder, { recursive: true, force: true }))
+  ```
 
 ## When you name a row
 
@@ -47,12 +53,3 @@ npx vitest run path/to/file.test.ts -t 'add: two positives'
 ```
 
 Vitest reads the `-t` value as a regular expression, and compares the `-t` value with the full test name. The full test name is the names of the `describe` blocks and the test name, with ` > ` between each 2 names. In the `-t` value, escape `(`, `)`, `[`, and `]` with `\`.
-
-## When a test makes a temporary folder
-
-Call `onTestFinished` from `vitest` directly after the call that makes the folder. In the function that you give to `onTestFinished`, delete the folder. Vitest runs that function also when the test fails. This example shows the 2 calls:
-
-```ts
-const folder = await mkdtemp(join(tmpdir(), 'check-'))
-onTestFinished(() => rm(folder, { recursive: true, force: true }))
-```
