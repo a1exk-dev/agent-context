@@ -1,5 +1,7 @@
 # pytest reference
 
+## Before you use this file
+
 When the tests of the task use pytest, read this file. The facts in this file apply to pytest 9. pytest calls a data-driven test a "parametrized test".
 
 ## When you write a data-driven test
@@ -61,7 +63,7 @@ Run only the failed row again. Give its node ID to `pytest`, as this command sho
 pytest 'tests/test_calc.py::test_add[two positives]'
 ```
 
-- For a test in a class, write the class name between the file and the test name, for example `tests/test_parse.py::TestParse::test_parses_the_number[integer]`.
+- For a test in a class, write the class name between the path of the test file and the test name, for example `tests/test_parse.py::TestParse::test_parses_the_number[integer]`.
 - To see the node ID of each row, run `pytest --collect-only -q`.
 
 ## When the project uses an older version

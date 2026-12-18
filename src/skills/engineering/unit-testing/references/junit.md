@@ -1,10 +1,12 @@
 # JUnit reference
 
+## Before you use this file
+
 When the tests of the task use JUnit Jupiter, read this file. The facts in this file apply to JUnit 6. JUnit calls a data-driven test a "parameterized test", and a data provider a "factory method".
 
 ## When you write a data-driven test
 
-Write `@ParameterizedTest` with `@MethodSource`. Give each row a name with `argumentSet`, as this example shows:
+Write `@ParameterizedTest` with `@MethodSource`. Give each row a row name with `argumentSet`, as this example shows:
 
 ```java
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
@@ -24,9 +26,9 @@ static Stream<Arguments> sums() {
 ```
 
 - Put the data provider directly below its test method, in the same test class. Make the data provider `static`.
-- In an existing test, keep `@CsvSource`, `@FieldSource`, and `arguments(...)` rows. In a new test, do not write `@CsvSource`, because a CSV line holds only text, not an object such as a class or a function.
+- In an existing test, keep `@CsvSource`, `@FieldSource`, and `arguments(...)` rows. In a new test, do not write `@CsvSource`, because a `@CsvSource` row holds only text, not an object such as a class or a function.
 - In a new test, do not write `arguments(...)`, because a row from `arguments(...)` has no row name.
-- Do not write `@ArgumentsSource` or a `@MethodSource` that names a method of a different class, for example `"example.Rows#sums"`. The rows are then not in the test class.
+- Do not write `@ArgumentsSource`. Do not write a `@MethodSource` that names a method of a different class, for example `"example.Rows#sums"`. The rows are then not in the test class.
 - Do not write `@ParameterizedClass`. JUnit 6 marks parameterized classes as experimental.
 
 ## When you name a row

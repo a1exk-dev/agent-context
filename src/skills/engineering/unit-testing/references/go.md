@@ -1,5 +1,7 @@
 # Go reference
 
+## Before you use this file
+
 When the tests of the task use the Go `testing` package, read this file. The facts in this file apply to Go 1.27. Go calls a data-driven test a "table-driven test".
 
 ## When you write a data-driven test
