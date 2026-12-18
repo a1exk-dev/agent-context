@@ -28,6 +28,9 @@ This skill tells you how to structure a unit test. Put the tests of one behavior
 - A **row** is one set of input values of a data-driven test, together with its expected result and its row name.
 - A **row name** is the short text that names a row in the test output.
 - A **data provider** is the code that holds or gives the rows of a data-driven test, for example a `const` array or a method.
+- A **case** is one test that is not data-driven, or one row of a data-driven test. The test output gives one result for each case.
+- A **breach** is a part of an existing test that does not obey a rule of this skill.
+- A **conversion** changes existing tests by the rules of this skill. A **merge** puts existing tests into one data-driven test. A **breach fix** rewrites or deletes a test that has a breach.
 
 ## Before you write or change a unit test
 
@@ -43,7 +46,9 @@ This skill tells you how to structure a unit test. Put the tests of one behavior
    - When no runner reference file gives the test runner of the tests of the task, read no runner reference file. Do the steps in "When the test runner has no runner reference file".
 3. Apply the rules of this skill to each new test and to each test that the task changes. Do not change other existing tests, because the Operator did not ask for these changes.
    - When a new test and existing tests of the same behavior meet a condition of "When you put tests into one data-driven test", the task also changes these existing tests. Put these existing tests and the new test into one data-driven test.
-4. When the task is a review of unit tests, give each breach of the rules of this skill in your report. Change no test in a review.
+4. When the task is a review of unit tests, give each breach in your report. Change no test in a review.
+5. When you complete the tests of the task, read `references/existing-tests.md`. Then do "When the task ends" in that file. Do not do it in a review.
+6. When the Operator tells you to convert or merge existing tests, read `references/existing-tests.md`. Then do "When you convert existing tests" in that file.
 
 ## When you put tests into one data-driven test
 
@@ -153,7 +158,7 @@ Do these steps in step 1 of "Before you write or change a unit test":
 
 1. Run `cat -n docs/agents/unit-testing-policy.md` to read the unit-testing Policy and its line numbers.
 2. If the unit-testing Policy is not there, read `references/policy-setup.md`. Then do "When the unit-testing Policy is not there" in `references/policy-setup.md`.
-3. Examine each line. A correct line is the title `# Unit testing policy`, a blank line, or a Setting with a name and a value from the table. Each other line is an incorrect line. When 2 or more Settings have the same name, each Setting after the first Setting is an incorrect line. For example, `- Test runners vitest` is an incorrect line, because it has no colon.
+3. Examine each line. A correct line is the title `# Unit testing policy`, a blank line, or a Setting with a name and a value from the table. Each other line is an incorrect line. When 2 or more Settings have the same name, each Setting after the first Setting is an incorrect line. For example, `- Test runners vitest` is an incorrect line, because it has no colon. `- Convert existing proposal: yes` is also an incorrect line, because `yes` is not in the Values column.
 4. If the unit-testing Policy has an incorrect line, stop. You cannot know which decision of the Operator an incorrect line gives. When you stop in this step:
    - Do not change a file. Do not ask a question.
    - In the report, give the line number and the text of each incorrect line.
@@ -165,6 +170,7 @@ Do these steps in step 1 of "Before you write or change a unit test":
 | Setting | Values | Default value |
 |---|---|---|
 | Test runners | A list of test runner names. A comma is between each 2 names. A name is the file name of a runner reference file without its extension, for example `vitest` for `references/vitest.md`. A name can also be the name of a different test runner, for example `mocha`. A name has only lowercase letters, digits, and `-`. | The test runners that the scan finds |
+| Convert existing proposal | `on`: At the end of the task, offer to convert the existing tests of each unit that the task tested. `off`: Say nothing about the existing tests. | `on` |
 
 The default unit-testing Policy is this file. In place of `<scan result>`, write the names of the test runners that the scan finds:
 
@@ -172,6 +178,7 @@ The default unit-testing Policy is this file. In place of `<scan result>`, write
 # Unit testing policy
 
 - Test runners: <scan result>
+- Convert existing proposal: on
 ```
 
 Do not stage or commit the unit-testing Policy. The Operator approves the unit-testing Policy together with the changes of the task.
