@@ -23,3 +23,11 @@ Applies when: writing a unit test that `docker compose run --rm bun run check` r
 Guidance: Do not run the real `git` in a unit test. Keep the code that runs Git small. In the test, give saved Git output to the functions that read the Git output. Or put a fake `git` first on the PATH, as `tests/src/skills/engineering/semver/check-script.test.ts` does. The script `src/skills/writing/agent-instructions/scripts/run-tests.ts` runs Git outside the `oven/bun` image.
 
 Reason: The `oven/bun` image of `Dockerfile` has no Git, so a unit test that runs `git` fails in `docker compose run --rm bun run check`. The unit tests of `src/skills/writing/agent-instructions/scripts/run-tests.ts` read saved platform output from `tests/src/skills/writing/agent-instructions/scripts/fixtures/`. Some of these files also give saved Git output: HEAD and the `git status --porcelain` lines.
+
+## A pull request for a Skill shows the passed test process
+
+Applies when: an agent opens a pull request that adds or changes a Skill, or marks such a pull request ready for review.
+
+Guidance: First, run the test process of the `agent-instructions` Skill on the last commit of the branch. The test process has 4 checks: the self-check, the reader test, the output tests, and the load test. Only when each check passes on that commit, open the pull request or mark it ready for review. In the pull request text, give the SHA of the tested commit and the result of each check. Also give the result of each output test and of each request of the load test. When a later commit changes the Skill, run the test process again on the new last commit before the merge. Do not save these results in the repository, because the repository keeps no test data for a Skill. Before you change this guidance, read `docs/adr/0001-agent-instructions-owns-the-test-process.md`.
+
+Reason: `bun run check` examines only the form of a Skill. Only the output tests and the load test show that an agent obeys the Skill. In issue #506, the Skill changed after its last test process, and its pull request was ready for review with untested text.
