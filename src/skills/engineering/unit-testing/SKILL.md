@@ -29,8 +29,10 @@ This skill tells you how to structure a unit test. Put the tests of one behavior
 
 1. Find the test runner of the tests of the task. Examine the project files for the items that the section "When you scan the project files" of each runner reference file gives:
    - For Vitest, read only the section "When you scan the project files" of `references/vitest.md`.
+   - When no runner reference file gives the test runner, examine the package manifest, the runner configuration file, and the imports of the existing tests.
 2. Read the full runner reference file of the test runner that you found. Read no other runner reference file, because only one test runner applies to the tests of the task:
    - When the tests of the task use Vitest, read `references/vitest.md`.
+   - When no runner reference file gives the test runner of the tests of the task, read no runner reference file. Do the steps in "When the test runner has no runner reference file".
 3. Apply the rules of this skill to each new test and to each test that the task changes. Do not change other existing tests, because the Operator did not ask for these changes.
    - When a new test and existing tests of the same behavior meet a condition of "When you put tests into one data-driven test", the task also changes these existing tests. Put these existing tests and the new test into one data-driven test.
 4. When the task is a review of unit tests, give each breach of the rules of this skill in your report. Change no test in a review.
@@ -100,3 +102,15 @@ These states and calls are permitted:
    - You have no question tool.
    - The question tool gives an error.
    - The prompt tells you that the Operator does not answer questions in this task.
+
+## When the test runner has no runner reference file
+
+Do these steps when no runner reference file gives the test runner of the tests of the task, for example Mocha:
+
+1. Apply the rules of this skill to the tests. These rules are applicable to each test runner.
+2. Read the documentation of the test runner. Find its data-driven feature, and the command that runs one test by its name.
+3. Find the existing data-driven tests of that test runner in the project. A loop over rows that makes one test for each row is also a data-driven test.
+4. If the project has a data-driven test of that test runner, write each new data-driven test in the form of that test. Do not ask the Operator, because the project already uses that form.
+5. If the project has no data-driven test of that test runner, ask the Operator before you write tests. In the question, show the form that you propose as a short code example with 2 rows. Write a form in which the test output shows the row name of each row. For Mocha, write an array of rows and a loop that calls `it()` one time for each row. Put the row name in the test name.
+6. When the Operator confirms the form, write the tests in that form. When the Operator gives a different form, write the tests in the form of the Operator.
+7. When the Operator cannot answer, do not write the tests. A missing answer is never a yes. Give the question of step 5 in your report. Step 6 of "When the Operator asks for a test of a state that the public interface cannot produce" gives the cases in which the Operator cannot answer.
