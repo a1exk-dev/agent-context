@@ -364,5 +364,23 @@
         "rule": "When you put the text in sections and lists",
         "text": "`phpunit/phpunit` in `require-dev` of `composer.json`.",
         "cause": "The path names a file of the project that the agent scans, not a file of this repo."
+    },
+    {
+        "path": "src/skills/engineering/unit-testing/references/pytest.md",
+        "rule": "When you put the text in sections and lists",
+        "text": "`pytest` in the dependencies of `pyproject.toml`, `requirements.txt`, or `setup.cfg`.",
+        "cause": "The path names a file of the project that the agent scans, not a file of this repo."
+    },
+    {
+        "path": "src/skills/engineering/unit-testing/references/pytest.md",
+        "rule": "When you put the text in sections and lists",
+        "text": "A section `[tool.pytest.ini_options]` or `[tool.pytest]` in `pyproject.toml`.",
+        "cause": "The path names a file of the project that the agent scans, not a file of this repo."
+    },
+    {
+        "path": "src/skills/engineering/unit-testing/references/pytest.md",
+        "rule": "When you put the text in sections and lists",
+        "text": "A file `pytest.ini` or `conftest.py`.",
+        "cause": "The path names a file of the project that the agent scans, not a file of this repo."
     }
 ]
