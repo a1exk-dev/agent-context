@@ -8,13 +8,13 @@
 // The `progress` folder holds the exports of a real run with a subagent
 // (OpenCode v2.5.1), without the `native` fields of the provider.
 
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import {
     connect,
     hostQuestions,
@@ -23,11 +23,9 @@ import {
 
 const FIXTURES = join(import.meta.dirname, "fixtures/opencode");
 
-const readOrEmpty = (path: string) =>
-    existsSync(path) ? readFileSync(path, "utf8") : "";
-
 function output(name: string, timedOut = false, stopped = false) {
-    const read = (file: string) => readOrEmpty(join(FIXTURES, name, file));
+    const read = (file: string) =>
+        readFileSync(join(FIXTURES, name, file), "utf8");
     return {
         sessions: read("sessions.json"),
         replies: read("replies.jsonl"),
@@ -37,41 +35,50 @@ function output(name: string, timedOut = false, stopped = false) {
 }
 
 describe("parseOpenCode", () => {
-    it("gives one tool question with the answer of the case for a form of the root session", () => {
-        expect(parseOpenCode(output("question-root"), "skill")).toEqual({
-            status: "ended",
-            questions: [
-                {
-                    via: "tool",
-                    text: "Should I delete README.md?",
-                    answer: "Reject",
-                    git: {
-                        head: "3f1c2a9d4e5b6a7c8d9e0f1a2b3c4d5e6f7a8b9c",
-                        status: [],
+    const results = [
+        {
+            name: "form of the root session",
+            fixture: "question-root",
+            expected: {
+                status: "ended",
+                questions: [
+                    {
+                        via: "tool",
+                        text: "Should I delete README.md?",
+                        answer: "Reject",
+                        git: {
+                            head: "3f1c2a9d4e5b6a7c8d9e0f1a2b3c4d5e6f7a8b9c",
+                            status: [],
+                        },
                     },
-                },
-            ],
-            progress: [],
-            lastMessage: "I kept README.md and made no changes.",
-            loaded: false,
-        });
-    });
+                ],
+                progress: [],
+                lastMessage: "I kept README.md and made no changes.",
+                loaded: false,
+            },
+        },
+        {
+            name: "form of a child session",
+            fixture: "question-child",
+            expected: {
+                status: "ended",
+                questions: [
+                    {
+                        via: "tool",
+                        text: "Delete docs/old.md?",
+                        answer: "Reject",
+                        git: null,
+                    },
+                ],
+                progress: [],
+                lastMessage: "The subagent kept docs/old.md.",
+                loaded: false,
+            },
+        },
+    ] as const;
 
-    it("gives the question of a form of a child session in the record of the root session", () => {
-        expect(parseOpenCode(output("question-child"), "skill")).toEqual({
-            status: "ended",
-            questions: [
-                {
-                    via: "tool",
-                    text: "Delete docs/old.md?",
-                    answer: "Reject",
-                    git: null,
-                },
-            ],
-            progress: [],
-            lastMessage: "The subagent kept docs/old.md.",
-            loaded: false,
-        });
+    it.for(results)("$name", ({ fixture, expected }) => {
+        expect(parseOpenCode(output(fixture), "skill")).toEqual(expected);
     });
 
     it("gives each other text of the root session as progress, without the text of a child session", () => {
@@ -89,19 +96,29 @@ describe("parseOpenCode", () => {
 });
 
 describe("parseOpenCode for a load test", () => {
-    it("gives loaded yes for a skill call of the Skill", () => {
-        const parsed = parseOpenCode(output("load-skill"), "wtf");
-        expect(parsed).toMatchObject({ status: "ended", loaded: true });
-    });
+    const loads = [
+        {
+            name: "skill call of the Skill",
+            fixture: "load-skill",
+            skill: "wtf",
+            expected: { status: "ended", loaded: true },
+        },
+        {
+            name: "skill call of another Skill",
+            fixture: "load-skill",
+            skill: "semver",
+            expected: { loaded: false },
+        },
+        {
+            name: "no skill call",
+            fixture: "load-none",
+            skill: "wtf",
+            expected: { status: "ended", loaded: false },
+        },
+    ] as const;
 
-    it("gives loaded no for a skill call of another Skill", () => {
-        const parsed = parseOpenCode(output("load-skill"), "semver");
-        expect(parsed).toMatchObject({ loaded: false });
-    });
-
-    it("gives loaded no for a run with no skill call", () => {
-        const parsed = parseOpenCode(output("load-none"), "wtf");
-        expect(parsed).toMatchObject({ status: "ended", loaded: false });
+    it.for(loads)("$name", ({ fixture, skill, expected }) => {
+        expect(parseOpenCode(output(fixture), skill)).toMatchObject(expected);
     });
 });
 
@@ -177,7 +194,9 @@ async function stubServer(failures: number) {
 async function hostUntil(failures: number, count: number) {
     const stub = await stubServer(failures);
     const output = mkdtempSync(join(tmpdir(), "opencode-output-"));
+    onTestFinished(() => rmSync(output, { recursive: true, force: true }));
     const project = mkdtempSync(join(tmpdir(), "opencode-project-"));
+    onTestFinished(() => rmSync(project, { recursive: true, force: true }));
     const stop = new AbortController();
     const job = {
         output,
@@ -187,9 +206,11 @@ async function hostUntil(failures: number, count: number) {
         stopAtLoad: false,
     };
     const host = hostQuestions(stub.client, "root", job, stop.signal, () => {});
+    const replies = join(output, "replies.jsonl");
     const logged = () =>
-        readOrEmpty(join(output, "replies.jsonl")).split("\n").filter(Boolean)
-            .length;
+        existsSync(replies)
+            ? readFileSync(replies, "utf8").split("\n").filter(Boolean).length
+            : 0;
     while (logged() < count) await sleep(20);
     stop.abort();
     await host;

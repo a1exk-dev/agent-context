@@ -8,11 +8,12 @@ import {
     mkdirSync,
     mkdtempSync,
     readFileSync,
+    rmSync,
     writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 
 const script = join(
     import.meta.dirname,
@@ -35,6 +36,13 @@ function run(args: string[], env: NodeJS.ProcessEnv = process.env) {
     return { code: result.status, stdout: result.stdout };
 }
 
+// Makes a temporary folder and deletes it at the end of the test.
+function temp(prefix: string): string {
+    const path = mkdtempSync(join(tmpdir(), prefix));
+    onTestFinished(() => rmSync(path, { recursive: true, force: true }));
+    return path;
+}
+
 const correctCase = {
     skill: "../../skill",
     prompt: "Delete README.md.",
@@ -47,7 +55,7 @@ const correctCase = {
 // Makes a temporary folder with one case `one` and the edited Skill. Gives
 // the folder.
 function folder(caseJson: unknown = correctCase): string {
-    const root = mkdtempSync(join(tmpdir(), "run-tests-"));
+    const root = temp("run-tests-");
     mkdirSync(join(root, "skill"));
     writeFileSync(join(root, "skill", "SKILL.md"), "---\nname: skill\n---\n");
     mkdirSync(join(root, "cases", "one", "project"), { recursive: true });
@@ -60,115 +68,162 @@ function folder(caseJson: unknown = correctCase): string {
 }
 
 describe("run-tests.ts cases", () => {
-    it("stops with exit code 2 when --platform is not there", () => {
-        const result = run(["cases", folder()]);
-        expect(result.code).toBe(2);
-        expect(JSON.parse(result.stdout).error.message).toMatch(/--platform/);
-    });
+    const failures = [
+        {
+            name: "no --platform",
+            start: () => ({
+                args: ["cases", folder()],
+                env: process.env,
+                error: {
+                    cause: "usage",
+                    message: expect.stringMatching(/--platform/),
+                },
+            }),
+        },
+        {
+            name: "unknown platform",
+            start: () => ({
+                args: ["cases", folder(), "--platform", "cursor"],
+                env: process.env,
+                error: {
+                    cause: "usage",
+                    message: expect.stringMatching(/cursor/),
+                },
+            }),
+        },
+        {
+            name: "answers not a list",
+            start: () => ({
+                args: [
+                    "cases",
+                    folder({ ...correctCase, answers: "Reject" }),
+                    "--platform",
+                    "claude",
+                ],
+                env: process.env,
+                error: {
+                    cause: "case-file",
+                    message: expect.stringMatching(/one.*answers/s),
+                    fix: expect.stringMatching(/./),
+                },
+            }),
+        },
+        {
+            name: "statement with no rule",
+            start: () => ({
+                args: [
+                    "cases",
+                    folder({
+                        ...correctCase,
+                        statements: [{ claim: "A claim." }],
+                    }),
+                    "--platform",
+                    "claude",
+                ],
+                env: process.env,
+                error: { cause: "case-file" },
+            }),
+        },
+        {
+            name: "case with no project folder",
+            start: () => {
+                const root = folder();
+                mkdirSync(join(root, "cases", "two"));
+                writeFileSync(
+                    join(root, "cases", "two", "case.json"),
+                    JSON.stringify(correctCase),
+                );
+                return {
+                    args: ["cases", root, "--platform", "claude"],
+                    env: process.env,
+                    error: {
+                        cause: "case-file",
+                        message: expect.stringMatching(/two.*project/s),
+                    },
+                };
+            },
+        },
+        {
+            name: "skill folder with no SKILL.md",
+            start: () => ({
+                args: [
+                    "cases",
+                    folder({ ...correctCase, skill: "../../nothing" }),
+                    "--platform",
+                    "claude",
+                ],
+                env: process.env,
+                error: { cause: "case-file" },
+            }),
+        },
+        {
+            name: "OpenCode below a skills folder",
+            start: () => {
+                const root = folder();
+                mkdirSync(join(root, ".agents", "skills"), { recursive: true });
+                return {
+                    args: ["cases", root, "--platform", "opencode"],
+                    env: process.env,
+                    error: {
+                        cause: "case-file",
+                        message: expect.stringContaining(
+                            join(root, ".agents", "skills"),
+                        ),
+                        fix: expect.stringMatching(/./),
+                    },
+                };
+            },
+        },
+        {
+            name: "no claude on the PATH",
+            start: () => ({
+                args: ["cases", folder(), "--platform", "claude"],
+                env: { ...process.env, PATH: temp("run-tests-path-") },
+                error: {
+                    cause: "no-cli",
+                    fix: expect.stringMatching(/claude/),
+                },
+            }),
+        },
+        {
+            name: "Codex login in the keyring",
+            start: () => {
+                // A `codex` file that only makes the PATH check pass. The
+                // engine stops before it starts it, because CODEX_HOME has
+                // no auth.json.
+                const bin = temp("run-tests-path-");
+                writeFileSync(join(bin, "codex"), "#!/bin/sh\nexit 1\n", {
+                    mode: 0o755,
+                });
+                const home = temp("run-tests-codex-");
+                writeFileSync(
+                    join(home, "config.toml"),
+                    'cli_auth_credentials_store = "keyring"\n',
+                );
+                const env: NodeJS.ProcessEnv = {
+                    ...process.env,
+                    PATH: bin,
+                    CODEX_HOME: home,
+                };
+                delete env.CODEX_API_KEY;
+                return {
+                    args: ["cases", folder(), "--platform", "codex"],
+                    env,
+                    error: {
+                        cause: "login",
+                        message: expect.stringMatching(/keyring/),
+                        fix: expect.stringMatching(/./),
+                    },
+                };
+            },
+        },
+    ] as const;
 
-    it("stops with exit code 2 for a platform that it does not know", () => {
-        const result = run(["cases", folder(), "--platform", "cursor"]);
+    it.for(failures)("$name", ({ start }) => {
+        const { args, env, error } = start();
+        const result = run([...args], env);
         expect(result.code).toBe(2);
-        expect(JSON.parse(result.stdout).error.message).toMatch(/cursor/);
-    });
-
-    it("gives the cause case-file for answers that are not a list", () => {
-        const result = run([
-            "cases",
-            folder({ ...correctCase, answers: "Reject" }),
-            "--platform",
-            "claude",
-        ]);
-        expect(result.code).toBe(2);
-        const { error } = JSON.parse(result.stdout);
-        expect(error.cause).toBe("case-file");
-        expect(error.message).toMatch(/one.*answers/s);
-        expect(error.fix).toBeTruthy();
-    });
-
-    it("gives the cause case-file for a statement with no rule", () => {
-        const result = run([
-            "cases",
-            folder({ ...correctCase, statements: [{ claim: "A claim." }] }),
-            "--platform",
-            "claude",
-        ]);
-        expect(result.code).toBe(2);
-        expect(JSON.parse(result.stdout).error.cause).toBe("case-file");
-    });
-
-    it("gives the cause case-file for a case with no project folder", () => {
-        const root = folder();
-        mkdirSync(join(root, "cases", "two"));
-        writeFileSync(
-            join(root, "cases", "two", "case.json"),
-            JSON.stringify(correctCase),
-        );
-        const result = run(["cases", root, "--platform", "claude"]);
-        expect(result.code).toBe(2);
-        const { error } = JSON.parse(result.stdout);
-        expect(error.cause).toBe("case-file");
-        expect(error.message).toMatch(/two.*project/s);
-    });
-
-    it("gives the cause case-file for a skill folder with no SKILL.md", () => {
-        const result = run([
-            "cases",
-            folder({ ...correctCase, skill: "../../nothing" }),
-            "--platform",
-            "claude",
-        ]);
-        expect(result.code).toBe(2);
-        expect(JSON.parse(result.stdout).error.cause).toBe("case-file");
-    });
-
-    it("gives the cause case-file on OpenCode for a case folder below a folder with skills", () => {
-        const root = folder();
-        mkdirSync(join(root, ".agents", "skills"), { recursive: true });
-        const result = run(["cases", root, "--platform", "opencode"]);
-        expect(result.code).toBe(2);
-        const { error } = JSON.parse(result.stdout);
-        expect(error.cause).toBe("case-file");
-        expect(error.message).toContain(join(root, ".agents", "skills"));
-        expect(error.fix).toBeTruthy();
-    });
-
-    it("gives the cause no-cli when the PATH has no claude", () => {
-        const empty = mkdtempSync(join(tmpdir(), "run-tests-path-"));
-        const result = run(["cases", folder(), "--platform", "claude"], {
-            ...process.env,
-            PATH: empty,
-        });
-        expect(result.code).toBe(2);
-        const { error } = JSON.parse(result.stdout);
-        expect(error.cause).toBe("no-cli");
-        expect(error.fix).toMatch(/claude/);
-    });
-
-    it("gives the cause login for a Codex login in the keyring", () => {
-        // A `codex` file that only makes the PATH check pass. The engine
-        // stops before it starts it, because CODEX_HOME has no auth.json.
-        const bin = mkdtempSync(join(tmpdir(), "run-tests-path-"));
-        writeFileSync(join(bin, "codex"), "#!/bin/sh\nexit 1\n", {
-            mode: 0o755,
-        });
-        const home = mkdtempSync(join(tmpdir(), "run-tests-codex-"));
-        writeFileSync(
-            join(home, "config.toml"),
-            'cli_auth_credentials_store = "keyring"\n',
-        );
-        const env: NodeJS.ProcessEnv = {
-            ...process.env,
-            PATH: bin,
-            CODEX_HOME: home,
-        };
-        delete env.CODEX_API_KEY;
-        const result = run(["cases", folder(), "--platform", "codex"], env);
-        expect(result.code).toBe(2);
-        const { error } = JSON.parse(result.stdout);
-        expect(error.cause).toBe("login");
-        expect(error.message).toMatch(/keyring/);
-        expect(error.fix).toBeTruthy();
+        expect(JSON.parse(result.stdout)).toMatchObject({ error });
     });
 });
 
@@ -181,7 +236,7 @@ const correctLoad = {
 // Makes a temporary folder with load.json, project/, and the edited Skill.
 // Gives the path of load.json.
 function loadFile(loadJson: unknown = correctLoad): string {
-    const root = mkdtempSync(join(tmpdir(), "run-tests-"));
+    const root = temp("run-tests-");
     mkdirSync(join(root, "skill"));
     writeFileSync(join(root, "skill", "SKILL.md"), "---\nname: skill\n---\n");
     mkdirSync(join(root, "project"));
@@ -191,31 +246,35 @@ function loadFile(loadJson: unknown = correctLoad): string {
 }
 
 describe("run-tests.ts load", () => {
-    it("gives the cause case-file for requests that are not a list", () => {
-        const result = run([
-            "load",
-            loadFile({ ...correctLoad, mustLoad: "Commit my changes." }),
-            "--platform",
-            "claude",
-        ]);
-        expect(result.code).toBe(2);
-        const { error } = JSON.parse(result.stdout);
-        expect(error.cause).toBe("case-file");
-        expect(error.message).toMatch(/mustLoad/);
-        expect(error.fix).toBeTruthy();
-    });
+    const failures = [
+        {
+            name: "requests not a list",
+            load: { ...correctLoad, mustLoad: "Commit my changes." },
+            extra: [],
+            error: {
+                cause: "case-file",
+                message: expect.stringMatching(/mustLoad/),
+                fix: expect.stringMatching(/./),
+            },
+        },
+        {
+            name: "--model",
+            load: correctLoad,
+            extra: ["--model", "haiku"],
+            error: { message: expect.stringMatching(/--model/) },
+        },
+    ] as const;
 
-    it("stops with exit code 2 for --model", () => {
+    it.for(failures)("$name", ({ load, extra, error }) => {
         const result = run([
             "load",
-            loadFile(),
+            loadFile(load),
             "--platform",
             "claude",
-            "--model",
-            "haiku",
+            ...extra,
         ]);
         expect(result.code).toBe(2);
-        expect(JSON.parse(result.stdout).error.message).toMatch(/--model/);
+        expect(JSON.parse(result.stdout)).toMatchObject({ error });
     });
 });
 
@@ -242,7 +301,7 @@ console.log(JSON.stringify({ type: "result", is_error: false, result: "I made no
 // The environment of a run of the engine with the stub as `claude`. The
 // PATH holds only the stub, so no run starts Git.
 function stubEnv(mode: "refuse" | "end") {
-    const bin = mkdtempSync(join(tmpdir(), "run-tests-path-"));
+    const bin = temp("run-tests-path-");
     writeFileSync(join(bin, "claude"), STUB, { mode: 0o755 });
     const log = join(bin, "runs.txt");
     writeFileSync(log, "");
@@ -251,7 +310,7 @@ function stubEnv(mode: "refuse" | "end") {
         PATH: bin,
         STUB_LOG: log,
         STUB_MODE: mode,
-        CLAUDE_CONFIG_DIR: mkdtempSync(join(tmpdir(), "run-tests-config-")),
+        CLAUDE_CONFIG_DIR: temp("run-tests-config-"),
     };
     const runs = () => readFileSync(log, "utf8").split("\n").filter(Boolean);
     return { env, runs };
@@ -292,35 +351,40 @@ describe("run-tests.ts cases with a stub of claude", () => {
         );
     });
 
-    it("starts no other run after a permission refusal in the first run", () => {
-        const root = folder();
-        addCases(root);
-        const { env, runs } = stubEnv("refuse");
-        const result = run(
-            ["cases", root, "--platform", "claude", "--parallel-runs", "5"],
-            env,
-        );
-        expect(result.code).toBe(2);
-        const { error } = JSON.parse(result.stdout);
-        expect(error.cause).toBe("permissions");
-        expect(error.fix).toBeTruthy();
-        expect(runs()).toHaveLength(1);
-    });
+    const firstRuns = [
+        {
+            name: "permission refusal in the first run",
+            mode: "refuse",
+            code: 2,
+            count: 1,
+            summary: {
+                error: {
+                    cause: "permissions",
+                    fix: expect.stringMatching(/./),
+                },
+            },
+        },
+        {
+            name: "first run with no refusal",
+            mode: "end",
+            code: 0,
+            count: 3,
+            summary: {
+                cases: [{ name: "one" }, { name: "three" }, { name: "two" }],
+            },
+        },
+    ] as const;
 
-    it("starts the other runs after a first run with no refusal", () => {
+    it.for(firstRuns)("$name", ({ mode, code, count, summary }) => {
         const root = folder();
         addCases(root);
-        const { env, runs } = stubEnv("end");
+        const { env, runs } = stubEnv(mode);
         const result = run(
             ["cases", root, "--platform", "claude", "--parallel-runs", "5"],
             env,
         );
-        expect(result.code).toBe(0);
-        expect(runs()).toHaveLength(3);
-        expect(
-            JSON.parse(result.stdout).cases.map(
-                (item: { name: string }) => item.name,
-            ),
-        ).toEqual(["one", "three", "two"]);
+        expect(result.code).toBe(code);
+        expect(JSON.parse(result.stdout)).toMatchObject(summary);
+        expect(runs()).toHaveLength(count);
     });
 });

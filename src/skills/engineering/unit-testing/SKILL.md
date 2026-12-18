@@ -16,9 +16,9 @@ This skill tells you how to structure a unit test. Put the tests of one behavior
 - A **unit** is the part of the code that one unit test examines: a class, a module, or a function.
 - The **public interface** of a unit is each function, method, constructor parameter, property, and export that code outside the unit can use. It also includes the results and the errors that these items give. A private member is not in the public interface. The language or the project marks a private member, for example with `private`, `#`, or a `_` prefix.
 - A **dependency** is code or an external service that the unit calls. Examples are a clock, a file system, a database engine, and a different class.
-- A **unit test** is a test that calls the public interface of one unit. It uses no real database engine, external service, or network.
+- A **unit test** is a test that calls the public interface of one unit. It uses no real database engine, external service, or network. A test that calls no unit and only checks the text of a file of the project is not a unit test. This skill does not apply to that test.
 - An **integration test** is a test that runs a unit together with a real dependency, for example a database engine or an external service.
-- A **fake** is an object that a test gives to a unit in place of a real dependency. The test controls the fake. In this skill, a mock and a stub are also fakes.
+- A **fake** is an object that a test gives to a unit in place of a real dependency. The test controls the fake. In this skill, a mock and a stub are also fakes. A server that the test starts in the test process on the loopback address is also a fake, not a network.
 - A **fixture** is a file or an object that tests use for their setup, for example a sample JSON file. A fixture is never a row.
 - A **test runner** is the program that finds and runs the tests, for example Vitest.
 - A **runner reference file** is a file `references/<name>.md` of this skill that gives the code forms of one test runner. `<name>` is the name of the test runner.
@@ -50,10 +50,17 @@ This skill tells you how to structure a unit test. Put the tests of one behavior
 
 - When 2 or more tests of one behavior differ only in their input values and their expected results, write one data-driven test. Give it one row for each of these tests.
 - When the steps or the assertions of 2 or more tests differ only slightly, also write one data-driven test. Decide what is slight. Near copies of one test body are hard to read and to keep up.
-- Do not write `if`, `switch`, or a conditional expression on a row field in the test body. Each row runs the same code. This rule has no exception.
+- Tests are of one behavior when they can share one test body that has no `if`, `switch`, or conditional expression. When the tests of 2 or more requirements that the unit examines share one test body, these tests are of one behavior. Examples are the requirements of a linter. The row names then tell the requirement.
+- Do not write `if`, `switch`, or a conditional expression on a row field in the test body. Each row runs the same code. This rule has no exception. This rule also applies to a helper that the test body calls with a row field. Put the value that the helper selects in the row. A fake can branch on its input, because the fake replaces real code.
 - When the rows need different code, put the different part of the code in the row, for example a class, a factory, or a function. Do not put a flag in the row for the test body to read.
 - Write the rows that give a value and the rows that give an error as 2 data-driven tests. Then neither test body branches.
-- Do not check 2 or more rows with one assertion over a mapped list, for example `expect(rows.map(parse)).toEqual(expected)`. Use the data-driven feature of the test runner, or a loop that makes one test for each row. Then the test output shows the row name of each failed row.
+- Do not check 2 or more rows in one run of a test body. Examples are one assertion over a mapped list, 2 assertions for 2 rows, and a loop of assertions. An example of an assertion over a mapped list is `expect(rows.map(parse)).toEqual(expected)`. Use the data-driven feature of the test runner, or a loop that makes one test for each row. Then the test output shows the row name of each failed row.
+- When an input list or an input text holds 2 or more independent input values, give each input value its own row. Only when the behavior needs 2 or more input values together, keep these input values in one row. An example is a check for a duplicate name.
+- When a test checks a sequence of calls on one state, the sequence is one case. Do not split the calls of the sequence into rows. A row can hold a full sequence.
+- A row can need a value that the test body makes, for example a new folder. Then the row can give a function that takes that value.
+- A partial matcher is an assertion that checks only some parts of a result, for example `toMatchObject`. When each test of a merge checks only a part of the result, the merge can use a partial matcher. Then give each row only the parts that its existing test checks. In a merge, do not make an assertion weaker. When some tests of a merge check the full result and some tests check a part, write one data-driven test for each matcher.
+- Some tests of a merge can have an assertion that the other tests do not have. Then put that assertion in the test body for each row. Give each row the expected value of that assertion.
+- Rows can come from the files of the project, for example one row for each file in a folder that the unit reads. These files are not fixtures. When rows come from project files, also add one test that checks the number of rows or the row names. A data-driven test with no rows checks nothing.
 
 ## When you name a row
 
@@ -95,10 +102,13 @@ These states and calls are permitted:
 - A failure of a real dependency is a valid state, also when a fake makes the failure. Examples are a timeout, a full disk, and a malformed response.
 - When a test checks a timeout, use the fake time of the test runner, not real time. The test is then fast and stable.
 
+When a unit test makes a temporary folder or a temporary file, delete that item at the end of the test. Also delete that item when the test fails. Then the test run leaves no files.
+
 ## When a unit test checks text
 
 - Do not write a unit test of fixed text that the code only shows, for example the label of a static button. That test only repeats the source code, and fails at each text change.
 - Text that the code selects or builds from input or state is behavior. A unit test can check that text, for example "3 items" from a count of 3.
+- When built text has fixed parts, check the parts that the input selects. Also check enough of the fixed parts to show which text the code selected. Do not check the fixed parts that are the same for all inputs.
 
 ## When the Operator asks for a test of a state that the public interface cannot produce
 
@@ -122,24 +132,7 @@ When no runner reference file gives the test runner of the tests of the task, fo
 
 ## Before you write a test of a behavior that needs a real dependency
 
-In these situations, only a real dependency shows the behavior. A unit test with a fake does not check that part of the behavior:
-
-- The behavior depends on the database engine, for example its SQL dialect, its transactions, its schema changes, or its error codes.
-- The behavior needs an external service that the machine of the agent can lack, for example a database server, Redis, or an identity provider.
-- The behavior calls an external network.
-- The behavior makes a state that the reset of the project between tests does not undo, for example a schema change or a global cache.
-
-A real file system or a child process alone is not one of these situations. A unit test can use a real file system and a child process, so ask no question for them.
-
-Before you write the tests of a behavior in one of these situations, do these steps:
-
-1. If the project instructions tell when and where to write an integration test, obey these instructions. Do not do the next steps.
-2. Find the existing integration tests of the project. Record their folder and their form, for example their base class, their file suffix, and their command.
-3. Ask the Operator one question for all these behaviors of the task. In the question, name each behavior and its situation. Ask if you can write an integration test for the part that depends on the situation.
-   - If the project has no integration tests, tell the Operator in the question. Also ask for the folder of the integration tests and for the service that they use. Write these items in the text of the question, not only in an answer option.
-4. When the Operator says yes, write an integration test for the part that depends on the situation. Use the folder and the form of the existing integration tests, or the folder and the service that the Operator gave. Write unit tests with fakes for the other parts of the behavior.
-5. When the Operator says no, write a unit test with a fake. In your report, name the part that no test checks, for example the SQL of an upsert.
-6. In a no-answer situation, write unit tests with fakes for the parts of these behaviors that do not depend on the situation. Write no test for the part that depends on the situation. Do the other parts of the task. Give the question of step 3 in your report.
+Before you write a test of a behavior that needs a real dependency, read `references/real-dependencies.md`.
 
 ## When you read the unit-testing Policy
 
