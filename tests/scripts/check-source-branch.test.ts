@@ -4,25 +4,40 @@ import { isAllowedSource } from "../../scripts/check-source-branch.ts";
 const repo = "a1exk-dev/agent-context";
 
 describe("isAllowedSource", () => {
-    it("passes a release/X.Y.Z branch from this repo", () => {
-        expect(isAllowedSource("release/1.2.0", repo, repo)).toBe(true);
-    });
+    const sources = [
+        {
+            name: "release/X.Y.Z from this repo",
+            headRef: "release/1.2.0",
+            headRepo: repo,
+            expected: true,
+        },
+        {
+            name: "hotfix/<name> from this repo",
+            headRef: "hotfix/x",
+            headRepo: repo,
+            expected: true,
+        },
+        {
+            name: "release without a full X.Y.Z",
+            headRef: "release/1.2",
+            headRepo: repo,
+            expected: false,
+        },
+        {
+            name: "feature branch",
+            headRef: "feature/x",
+            headRepo: repo,
+            expected: false,
+        },
+        {
+            name: "release from a fork",
+            headRef: "release/1.2.0",
+            headRepo: "someone/agent-context",
+            expected: false,
+        },
+    ] as const;
 
-    it("passes a hotfix/<name> branch from this repo", () => {
-        expect(isAllowedSource("hotfix/x", repo, repo)).toBe(true);
-    });
-
-    it("fails a release branch without a full X.Y.Z version", () => {
-        expect(isAllowedSource("release/1.2", repo, repo)).toBe(false);
-    });
-
-    it("fails a feature branch", () => {
-        expect(isAllowedSource("feature/x", repo, repo)).toBe(false);
-    });
-
-    it("fails a release branch from a fork", () => {
-        expect(
-            isAllowedSource("release/1.2.0", "someone/agent-context", repo),
-        ).toBe(false);
+    it.for(sources)("$name", ({ headRef, headRepo, expected }) => {
+        expect(isAllowedSource(headRef, headRepo, repo)).toBe(expected);
     });
 });
