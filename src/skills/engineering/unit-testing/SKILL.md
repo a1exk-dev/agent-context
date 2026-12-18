@@ -35,12 +35,12 @@ This skill tells you how to structure a unit test. Put the tests of one behavior
 ## Before you write or change a unit test
 
 1. Find the test runner of the tests of the task, as "When you read the unit-testing Policy" tells you. To scan the project files, read these sections:
-   - For Vitest, read only the section "When you scan the project files" of `references/vitest.md`.
-   - For Jest, read only the section "When you scan the project files" of `references/jest.md`.
-   - For PHPUnit, read only the section "When you scan the project files" of `references/phpunit.md`.
-   - For Go, read only the section "When you scan the project files" of `references/go.md`.
-   - For JUnit, read only the section "When you scan the project files" of `references/junit.md`.
-   - For pytest, read only the section "When you scan the project files" of `references/pytest.md`.
+   - When you scan the project files, read only the section "When you scan the project files" of `references/vitest.md`.
+   - When you scan the project files, read only the section "When you scan the project files" of `references/jest.md`.
+   - When you scan the project files, read only the section "When you scan the project files" of `references/phpunit.md`.
+   - When you scan the project files, read only the section "When you scan the project files" of `references/go.md`.
+   - When you scan the project files, read only the section "When you scan the project files" of `references/junit.md`.
+   - When you scan the project files, read only the section "When you scan the project files" of `references/pytest.md`.
    - When no runner reference file gives the test runner, examine the package manifest, the runner configuration file, and the imports of the existing tests.
 2. Read the full runner reference file of the test runner that you found. Read no other runner reference file, because only one test runner applies to the tests of the task:
    - When the tests of the task use Vitest, read `references/vitest.md`.
@@ -53,7 +53,7 @@ This skill tells you how to structure a unit test. Put the tests of one behavior
 3. Apply the rules of this skill to each new test and to each test that the task changes. Do not change other existing tests, because the Operator did not ask for these changes.
    - When a new test and existing tests of the same behavior meet a condition of "When you put tests into one data-driven test", the task also changes these existing tests. Put these existing tests and the new test into one data-driven test.
 4. When the task is a review of unit tests, give each breach in your report. Change no test in a review.
-5. When you complete the tests of the task, read `references/existing-tests.md`. Then do "When the task ends" in that file. Do not do it in a review.
+5. When you complete the tests of the task and the task is not a review, read `references/existing-tests.md`. Then do "When the task ends" in that file.
 6. When the Operator tells you to convert or merge existing tests, read `references/existing-tests.md`. Then do "When you convert existing tests" in that file.
 
 ## When you put tests into one data-driven test
@@ -117,14 +117,14 @@ These states and calls are permitted:
 3. Ask the Operator a question. In the question, tell which state the public interface cannot produce, and why.
 4. In the same question, offer a test of the nearest valid behavior. Write the input and the expected result of that test in the text of the question, not only in an answer option.
 5. When the Operator confirms the requested test, write the requested test. When the Operator selects the offered test, write the offered test.
-6. When the Operator cannot answer, do not write the requested test. A missing answer is never a yes. Give the question of steps 3 and 4 in your report. The Operator cannot answer in these cases:
+6. When the Operator cannot answer, do not write the requested test. A missing answer is never a yes. Give the question of steps 3 and 4 in your report. The Operator cannot answer in these situations:
    - You have no question tool.
    - The question tool gives an error.
    - The prompt tells you that the Operator does not answer questions in this task.
 
 ## When the test runner has no runner reference file
 
-Do these steps when no runner reference file gives the test runner of the tests of the task, for example Mocha:
+When no runner reference file gives the test runner of the tests of the task, for example Mocha, do these steps:
 
 1. Apply the rules of this skill to the tests. These rules are applicable to each test runner.
 2. Read the documentation of the test runner. Find its data-driven feature, and the command that runs one test by its name.
@@ -132,7 +132,7 @@ Do these steps when no runner reference file gives the test runner of the tests 
 4. If the project has a data-driven test of that test runner, write each new data-driven test in the form of that test. Do not ask the Operator, because the project already uses that form.
 5. If the project has no data-driven test of that test runner, ask the Operator before you write tests. In the question, show the form that you propose as a short code example with 2 rows. Write a form in which the test output shows the row name of each row. For Mocha, write an array of rows and a loop that calls `it()` one time for each row. Put the row name in the test name.
 6. When the Operator confirms the form, write the tests in that form. When the Operator gives a different form, write the tests in the form of the Operator.
-7. When the Operator cannot answer, do not write the tests. A missing answer is never a yes. Give the question of step 5 in your report. Step 6 of "When the Operator asks for a test of a state that the public interface cannot produce" gives the cases in which the Operator cannot answer.
+7. When the Operator cannot answer, do not write the tests. A missing answer is never a yes. Give the question of step 5 in your report. Step 6 of "When the Operator asks for a test of a state that the public interface cannot produce" gives the situations in which the Operator cannot answer.
 
 ## Before you write a test of a behavior that needs a real dependency
 
@@ -151,16 +151,16 @@ Before you write the tests of a behavior in one of these situations, do these st
 2. Find the existing integration tests of the project. Record their folder and their form, for example their base class, their file suffix, and their command.
 3. Ask the Operator one question for all these behaviors of the task. In the question, name each behavior and its situation. Ask if you can write an integration test for the part that depends on the situation.
    - If the project has no integration tests, tell the Operator in the question. Also ask for the folder of the integration tests and for the service that they use.
-4. When the Operator says yes, write an integration test for the part that depends on the situation. Use the folder and the form of the existing integration tests, or the folder and the service that the Operator gave. Write unit tests with fakes for the other cases of the behavior.
+4. When the Operator says yes, write an integration test for the part that depends on the situation. Use the folder and the form of the existing integration tests, or the folder and the service that the Operator gave. Write unit tests with fakes for the other parts of the behavior.
 5. When the Operator says no, write a unit test with a fake. In your report, name the part that no test checks, for example the SQL of an upsert.
-6. When the Operator cannot answer, write no test for these behaviors. A missing answer is never a yes. Do the other parts of the task. Give the question of step 3 in your report. The Operator cannot answer in these cases:
+6. When the Operator cannot answer, write no test for these behaviors. A missing answer is never a yes. Do the other parts of the task. Give the question of step 3 in your report. The Operator cannot answer in these situations:
    - You have no question tool.
    - The question tool gives an error.
    - The prompt tells you that the Operator does not answer questions in this task.
 
 ## When you read the unit-testing Policy
 
-Do these steps in step 1 of "Before you write or change a unit test":
+In step 1 of "Before you write or change a unit test", do these steps:
 
 1. Run `cat -n docs/agents/unit-testing-policy.md` to read the unit-testing Policy and its line numbers.
 2. If the unit-testing Policy is not there, read `references/policy-setup.md`. Then do "When the unit-testing Policy is not there" in `references/policy-setup.md`.
@@ -178,7 +178,7 @@ Do these steps in step 1 of "Before you write or change a unit test":
 | Test runners | A list of test runner names. A comma is between each 2 names. A name is the file name of a runner reference file without its extension, for example `vitest` for `references/vitest.md`. A name can also be the name of a different test runner, for example `mocha`. A name has only lowercase letters, digits, and `-`. | The test runners that the scan finds |
 | Convert existing proposal | `on`: At the end of the task, offer to convert the existing tests of each unit that the task tested. `off`: Say nothing about the existing tests. | `on` |
 
-The default unit-testing Policy is this file. In place of `<scan result>`, write the names of the test runners that the scan finds:
+The default unit-testing Policy is the file in the next code block. In place of `<scan result>`, write the names of the test runners that the scan finds:
 
 ```markdown
 # Unit testing policy

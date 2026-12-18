@@ -1,12 +1,12 @@
 # JUnit reference
 
-When the tests of the task use JUnit Jupiter, read this file. The facts in this file apply to JUnit 6. JUnit calls a data-driven test a "parameterized test".
+When the tests of the task use JUnit Jupiter, read this file. The facts in this file apply to JUnit 6. JUnit calls a data-driven test a "parameterized test", and a data provider a "factory method".
 
 ## When you scan the project files
 
 Each of these items shows that the project uses JUnit Jupiter. One item is sufficient:
 
-- A dependency with the group `org.junit.jupiter` or the artifact `junit-bom` in `pom.xml`, `build.gradle`, or `build.gradle.kts`.
+- An entry with the group `org.junit.jupiter` or the artifact `junit-bom` in `pom.xml`, `build.gradle`, or `build.gradle.kts`.
 - A test file that imports from `org.junit.jupiter.api` or `org.junit.jupiter.params`.
 
 ## When you write a data-driven test
@@ -30,8 +30,8 @@ static Stream<Arguments> sums() {
 }
 ```
 
-- Put the factory method directly below its test method, in the same test class. Make the factory method `static`.
-- In an existing test, keep `@CsvSource`, `@FieldSource`, and `arguments(...)` rows. In a new test, do not write `@CsvSource`, because a CSV line holds only text, not an object such as a factory.
+- Put the data provider directly below its test method, in the same test class. Make the data provider `static`.
+- In an existing test, keep `@CsvSource`, `@FieldSource`, and `arguments(...)` rows. In a new test, do not write `@CsvSource`, because a CSV line holds only text, not an object such as a class or a function.
 - In a new test, do not write `arguments(...)`, because a row from `arguments(...)` has no row name.
 - Do not write `@ArgumentsSource` or a `@MethodSource` that names a method of a different class, for example `"example.Rows#sums"`. The rows are then not in the test class.
 - Do not write `@ParameterizedClass`. JUnit 6 marks parameterized classes as experimental.
@@ -44,7 +44,7 @@ static Stream<Arguments> sums() {
 
 ## When 2 tests use the same rows
 
-Give the name of one factory method to the `@MethodSource` of each of the 2 tests. Put the factory method in the test class of the 2 tests.
+Give the name of one data provider to the `@MethodSource` of each of the 2 tests. Put the data provider in the test class of the 2 tests.
 
 ## When you give the rows a type
 
@@ -55,11 +55,12 @@ The compiler does not compare the rows with the parameters of the test method. J
 
 ## When a row fails
 
-Find the row number in the test output, for example `2` in `[2] negative and positive`. Run only the failed row again with the console launcher, as this command shows:
+JUnit, Maven, and Gradle cannot select a row by its row name. Find the row number in the test output, for example `2` in `[2] negative and positive`. When the project has the console launcher `junit-platform-console-standalone.jar`, run only the failed row again. Give its row number to `--select-unique-id`, as this command shows:
 
 ```sh
-java -jar junit-platform-console-standalone.jar execute --class-path target/test-classes:target/classes --select-iteration 'method:com.acme.CalculatorTest#add(int, int, int)[2]'
+java -jar junit-platform-console-standalone.jar execute --class-path target/test-classes:target/classes --select-unique-id '[engine:junit-jupiter]/[class:com.acme.CalculatorTest]/[test-template:add(int, int, int)]/[test-template-invocation:#2]'
 ```
 
 - Give the parameter types of the test method in the parentheses.
+- Do not give the row number to `--select-iteration`. `--select-iteration` counts the rows from 0, so `[2]` selects the row that the test output shows as `[3]`.
 - When the project has no console launcher, run all rows of the test method with the build tool. For Maven, run `mvn test -Dtest='CalculatorTest#add'`. For Gradle, run `gradle test --tests 'com.acme.CalculatorTest.add'`.

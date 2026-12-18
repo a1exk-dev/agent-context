@@ -34,7 +34,7 @@ test.each(sums)('add: $name', ({ a, b, expected }) => {
 
 - When a row has 1 field, put the value in the test name with `%p`. For example, write `test.each(['', ' '])('rejects blank %p', ...)`. `%p` shows a string in quotes, so an empty string also gets a visible row name.
 - When a row has 2 or more fields, give the row a `name` field. Put `$name` in the test name.
-- Do not put a `%` placeholder and a `$` placeholder in one test name. Jest does not replace a `%` placeholder in a test name that has a `$` placeholder.
+- Do not put a `%` placeholder and a `$` placeholder in one test name. Jest does not replace a `$` placeholder in a test name that has a `%` placeholder.
 - The test output shows one line for each row, for example `✓ add: two positives`.
 
 ## When 2 tests use the same rows
@@ -47,10 +47,10 @@ Write each row as an object. TypeScript then infers the types of the test body f
 
 ## When a row fails
 
-Run only the failed row again with its row name, as this command shows:
+Run only the failed row again. Give its test name from the test output to `-t`, as this command shows:
 
 ```sh
 npx jest path/to/file.test.ts -t 'add: two positives'
 ```
 
-`-t` reads the row name as a regular expression. Jest compares this expression with the full test name, which also contains the names of the `describe` blocks. In the row name, escape `(`, `)`, `[`, and `]` with `\`.
+`-t` reads the test name as a regular expression. Jest compares this expression with the full test name. The full test name is the names of the `describe` blocks and the test name, with a space between each 2 names. In the `-t` value, escape `(`, `)`, `[`, and `]` with `\`.

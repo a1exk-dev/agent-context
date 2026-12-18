@@ -27,7 +27,7 @@ test.for(sums)('add: $name', ({ a, b, expected }) => {
 ```
 
 - In an existing test, keep `test.each`. In a new test, do not write `test.each`, because `test.each` gives the test body no test context.
-- When a function gives the rows, write `Array.from(rows())`. Vitest accepts only an array, not a generator.
+- When a function gives the rows, write `Array.from(rows())`. Vitest accepts only an array. When you give a generator to `test.for`, Vitest runs no row and gives no error.
 - Do not write a template-literal table, for example `` test.each`a | b | expected` ``. The test body then gets the type `any`.
 
 ## When you name a row
@@ -46,10 +46,10 @@ Write `as const` after the array of the rows. TypeScript then infers the types o
 
 ## When a row fails
 
-Run only the failed row again with its row name, as this command shows:
+Run only the failed row again. Give its test name from the test output to `-t`, as this command shows:
 
 ```sh
 npx vitest run path/to/file.test.ts -t 'add: two positives'
 ```
 
-`-t` reads the row name as a regular expression. In the row name, escape `(`, `)`, `[`, and `]` with `\`.
+`-t` reads the test name as a regular expression. Vitest compares this expression with the full test name. The full test name is the names of the `describe` blocks and the test name, with ` > ` between each 2 names. In the `-t` value, escape `(`, `)`, `[`, and `]` with `\`.

@@ -12,7 +12,7 @@ Each of these items shows that the project uses PHPUnit. One item is sufficient:
 
 ## When you write a data-driven test
 
-Write a data provider that returns a `Generator`. Connect the data provider to the test method with `#[DataProvider]`, as this example shows:
+Write a data provider that returns a `Generator`. To connect the data provider to the test method, put `#[DataProvider]` on the test method, as this example shows:
 
 ```php
 use Generator;
@@ -31,7 +31,7 @@ public static function sums(): Generator
 }
 ```
 
-- Make the data provider `public` and `static`. Do not start its name with `test`. PHPUnit accepts no other data provider.
+- Make the data provider `public` and `static`. PHPUnit accepts no other data provider. Do not start its name with `test`, because PHPUnit then warns that the data provider is also a test method.
 - In an existing test, keep a data provider that returns an array. In a new data provider, write `yield`, because PHP projects use `yield` rows the most.
 - In an existing test, keep `#[TestWith]` and `#[TestWithJson]`. In a new test, do not write these attributes, because the test then has a second form for its rows.
 - Do not write `#[DataProviderExternal]`, because the rows then are not in the test class.
@@ -44,7 +44,7 @@ public static function sums(): Generator
 
 ## When 2 tests use the same rows
 
-Give the name of the same data provider to `#[DataProvider]` of each test method. The 2 test methods stay in one test class.
+Give the name of the same data provider to `#[DataProvider]` of each test method. Keep the 2 test methods in one test class.
 
 ## When you give the rows a type
 
@@ -59,4 +59,4 @@ Run only the failed row again with its row name, as this command shows:
 vendor/bin/phpunit --filter 'testAdd@two positives'
 ```
 
-`--filter` reads the text after `@` as a regular expression, and ignores the case of the letters. In the row name, escape `(`, `)`, `[`, `]`, and `.` with `\`.
+`--filter` reads the text after `@` as a regular expression, and ignores the case of the letters. In the `--filter` value, escape each special character of a regular expression in the row name with `\`, for example `.`, `*`, `(`, and `[`. Do not change the row name in the data provider.

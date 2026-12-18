@@ -35,7 +35,7 @@ func TestAdd(t *testing.T) {
 
 - The `if` in the example is the assertion. It compares the result with the expected value. It is not a branch on a row field.
 - In an existing test, keep a map table with the row name as the key. In a new test, do not write a map table, because Go runs the rows of a map in a random sequence.
-- Do not write `tt := tt` in the loop. Go 1.22 and later give each loop iteration a new variable.
+- When the `go` line of `go.mod` gives Go 1.22 or later, do not write `tt := tt` in the loop. Go then gives each loop iteration a new variable.
 - Do not give the rows through an `iter.Seq` iterator. A slice shows all rows next to the test.
 
 ## When you name a row
@@ -70,7 +70,7 @@ func TestParse(t *testing.T) {
 }
 ```
 
-Do not put the rows in a package-level variable. Each file of the package can then use the rows.
+Do not put the rows in a package-level variable, because each file of the package can use a package-level variable.
 
 ## When you give the rows a type
 
@@ -78,12 +78,12 @@ Give the slice an anonymous struct type with one field for each value. Write eac
 
 ## When a row fails
 
-Run only the failed row again with its row name, as this command shows:
+Run only the failed row again. Give its row name to `-run`, as this command shows:
 
 ```sh
 go test ./path/to/package -run '^TestAdd$/^two_positives$'
 ```
 
 - In the row name, write `_` in place of each space, as the test output shows.
-- For a row in a behavior `t.Run`, give each name of the full test name, for example `-run '^TestParse$/^parses_the_number$/^integer$'`.
+- A row can be in one of the 2 `t.Run` calls of a test function. For that row, give the test name, the name of the `t.Run` call, and the row name to `-run`. For example, write `-run '^TestParse$/^parses_the_number$/^integer$'`.
 - `-run` reads each part between 2 `/` as a regular expression. In the row name, escape `(`, `)`, `[`, `]`, `.`, and `+` with `\`.
