@@ -23,11 +23,9 @@ import {
 
 const FIXTURES = join(import.meta.dirname, "fixtures/opencode");
 
-const readOrEmpty = (path: string) =>
-    existsSync(path) ? readFileSync(path, "utf8") : "";
-
 function output(name: string, timedOut = false, stopped = false) {
-    const read = (file: string) => readOrEmpty(join(FIXTURES, name, file));
+    const read = (file: string) =>
+        readFileSync(join(FIXTURES, name, file), "utf8");
     return {
         sessions: read("sessions.json"),
         replies: read("replies.jsonl"),
@@ -208,9 +206,11 @@ async function hostUntil(failures: number, count: number) {
         stopAtLoad: false,
     };
     const host = hostQuestions(stub.client, "root", job, stop.signal, () => {});
+    const replies = join(output, "replies.jsonl");
     const logged = () =>
-        readOrEmpty(join(output, "replies.jsonl")).split("\n").filter(Boolean)
-            .length;
+        existsSync(replies)
+            ? readFileSync(replies, "utf8").split("\n").filter(Boolean).length
+            : 0;
     while (logged() < count) await sleep(20);
     stop.abort();
     await host;

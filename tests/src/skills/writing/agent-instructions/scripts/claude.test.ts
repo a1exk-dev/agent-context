@@ -25,10 +25,8 @@ import { parseClaude } from "../../../../../../src/skills/writing/agent-instruct
 const FIXTURES = join(import.meta.dirname, "fixtures/claude");
 
 function output(name: string, timedOut = false, stopped = false) {
-    const read = (file: string) => {
-        const path = join(FIXTURES, name, file);
-        return existsSync(path) ? readFileSync(path, "utf8") : "";
-    };
+    const read = (file: string) =>
+        readFileSync(join(FIXTURES, name, file), "utf8");
     return {
         stream: read("stream.jsonl"),
         stderr: read("stderr.txt"),

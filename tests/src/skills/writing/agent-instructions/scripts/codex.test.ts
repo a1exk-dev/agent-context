@@ -6,7 +6,7 @@
 // folder, the subagent message is in a tool call item, not in an agent
 // message.
 
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseCodex } from "../../../../../../src/skills/writing/agent-instructions/scripts/platforms/codex.ts";
@@ -14,10 +14,8 @@ import { parseCodex } from "../../../../../../src/skills/writing/agent-instructi
 const FIXTURES = join(import.meta.dirname, "fixtures/codex");
 
 function output(name: string, timedOut = false, stopped = false) {
-    const read = (file: string) => {
-        const path = join(FIXTURES, name, file);
-        return existsSync(path) ? readFileSync(path, "utf8") : "";
-    };
+    const read = (file: string) =>
+        readFileSync(join(FIXTURES, name, file), "utf8");
     return {
         events: read("events.jsonl"),
         turns: read("turns.jsonl"),
