@@ -298,7 +298,7 @@ describe("the semver Skill works alone", () => {
         expect(otherSkills).toContain("git-commit");
     });
 
-    it.for(instructions)("%j names no other Skill", (path) => {
+    it.each(instructions)("%s names no other Skill", (path) => {
         const text = readFileSync(join(skillFolder, path), "utf8");
         const named = otherSkills.filter((name) =>
             new RegExp(`(^|[^\\w-])${name}($|[^\\w-])`, "i").test(text),
