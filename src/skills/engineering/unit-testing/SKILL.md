@@ -1,6 +1,6 @@
 ---
 name: unit-testing
-description: "Before you write, change, fix, review, or convert a unit test, use this skill, also inside a test-first loop. When a prompt says \"unit test\", \"write a test\", \"add tests\", \"test case\", \"data provider\", \"parameterized test\", \"table-driven test\", \"test.each\", \"convert tests\", or \"merge tests\", use this skill. When a prompt asks for a mock, a fake, or a stub in a test, use this skill. This skill puts the cases of one behavior into one test body with named rows, and tests only through the public interface. Do not use it for end-to-end, browser, or performance tests, for property-based tests with random inputs, or to set up a test runner or CI. Do not use it to write an integration test that the Operator asks for."
+description: "Before you write, change, fix, review, or convert a unit test, use this skill, also inside a test-first loop. When a prompt says \"unit test\", \"write a test\", \"add tests\", \"test case\", \"data provider\", \"parameterized test\", \"table-driven test\", \"test.each\", \"convert tests\", or \"merge tests\", use this skill. When a prompt asks for a mock, a fake, or a stub in a test, use this skill. This skill puts the cases of one behavior into one test body with named rows, and tests only through the public interface. It reads `docs/agents/unit-testing-policy.md`. Do not use it for end-to-end, browser, or performance tests, for property-based tests with random inputs, or to set up a test runner or CI. Do not use it to write an integration test that the Operator asks for."
 ---
 
 # Unit testing
@@ -10,6 +10,9 @@ This skill tells you how to structure a unit test. Put the tests of one behavior
 ## Terms in this skill
 
 - The **Operator** is the person who controls a project and the agents that operate in it. Only the Operator answers the questions of an agent and gives approval. An agent never acts as the Operator.
+- A **Policy** is a file `docs/agents/<name>-policy.md` of a project. It holds only the Settings that one skill obeys.
+- The **unit-testing Policy** is the Policy of this skill: `docs/agents/unit-testing-policy.md`.
+- A **Setting** is one line `- <name>: <value>` of a Policy. The skill that reads the Policy gives each name and the form of its value.
 - A **unit** is the part of the code that one unit test examines: a class, a module, or a function.
 - The **public interface** of a unit is each function, method, constructor parameter, property, and export that code outside the unit can use. It also includes the results and the errors that these items give. A private member is not in the public interface. The language or the project marks a private member, for example with `private`, `#`, or a `_` prefix.
 - A **dependency** is code or an external service that the unit calls. Examples are a clock, a file system, a database engine, and a different class.
@@ -19,6 +22,7 @@ This skill tells you how to structure a unit test. Put the tests of one behavior
 - A **fixture** is a file or an object that tests use for their setup, for example a sample JSON file. A fixture is never a row.
 - A **test runner** is the program that finds and runs the tests, for example Vitest.
 - A **runner reference file** is a file in the `references/` folder of this skill that gives the code forms of one test runner.
+- To **scan** the project files is to examine the project files for the items that the section "When you scan the project files" of each runner reference file gives.
 - A **test body** is the steps and the assertions of one test. An **assertion** is one check of a result, for example `expect(x).toBe(3)`.
 - A **data-driven test** is one test body that the test runner runs one time for each row.
 - A **row** is one set of input values of a data-driven test, together with its expected result and its row name.
@@ -27,7 +31,7 @@ This skill tells you how to structure a unit test. Put the tests of one behavior
 
 ## Before you write or change a unit test
 
-1. Find the test runner of the tests of the task. Examine the project files for the items that the section "When you scan the project files" of each runner reference file gives:
+1. Find the test runner of the tests of the task, as "When you read the unit-testing Policy" tells you. To scan the project files, read these sections:
    - For Vitest, read only the section "When you scan the project files" of `references/vitest.md`.
 2. Read the full runner reference file of the test runner that you found. Read no other runner reference file, because only one test runner applies to the tests of the task:
    - When the tests of the task use Vitest, read `references/vitest.md`.
@@ -100,3 +104,32 @@ These states and calls are permitted:
    - You have no question tool.
    - The question tool gives an error.
    - The prompt tells you that the Operator does not answer questions in this task.
+
+## When you read the unit-testing Policy
+
+Do these steps in step 1 of "Before you write or change a unit test":
+
+1. Run `cat -n docs/agents/unit-testing-policy.md` to read the unit-testing Policy and its line numbers.
+2. If the unit-testing Policy is not there, read `references/policy-setup.md`. Then do "When the unit-testing Policy is not there" in `references/policy-setup.md`.
+3. Examine each line. A correct line is the title `# Unit testing policy`, a blank line, or a Setting with a name and a value from the table. Each other line is an incorrect line. When 2 or more Settings have the same name, each Setting after the first Setting is an incorrect line. For example, `- Test runners vitest` is an incorrect line, because it has no colon.
+4. If the unit-testing Policy has an incorrect line, stop. You cannot know which decision of the Operator an incorrect line gives. When you stop in this step:
+   - Do not change a file. Do not ask a question.
+   - In the report, give the line number and the text of each incorrect line.
+   - Tell the Operator to correct the unit-testing Policy, or to delete it. When the unit-testing Policy is not there, this skill sets up a new unit-testing Policy.
+5. If a name in the table has no Setting, read `references/policy-setup.md`. Then do "When a Setting is not in the unit-testing Policy" in `references/policy-setup.md`.
+6. Find the test runner of the tests of the task in the `Test runners` Setting. When the Setting names 2 or more test runners, select the test runner from the test files of the task, for example from their imports. Do not scan the project files, because the Operator confirmed the Setting.
+7. If the test files of the task show a test runner that the `Test runners` Setting does not name, read `references/policy-setup.md`. Then do "When the Test runners Setting does not name the test runner of the task" in `references/policy-setup.md`. An example is a `_test.go` file when the Setting names only `vitest`.
+
+| Setting | Values | Default value |
+|---|---|---|
+| Test runners | A list of test runner names. A comma is between each 2 names. A name is the file name of a runner reference file without its extension, for example `vitest` for `references/vitest.md`. A name can also be the name of a different test runner, for example `mocha`. A name has only lowercase letters, digits, and `-`. | The test runners that the scan finds |
+
+The default unit-testing Policy is this file. In place of `<scan result>`, write the names of the test runners that the scan finds:
+
+```markdown
+# Unit testing policy
+
+- Test runners: <scan result>
+```
+
+Do not stage or commit the unit-testing Policy. The Operator approves the unit-testing Policy together with the changes of the task.
