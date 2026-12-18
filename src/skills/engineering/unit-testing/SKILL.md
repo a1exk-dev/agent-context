@@ -40,7 +40,7 @@ This skill tells you how to structure a unit test. Put the tests of one behavior
 - When 2 or more tests of one behavior differ only in their input values and their expected results, write one data-driven test. Give it one row for each of these tests.
 - When the steps or the assertions of 2 or more tests differ only slightly, also write one data-driven test. Decide what is slight. Near copies of one test body are hard to read and to keep up.
 - Do not write `if`, `switch`, or a conditional expression on a row field in the test body. Each row runs the same steps. This rule has no exception.
-- When the rows need different steps, put the different part of the steps in the row, for example a class, a factory, or a function. Do not put a flag in the row that the test body reads.
+- When the rows need different steps, put the different part of the steps in the row, for example a class, a factory, or a function. Do not put a flag in the row for the test body to read.
 - Write the rows that give a value and the rows that give an error as 2 data-driven tests. Then neither test body branches.
 - Do not check 2 or more rows with one assertion over a mapped list, for example `expect(rows.map(parse)).toEqual(expected)`. Use the data-driven feature of the test runner, or a loop that makes one test for each row. Then the test output shows the row name of each failed row.
 
@@ -59,7 +59,7 @@ This skill tells you how to structure a unit test. Put the tests of one behavior
 
 ## When you select the inputs and the states of a unit test
 
-Call only the public interface of the unit. Give only the inputs and the states that the public interface accepts or produces. A change to private code then does not break the tests.
+Call only the public interface of the unit. Give only the inputs and the states that the public interface accepts or produces. A change to a private member then does not break the tests.
 
 Do not write these forms, because only test code can make their states:
 
