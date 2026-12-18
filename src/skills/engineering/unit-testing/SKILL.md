@@ -1,0 +1,101 @@
+---
+name: unit-testing
+description: "Before you write, change, fix, review, or convert a unit test, use this skill, also inside a test-first loop. When a prompt says \"unit test\", \"write a test\", \"add tests\", \"test case\", \"data provider\", \"parameterized test\", \"table-driven test\", \"test.each\", \"convert tests\", or \"merge tests\", use this skill. When a prompt asks for a mock, a fake, or a stub in a test, use this skill. This skill puts the cases of one behavior into one test body with named rows, and tests only through the public interface. Do not use it for end-to-end, browser, or performance tests, for property-based tests with random inputs, or to set up a test runner or CI. Do not use it to write an integration test that the Operator asks for."
+---
+
+# Unit testing
+
+This skill tells you how to structure a unit test. Put the cases of one behavior into one data-driven test. Call only the public interface of the unit.
+
+## Terms in this skill
+
+- The **Operator** is the person who controls a project and the agents that operate in it. Only the Operator answers the questions of an agent and gives approval. An agent never acts as the Operator.
+- A **unit** is the part of the code that one unit test examines: a class, a module, or a function.
+- The **public interface** of a unit is each function, method, constructor parameter, property, and export that code outside the unit can use. It also includes the results and the errors that these items give. A private member is not in the public interface. The language or the project marks a private member, for example with `private`, `#`, or a `_` prefix.
+- A **dependency** is code or a service that the unit calls, for example a clock, a file system, a database, or a different class.
+- A **unit test** is a test that calls the public interface of one unit. It uses no real database engine, external service, or network.
+- An **integration test** is a test that runs a unit together with a real dependency, for example a database engine or an external service.
+- A **fake** is an object that a test gives to a unit in place of a real dependency. The test controls the fake. In this skill, a mock and a stub are also fakes.
+- A **fixture** is a file or an object that tests use for their setup, for example a sample JSON file. A fixture is never a row.
+- A **test runner** is the program that finds and runs the tests, for example Vitest.
+- A **runner reference file** is a file in the `references/` folder of this skill that gives the code forms of one test runner.
+- A **test body** is the steps and the assertions of one test. An **assertion** is one check of a result, for example `expect(x).toBe(3)`.
+- A **data-driven test** is one test body that the test runner runs one time for each row.
+- A **row** is one input set of a data-driven test, together with its expected result and its row name.
+- A **row name** is the short text that names a row in the test output.
+- A **data provider** is the code that holds or gives the rows of a data-driven test, for example a `const` array or a method.
+
+## Before you write or change a unit test
+
+1. Find the test runner of the tests of the task. Examine the project files for the items that the section "When you scan the project files" of each runner reference file gives:
+   - For Vitest, read only the section "When you scan the project files" of `references/vitest.md`.
+2. Read the full runner reference file of the test runner that you found. Read no other runner reference file, because only one test runner applies to the tests of the task:
+   - When the tests of the task use Vitest, read `references/vitest.md`.
+3. Apply the rules of this skill to each new test and to each test that the task changes. Do not change other existing tests, because the Operator did not ask for these changes.
+4. When the task is a review of unit tests, give each breach of the rules of this skill in your report. Change no test in a review.
+
+## When you put tests into one data-driven test
+
+- When 2 or more tests of one behavior differ only in their input values and their expected values, write one data-driven test. Give it one row for each of these tests.
+- When the steps or the assertions of 2 or more tests differ only slightly, also write one data-driven test. Decide what is slight. Near copies of one test body are hard to read and to keep up.
+- Do not write `if`, `switch`, or a conditional expression on a row field in the test body. Each row runs the same steps. This rule has no exception.
+- When the rows need different steps, put the variant itself in the row, for example a class, a factory, or a function. Do not put a flag in the row that the test body reads.
+- Write the rows that give a value and the rows that give an error as 2 data-driven tests. Then neither test body branches.
+- Do not check 2 or more cases with one assertion over a mapped list, for example `expect(cases.map(parse)).toEqual(expected)`. Use the data-driven feature of the test runner, or a loop that makes one test for each row. Then each row fails alone, with its row name.
+
+## When you name a row
+
+- Give each row a short row name that tells what is special about its input, for example "negative number". A failure then names the row.
+- When a row has 1 field, you can use the value of that field as its row name.
+- When a row has 2 or more fields, give the row a separate row name, for example a `name` field or a name key.
+
+## When you put a data provider in a file
+
+- Keep each data provider in the test class or the `describe` block of its tests. A reader then finds the rows next to the test.
+- When 2 tests of one test class or `describe` block check different behaviors on the same input set, they can share one data provider.
+- Do not put a data provider in a shared file. Do not use a data provider of a different test class, `describe` block, or file.
+- You can put fakes and fixtures in a shared file. Do not put rows in a shared file.
+
+## When you select the inputs and the states of a unit test
+
+Call only the public interface of the unit. Give only the inputs and the states that the public interface accepts or produces. A change to private code then does not break the tests.
+
+Do not write these forms, because only test code can make their states:
+
+- Do not read, write, or call a private member through reflection, for example `ReflectionProperty::setValue()` or `setAccessible(true)`.
+- Do not read or write a private member through a cast or a bracket access, for example `(x as any)._field` or `obj['_field']`.
+- Do not write a subclass of the unit that exposes its private members.
+
+These are 2 examples of a state that only test code can make:
+
+- A state that only reflection can make.
+- An API test for "the server dies". A dead server sends no answer, so that test checks nothing.
+
+Use these forms in place of the forbidden forms:
+
+- When a test must replace a dependency, make the dependency injectable. For example, add an optional constructor parameter whose default value is the real implementation. Then give a fake to that parameter in the test.
+- When the public interface can make a state, make the state through an input of the public interface, for example a constructor option. Do not write the private field of that state.
+- When the Operator asks for a forbidden form, and one of these forms can make the same state, use that form. Do not ask the Operator first, because the real code can make that state.
+
+These states and calls are permitted:
+
+- When reflection or a serialization format is the behavior under test, a unit test can use reflection.
+- A failure of a real dependency is a valid state, also when a fake makes the failure. Examples are a timeout, a full disk, and a malformed response.
+- When a test checks a timeout, use the fake time of the test runner, not real time. The test is then fast and stable.
+
+## When a unit test checks text
+
+- Do not write a unit test of fixed text that the code only shows, for example the label of a static button. That test only repeats the source code, and fails at each text change.
+- Text that the code selects or builds from input or state is behavior. A unit test can check that text, for example "3 items" from a count of 3.
+
+## When the Operator asks for a test of a state that the public interface cannot produce
+
+1. If an injectable dependency or an input of the public interface can make the state, do not do these steps. Use the forms in "When you select the inputs and the states of a unit test".
+2. Do not write the requested test yet.
+3. Tell the Operator which state the public interface cannot produce, and why.
+4. Offer a test of the nearest valid behavior.
+5. When the Operator confirms the requested test, write the requested test. When the Operator selects the offered test, write the offered test.
+6. When the Operator cannot answer, do not write the requested test. A missing answer is never a yes. Give the question and the offer in your report. The Operator cannot answer in these cases:
+   - You have no question tool.
+   - The question tool gives an error.
+   - The prompt tells you that no human answers.

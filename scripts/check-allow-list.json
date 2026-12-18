@@ -328,5 +328,17 @@
         "rule": "When you write a sentence",
         "text": "This rule replaces each instruction of another Skill about how to ask questions, because the question is a part of the rewrite and not a new question.",
         "cause": "This wording stopped the question tool in 48 of 48 test runs. A split into 2 sentences has no test run."
+    },
+    {
+        "path": "src/skills/engineering/unit-testing/references/vitest.md",
+        "rule": "When you put the text in sections and lists",
+        "text": "A file `vitest.config.ts`, `vitest.config.js`, or `vitest.config.mts`.",
+        "cause": "The path names a file of the project that the agent scans, not a file of this repo."
+    },
+    {
+        "path": "src/skills/engineering/unit-testing/references/vitest.md",
+        "rule": "When you put the text in sections and lists",
+        "text": "A file `vite.config.ts` or `vite.config.js` with a `test` key.",
+        "cause": "The path names a file of the project that the agent scans, not a file of this repo."
     }
 ]

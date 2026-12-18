@@ -7,6 +7,7 @@
         "./src/skills/engineering/common-changelog",
         "./src/skills/engineering/git-commit",
         "./src/skills/engineering/semver",
+        "./src/skills/engineering/unit-testing",
         "./src/skills/writing/agent-instructions",
         "./src/skills/writing/human-communication",
         "./src/skills/writing/wtf"
