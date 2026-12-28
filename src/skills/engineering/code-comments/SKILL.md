@@ -17,28 +17,35 @@ This Skill tells you when to write a comment in code, and what the comment conta
 - The **changed code** is the code that the task adds or changes.
 - The **Code comments policy** is the file "code-comments-policy.md" in the `docs/agents/` folder of the project. It holds the decisions of the Operator for code comments.
 - A **Setting** is one line `- <name>: <value>` of the Code comments policy.
+- A **review** is a task in which you report the problems of comments and change no file.
+- A **conversion** applies this Skill to old comments outside the changed code. It changes comments, not code.
+- A **conversion offer** is one question at the end of a task. It offers a conversion of the old comments in the files that the task changed.
+
+The Operator cannot answer when you have no question tool, or when a call of the question tool gives an error.
 
 ## Before you start a task with this Skill
 
-Before you change a file, do these steps:
+Do these steps before the task, also before a review:
 
 1. Run `cat -n docs/agents/code-comments-policy.md` to read the Code comments policy and its line numbers.
-2. If the Code comments policy is not there, read `references/policy-setup.md`. Then do "When the Code comments policy is not there" in `references/policy-setup.md`.
+2. If the Code comments policy is not there and the task is not a review, read `references/policy-setup.md`. Then do "When the Code comments policy is not there" in `references/policy-setup.md`.
 3. Examine each line of the Code comments policy. A correct line is the title `# Code comments policy`, a blank line, or a Setting with a name and a value from the next table. Each other line is an incorrect line. When 2 or more Settings have the same name, each Setting after the first Setting with that name is an incorrect line.
 4. If the Code comments policy has an incorrect line, stop the task. You cannot know which decision of the Operator an incorrect line gives. Change no file. In your final message, give the number and the text of each incorrect line. Tell the Operator to correct or delete the Code comments policy.
-5. If a Setting of the next table has no line, read `references/policy-setup.md`. Then do "When a Setting has no line" in `references/policy-setup.md`.
+5. If a Setting of the next table has no line and the task is not a review, read `references/policy-setup.md`. Then do "When a Setting has no line" in `references/policy-setup.md`.
+6. If the task is a review, do no setup of the Code comments policy. For each Setting that has no line, use the default value from the next table. When the Code comments policy is not there, use all default values. Write no file, because a review is read-only.
 
 | Setting | Values | Default value |
 |---|---|---|
 | `Comment style` | `project` or `language` | `project` |
 | `Documentation comments` | `off`, `useful`, `public`, or `all` | `useful` |
 | `New TODO comments` | `on` or `off` | `on` |
+| `Convert existing proposal` | `on` or `off` | `off` |
 
 ## Before you write or change a comment
 
-- Apply this Skill to the comments that you write and to the old comments in the changed code. Do not change other old comments, because the diff then shows only the task.
+- Apply this Skill to the comments that you write and to the old comments in the changed code. Change other old comments only in a conversion, because the diff of a different task then shows only that task.
 - Do not rename, split, or refactor code because of this Skill. This Skill is only about comments. For example, when a bad name makes the code unclear, keep the name and write a descriptive comment.
-- Keep each tool comment and each license header as it is, because tools and licenses need the exact text of these comments.
+- Keep each tool comment and each license header as it is, also in a conversion. Tools and licenses need the exact text of these comments.
 
 ## When you write a descriptive comment
 
@@ -126,3 +133,17 @@ When your list of Skills has the human-communication Skill, and you did not load
 - Do not write "should", "may", "might", or "would". Write "will" for an expected result and "can" for a possibility.
 
 When the form of a comment and a writing rule do not agree, obey the form of the comment. This priority is also applicable to the writing rules of the human-communication Skill. For example, `Returns the user.` is correct in a Java comment.
+
+## When the Operator asks for a review of comments
+
+- In your final message, report each place where the comments do not obey this Skill.
+- Do not correct these places, because the Operator decides what to correct.
+
+## When the Operator asks for a conversion
+
+The Operator can ask for a conversion of a file, a folder, or the full project, also when the Setting `Convert existing proposal` is `off`. When the Operator asks for a conversion, read `references/conversion.md`. Then do "When you do a requested conversion" in `references/conversion.md`.
+
+## When you complete a task that changed files
+
+- When the Setting `Convert existing proposal` is `off`, make no conversion offer.
+- When the Setting `Convert existing proposal` is `on`, read `references/conversion.md`. Then do "When you make the conversion offer" in `references/conversion.md`.

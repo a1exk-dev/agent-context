@@ -12,9 +12,8 @@ This is the default Code comments policy:
 - Comment style: project
 - Documentation comments: useful
 - New TODO comments: on
+- Convert existing proposal: off
 ```
-
-The Operator cannot answer when you have no question tool, or when a call of the question tool gives an error.
 
 ## When the Code comments policy is not there
 
