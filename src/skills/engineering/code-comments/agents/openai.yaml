@@ -1,0 +1,6 @@
+interface:
+  display_name: "Code Comments"
+  short_description: "Write short code comments that give only the missing fact"
+  default_prompt: "Use $code-comments to correct the comments in this function."
+policy:
+  allow_implicit_invocation: true
