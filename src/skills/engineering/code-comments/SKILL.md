@@ -91,7 +91,7 @@ The Setting `Documentation comments` tells you when to write a documentation com
 
 - Complete all work of the task.
 - When the Setting `New TODO comments` is `on`, write a new TODO or FIXME comment only for work outside the task.
-- When the Setting `New TODO comments` is `off`, write no new TODO or FIXME comment. In your final message, tell the Operator which work outside the task stays open. Do this also when the prompt already gives this work.
+- When the Setting `New TODO comments` is `off`, write no new TODO or FIXME comment. In your final message, tell the Operator which work outside the task stays open. Include the work that the prompt already names, because that work also stays open.
 - When the prompt asks for a TODO or FIXME comment, write the comment, also when the Setting `New TODO comments` is `off`.
 - Do not invent a link, for example a link to an issue.
 - In your final message, list each new TODO and FIXME comment. The Operator then knows about the open work.
