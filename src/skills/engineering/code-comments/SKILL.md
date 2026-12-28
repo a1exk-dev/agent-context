@@ -11,9 +11,10 @@ This Skill tells you when to write a comment in code, and what the comment conta
 
 - The **Operator** is the person who controls a project and its agents.
 - A **descriptive comment** is a comment that explains code to a reader of that code.
-- A **documentation comment** is a comment in the documentation form of the language, for example a docblock or a docstring. It describes a function, a class, or a property. For a function, it can describe the parameters, the return value, and the errors.
+- A **documentation comment** is a comment that the tools of the language read as documentation, for example a docblock or a docstring. It describes a function, a class, or a property. For a function, it can describe the parameters, the return value, and the errors.
 - A **hidden catch** is something important that the reader cannot see in the code.
 - A **tool comment** is a comment that gives an instruction to a tool, for example `// @ts-expect-error` or `# type: ignore`.
+- The **comment style** is the form of a comment, for example its markers, its position, and its usual phrases.
 - The **changed code** is the code that the task adds or changes.
 - The **Code comments policy** is the file "code-comments-policy.md" in the `docs/agents/` folder of the project. It holds the decisions of the Operator for code comments.
 - A **Setting** is one line `- <name>: <value>` of the Code comments policy.
@@ -28,11 +29,10 @@ The Operator cannot answer when you have no question tool, or when a call of the
 Do these steps before the task, also before a review:
 
 1. Run `cat -n docs/agents/code-comments-policy.md` to read the Code comments policy and its line numbers.
-2. If the Code comments policy is not there and the task is not a review, read `references/policy-setup.md`. Then do "When the Code comments policy is not there" in `references/policy-setup.md`.
-3. Examine each line of the Code comments policy. A correct line is the title `# Code comments policy`, a blank line, or a Setting with a name and a value from the next table. Each other line is an incorrect line. When 2 or more Settings have the same name, each Setting after the first Setting with that name is an incorrect line.
-4. If the Code comments policy has an incorrect line, stop the task. You cannot know which decision of the Operator an incorrect line gives. Change no file. In your final message, give the number and the text of each incorrect line. Tell the Operator to correct or delete the Code comments policy.
-5. If a Setting of the next table has no line and the task is not a review, read `references/policy-setup.md`. Then do "When a Setting has no line" in `references/policy-setup.md`.
-6. If the task is a review, do no setup of the Code comments policy. For each Setting that has no line, use the default value from the next table. When the Code comments policy is not there, use all default values. Write no file, because a review is read-only.
+2. If the Code comments policy is there, examine each line. A correct line is the title `# Code comments policy`, a blank line, or a Setting with a name and a value from the next table. Each other line is an incorrect line. When 2 or more Settings have the same name, each Setting after the first Setting with that name is an incorrect line.
+3. If the Code comments policy has an incorrect line, stop the task. You cannot know which decision of the Operator an incorrect line gives. Change no file. In your final message, give the number and the text of each incorrect line. Tell the Operator to correct or delete the Code comments policy.
+4. If the task is a review, do no setup of the Code comments policy. For each Setting that has no line, use the default value from the next table. When the Code comments policy is not there, use all default values. Write no file, because a review is read-only. Skip step 5.
+5. If the Code comments policy is not there, or a Setting of the next table has no line, read `references/policy-setup.md`. Then do "When the Code comments policy is not there" or "When a Setting has no line".
 
 | Setting | Values | Default value |
 |---|---|---|
@@ -79,13 +79,12 @@ The Setting `Documentation comments` tells you when to write a documentation com
 | `public` | Write a full documentation comment for public code. For private code, obey the value `useful`. |
 | `all` | Write a full documentation comment for public code and for private code. |
 
-- Write each line that the Setting asks for, also when the line repeats the code.
+- When the Setting asks for a line, write the line, also when the line repeats the code. Do not delete an old line that the Setting asks for.
 - When the code has a hidden catch, write a descriptive comment, also when the Setting is `off`.
 
 ## When the changed code has an old comment
 
 - When an old comment is wrong and the code still needs a comment, correct the old comment. "When you write a descriptive comment" and "When you write a documentation comment" tell when code needs a comment.
-- Keep each line that the Setting `Documentation comments` asks for, also when the line repeats the code.
 - When an old comment only repeats the code, and the Setting `Documentation comments` does not ask for that comment, delete the old comment. Do not ask the Operator first.
 
 ## When you write a TODO or FIXME comment
@@ -97,9 +96,9 @@ The Setting `Documentation comments` tells you when to write a documentation com
 - Do not invent a link, for example a link to an issue.
 - In your final message, list each new TODO and FIXME comment. The Operator then knows about the open work.
 
-## When you select the form of a comment
+## When you select the comment style
 
-The Setting `Comment style` tells you which form to use. It controls only the form of a comment, not when you write a comment.
+The Setting `Comment style` tells you which comment style to use. It does not tell you when to write a comment.
 
 - When the value is `project`, use the comment style of the project. Look for the comment style in this sequence, because the written instructions of the project come first:
   1. Look in the project instructions, for example `AGENTS.md`.
@@ -107,7 +106,7 @@ The Setting `Comment style` tells you which form to use. It controls only the fo
   3. Look at the nearest comments.
 
   When the project has no clear comment style, use the standard of the language.
-- When the value is `language`, use the standard of the language, also when the old comments have a different form.
+- When the value is `language`, use the standard of the language, also when the old comments have a different comment style.
 
 This table gives the standards of some languages. The table is not complete.
 
@@ -132,18 +131,16 @@ When your list of Skills has the human-communication Skill, and you did not load
 - Use one term for each item, and use the name from the code (ASD-STE100, 1.11 and 6.2).
 - Do not write "should", "may", "might", or "would". Write "will" for an expected result and "can" for a possibility.
 
-When the form of a comment and a writing rule do not agree, obey the form of the comment. This priority is also applicable to the writing rules of the human-communication Skill. For example, `Returns the user.` is correct in a Java comment.
+When the comment style and a writing rule do not agree, obey the comment style. This priority is also applicable to the writing rules of the human-communication Skill. For example, `Returns the user.` is correct in a Java comment.
 
 ## When the Operator asks for a review of comments
 
 - In your final message, report each place where the comments do not obey this Skill.
 - Do not correct these places, because the Operator decides what to correct.
 
-## When the Operator asks for a conversion
+## When the Operator asks for a conversion, or when you complete a task
 
-The Operator can ask for a conversion of a file, a folder, or the full project, also when the Setting `Convert existing proposal` is `off`. When the Operator asks for a conversion, read `references/conversion.md`. Then do "When you do a requested conversion" in `references/conversion.md`.
-
-## When you complete a task that changed files
-
+- Before you do a requested conversion or make a conversion offer, read `references/conversion.md`. Then do "When you do a requested conversion" or "When you make the conversion offer".
+- When the Operator asks for a conversion of a file, a folder, or the full project, do the requested conversion. Do the requested conversion also when the Setting `Convert existing proposal` is `off`.
+- When you complete a task that changed files and the Setting `Convert existing proposal` is `on`, make the conversion offer.
 - When the Setting `Convert existing proposal` is `off`, make no conversion offer.
-- When the Setting `Convert existing proposal` is `on`, read `references/conversion.md`. Then do "When you make the conversion offer" in `references/conversion.md`.
