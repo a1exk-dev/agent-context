@@ -4,6 +4,7 @@
     "repository": "https://github.com/a1exk-dev/agent-context",
     "license": "MIT",
     "skills": [
+        "./src/skills/engineering/code-comments",
         "./src/skills/engineering/common-changelog",
         "./src/skills/engineering/git-commit",
         "./src/skills/engineering/semver",

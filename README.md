@@ -8,6 +8,7 @@ A Skill is a folder with a `SKILL.md` file and the other files that the Skill us
 
 | Skill | Category | Job |
 |---|---|---|
+| [code-comments](src/skills/engineering/code-comments/SKILL.md) | engineering | Tells an agent when code needs a comment, what the comment contains, and what to do with the old comments in changed code. |
 | [common-changelog](src/skills/engineering/common-changelog/SKILL.md) | engineering | Writes and reviews `CHANGELOG.md` in the Common Changelog format. |
 | [git-commit](src/skills/engineering/git-commit/SKILL.md) | engineering | Stages the files of a task and writes the commit message. |
 | [semver](src/skills/engineering/semver/SKILL.md) | engineering | Picks the next Semantic Versioning 2.0.0 version, and starts and finishes the Git Flow branches. |
