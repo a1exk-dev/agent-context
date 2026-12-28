@@ -1,6 +1,6 @@
 ---
 name: code-comments
-description: "When you write, change, or delete a comment in code, use this Skill. When the Operator asks about code comments, for example for a review or a conversion, use this Skill. When a prompt says \"add a comment\", \"add a docblock\", \"write a docstring\", \"add a TODO\", \"review the comments\", or \"convert the comments\", use this Skill. This Skill tells you when code needs a comment, what the comment contains, and what to do with the old comments in changed code. Do not use it only because you add a function, change code, or review code. Do not use it for a comment on an issue or a pull request."
+description: "When you write, change, or delete a comment in code, use this Skill. When the Operator asks about code comments, for example for a review or a conversion, use this Skill. When a prompt says \"add a comment\", \"add a docblock\", \"write a docstring\", \"add a TODO\", \"review the comments\", or \"convert the comments\", use this Skill. This Skill tells you when code needs a comment, what the comment contains, and what to do with the old comments in changed code. It reads the file \"code-comments-policy.md\" in the `docs/agents/` folder. Do not use it only because you add a function, change code, or review code. Do not use it for a comment on an issue or a pull request."
 ---
 
 # Code comments
@@ -15,6 +15,24 @@ This Skill tells you when to write a comment in code, and what the comment conta
 - A **hidden catch** is something important that the reader cannot see in the code.
 - A **tool comment** is a comment that gives an instruction to a tool, for example `// @ts-expect-error` or `# type: ignore`.
 - The **changed code** is the code that the task adds or changes.
+- The **Code comments policy** is the file "code-comments-policy.md" in the `docs/agents/` folder of the project. It holds the decisions of the Operator for code comments.
+- A **Setting** is one line `- <name>: <value>` of the Code comments policy.
+
+## Before you start a task with this Skill
+
+Before you change a file, do these steps:
+
+1. Run `cat -n docs/agents/code-comments-policy.md` to read the Code comments policy and its line numbers.
+2. If the Code comments policy is not there, read `references/policy-setup.md`. Then do "When the Code comments policy is not there" in `references/policy-setup.md`.
+3. Examine each line of the Code comments policy. A correct line is the title `# Code comments policy`, a blank line, or a Setting with a name and a value from the next table. Each other line is an incorrect line. When 2 or more Settings have the same name, each Setting after the first Setting with that name is an incorrect line.
+4. If the Code comments policy has an incorrect line, stop the task. You cannot know which decision of the Operator an incorrect line gives. Change no file. In your final message, give the number and the text of each incorrect line. Tell the Operator to correct or delete the Code comments policy.
+5. If a Setting of the next table has no line, read `references/policy-setup.md`. Then do "When a Setting has no line" in `references/policy-setup.md`.
+
+| Setting | Values | Default value |
+|---|---|---|
+| `Comment style` | `project` or `language` | `project` |
+| `Documentation comments` | `off`, `useful`, `public`, or `all` | `useful` |
+| `New TODO comments` | `on` or `off` | `on` |
 
 ## Before you write or change a comment
 
@@ -45,22 +63,46 @@ This table gives examples of a hidden catch. The table does not give all hidden 
 
 ## When you write a documentation comment
 
-When a documentation comment gives a fact that the name and the type do not give, write the documentation comment. In all other cases, write no documentation comment.
+The Setting `Documentation comments` tells you when to write a documentation comment. It is applicable to each language.
+
+| Value | Meaning |
+|---|---|
+| `off` | Write no documentation comment. Exception: when a tool of the project needs a type that the code cannot give, write that type. An example is `@param list<string> $names` for PHPStan. |
+| `useful` | Write a documentation comment only for a fact that the name and the type do not give. |
+| `public` | Write a full documentation comment for public code. For private code, obey the value `useful`. |
+| `all` | Write a full documentation comment for public code and for private code. |
+
+- Write each line that the Setting asks for, also when the line repeats the code.
+- When the code has a hidden catch, write a descriptive comment, also when the Setting is `off`.
 
 ## When the changed code has an old comment
 
 - When an old comment is wrong and the code still needs a comment, correct the old comment. "When you write a descriptive comment" and "When you write a documentation comment" tell when code needs a comment.
-- When an old comment only repeats the code, delete the old comment. Do not ask the Operator first.
+- Keep each line that the Setting `Documentation comments` asks for, also when the line repeats the code.
+- When an old comment only repeats the code, and the Setting `Documentation comments` does not ask for that comment, delete the old comment. Do not ask the Operator first.
 
 ## When you write a TODO or FIXME comment
 
-- Complete all work of the task. Write a new TODO or FIXME comment only for work outside the task.
+- Complete all work of the task.
+- When the Setting `New TODO comments` is `on`, write a new TODO or FIXME comment only for work outside the task.
+- When the Setting `New TODO comments` is `off`, write no new TODO or FIXME comment. Give the work outside the task only in your final message.
+- When the prompt asks for a TODO or FIXME comment, write the comment, also when the Setting `New TODO comments` is `off`.
 - Do not invent a link, for example a link to an issue.
 - In your final message, list each new TODO and FIXME comment. The Operator then knows about the open work.
 
 ## When you select the form of a comment
 
-Use the comment style of the project. The comment style controls only the form of a comment, not when you write a comment. When the project has no clear comment style, use the standard of the language. This table gives the standards of some languages. The table is not complete.
+The Setting `Comment style` tells you which form to use. It controls only the form of a comment, not when you write a comment.
+
+- When the value is `project`, use the comment style of the project. Look for the comment style in this sequence, because the written instructions of the project come first:
+  1. Look in the project instructions, for example `AGENTS.md`.
+  2. Look in the linter configuration.
+  3. Look at the nearest comments.
+
+  When the project has no clear comment style, use the standard of the language.
+- When the value is `language`, use the standard of the language, also when the old comments have a different form.
+
+This table gives the standards of some languages. The table is not complete.
 
 | Language | Standard |
 |---|---|
