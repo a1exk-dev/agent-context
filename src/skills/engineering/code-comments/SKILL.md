@@ -79,7 +79,7 @@ The Setting `Documentation comments` tells you when to write a documentation com
 | `public` | Write a full documentation comment for public code. For private code, obey the value `useful`. |
 | `all` | Write a full documentation comment for public code and for private code. |
 
-- When the Setting asks for a line, write the line, also when the line repeats the code. Do not delete an old line that the Setting asks for.
+- When the Setting asks for a part of a documentation comment, write the part, also when the part repeats the code. Do not delete an old part that the Setting asks for.
 - When the code has a hidden catch, write a descriptive comment, also when the Setting is `off`.
 
 ## When the changed code has an old comment
@@ -100,7 +100,7 @@ The Setting `Documentation comments` tells you when to write a documentation com
 
 The Setting `Comment style` tells you which comment style to use. It does not tell you when to write a comment.
 
-- When the value is `project`, use the comment style of the project. Look for the comment style in this sequence, because the written instructions of the project come first:
+- When the value is `project`, use the comment style of the project. Look for the comment style in this sequence, because the project instructions come first:
   1. Look in the project instructions, for example `AGENTS.md`.
   2. Look in the linter configuration.
   3. Look at the nearest comments.
